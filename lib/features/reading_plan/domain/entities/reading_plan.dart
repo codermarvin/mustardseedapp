@@ -10,19 +10,19 @@ class ReadingPlan {
     required this.version,
     required this.sections,
     this.source = '',
-  })  : allAssignments = List<ReadingAssignment>.unmodifiable(
-          sections.expand((s) => s.assignments),
-        ),
-        _byId = {
-          for (final section in sections)
-            for (final assignment in section.assignments)
-              assignment.id: assignment,
-        },
-        _byDay = {
-          for (final section in sections)
-            for (final assignment in section.assignments)
-              assignment.day: assignment,
-        };
+  }) : allAssignments = List<ReadingAssignment>.unmodifiable(
+         sections.expand((s) => s.assignments),
+       ),
+       _byId = {
+         for (final section in sections)
+           for (final assignment in section.assignments)
+             assignment.id: assignment,
+       },
+       _byDay = {
+         for (final section in sections)
+           for (final assignment in section.assignments)
+             assignment.day: assignment,
+       };
 
   final String planId;
   final String title;

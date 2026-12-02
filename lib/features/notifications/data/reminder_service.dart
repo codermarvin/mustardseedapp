@@ -43,14 +43,19 @@ class ReminderService {
     await init();
     if (!_initialized) return false;
     try {
-      final androidImpl = _plugin.resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin>();
+      final androidImpl = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
       final androidGranted =
           await androidImpl?.requestNotificationsPermission() ?? true;
 
-      final iosImpl = _plugin.resolvePlatformSpecificImplementation<
-          IOSFlutterLocalNotificationsPlugin>();
-      final iosGranted = await iosImpl?.requestPermissions(
+      final iosImpl = _plugin
+          .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin
+          >();
+      final iosGranted =
+          await iosImpl?.requestPermissions(
             alert: true,
             badge: false,
             sound: true,

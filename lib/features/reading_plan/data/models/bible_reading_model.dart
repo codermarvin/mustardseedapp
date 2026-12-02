@@ -20,12 +20,16 @@ class BibleReadingModel {
     if (rawChapters is! List || rawChapters.isEmpty) {
       throw FormatException('Invalid or empty "chapters" for book "$book"');
     }
-    final chapters = rawChapters.map((c) {
-      if (c is! int || c <= 0) {
-        throw FormatException('Chapter must be positive int for "$book": $c');
-      }
-      return c;
-    }).toList(growable: false);
+    final chapters = rawChapters
+        .map((c) {
+          if (c is! int || c <= 0) {
+            throw FormatException(
+              'Chapter must be positive int for "$book": $c',
+            );
+          }
+          return c;
+        })
+        .toList(growable: false);
 
     return BibleReadingModel(
       book: book.trim(),
@@ -34,9 +38,6 @@ class BibleReadingModel {
     );
   }
 
-  BibleReading toEntity() => BibleReading(
-        book: book,
-        chapters: chapters,
-        displayRange: displayRange,
-      );
+  BibleReading toEntity() =>
+      BibleReading(book: book, chapters: chapters, displayRange: displayRange);
 }

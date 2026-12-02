@@ -45,7 +45,9 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
           IconButton(
             tooltip: _showByBook ? 'View by Section' : 'Progress by Book',
             icon: Icon(
-              _showByBook ? Icons.view_list_rounded : Icons.library_books_rounded,
+              _showByBook
+                  ? Icons.view_list_rounded
+                  : Icons.library_books_rounded,
             ),
             onPressed: () => setState(() => _showByBook = !_showByBook),
           ),
@@ -56,8 +58,9 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
         error: (err, _) => Center(child: Text('Error loading schedule: $err')),
         data: (plan) {
           final completedIds = appState.completedAssignmentIds;
-          final bookmarkedIds =
-              appState.bookmarks.map((b) => b.assignmentId).toSet();
+          final bookmarkedIds = appState.bookmarks
+              .map((b) => b.assignmentId)
+              .toSet();
 
           if (_showByBook) {
             return _BookProgressView(
@@ -76,7 +79,7 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   itemCount: _PlanFilter.values.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 8),
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
                   itemBuilder: (context, index) {
                     final f = _PlanFilter.values[index];
                     return ChoiceChip(
@@ -95,7 +98,9 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
                   itemBuilder: (context, sIndex) {
                     final section = plan.sections[sIndex];
                     final filtered = section.assignments
-                        .where((a) => _matchesFilter(a, completedIds, bookmarkedIds))
+                        .where(
+                          (a) => _matchesFilter(a, completedIds, bookmarkedIds),
+                        )
                         .toList();
                     if (filtered.isEmpty) {
                       return const SizedBox.shrink();
@@ -110,7 +115,8 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
                       child: Card(
                         clipBehavior: Clip.antiAlias,
                         child: ExpansionTile(
-                          initiallyExpanded: sIndex == 0 || _filter != _PlanFilter.all,
+                          initiallyExpanded:
+                              sIndex == 0 || _filter != _PlanFilter.all,
                           title: Text(
                             section.title,
                             style: const TextStyle(fontWeight: FontWeight.w700),
@@ -127,8 +133,9 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
                                 radius: 15,
                                 backgroundColor: done
                                     ? theme.colorScheme.primary
-                                    : theme.colorScheme.primary
-                                        .withValues(alpha: 0.10),
+                                    : theme.colorScheme.primary.withValues(
+                                        alpha: 0.10,
+                                      ),
                                 child: done
                                     ? const Icon(
                                         Icons.check_rounded,
@@ -172,7 +179,10 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
                                       ),
                                     ),
                                   const SizedBox(width: 4),
-                                  const Icon(Icons.chevron_right_rounded, size: 18),
+                                  const Icon(
+                                    Icons.chevron_right_rounded,
+                                    size: 18,
+                                  ),
                                 ],
                               ),
                               onTap: () =>
@@ -231,14 +241,15 @@ class _BookProgressView extends StatelessWidget {
     return ListView.separated(
       padding: const EdgeInsets.all(16),
       itemCount: books.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 8),
+      separatorBuilder: (_, _) => const SizedBox(height: 8),
       itemBuilder: (context, index) {
         final book = books[index];
         final bookAssignments = allAssignments
             .where((a) => a.readings.any((r) => r.book == book))
             .toList();
-        final doneCount =
-            bookAssignments.where((a) => completedIds.contains(a.id)).length;
+        final doneCount = bookAssignments
+            .where((a) => completedIds.contains(a.id))
+            .length;
         final pct = bookAssignments.isEmpty
             ? 0.0
             : doneCount / bookAssignments.length;
@@ -270,8 +281,9 @@ class _BookProgressView extends StatelessWidget {
                   child: LinearProgressIndicator(
                     value: pct,
                     minHeight: 7,
-                    backgroundColor:
-                        theme.colorScheme.primary.withValues(alpha: 0.10),
+                    backgroundColor: theme.colorScheme.primary.withValues(
+                      alpha: 0.10,
+                    ),
                   ),
                 ),
               ],

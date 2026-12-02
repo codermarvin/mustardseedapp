@@ -98,10 +98,10 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
     required HiveUserDataRepository repository,
     required MustardSeedGrowthEngine growthEngine,
     required ReminderService reminderService,
-  })  : _repo = repository,
-        _engine = growthEngine,
-        _reminders = reminderService,
-        super(_loadInitialState(repository, growthEngine));
+  }) : _repo = repository,
+       _engine = growthEngine,
+       _reminders = reminderService,
+       super(_loadInitialState(repository, growthEngine));
 
   final HiveUserDataRepository _repo;
   final MustardSeedGrowthEngine _engine;
@@ -296,9 +296,9 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
 
 final mustardSeedProvider =
     StateNotifierProvider<MustardSeedController, MustardSeedAppState>((ref) {
-  return MustardSeedController(
-    repository: ref.watch(userDataRepositoryProvider),
-    growthEngine: ref.watch(growthEngineProvider),
-    reminderService: ref.watch(reminderServiceProvider),
-  );
-});
+      return MustardSeedController(
+        repository: ref.watch(userDataRepositoryProvider),
+        growthEngine: ref.watch(growthEngineProvider),
+        reminderService: ref.watch(reminderServiceProvider),
+      );
+    });

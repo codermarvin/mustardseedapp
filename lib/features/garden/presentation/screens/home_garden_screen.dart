@@ -39,8 +39,9 @@ class HomeGardenScreen extends ConsumerWidget {
           ),
         ),
         data: (plan) {
-          final todayAssignment =
-              plan.nextIncompleteAssignment(appState.completedAssignmentIds);
+          final todayAssignment = plan.nextIncompleteAssignment(
+            appState.completedAssignmentIds,
+          );
           final totalAssignments = plan.totalAssignments;
           final completedCount = appState.completedAssignmentIds.length;
           final progressFraction = totalAssignments > 0
@@ -48,7 +49,8 @@ class HomeGardenScreen extends ConsumerWidget {
               : 0.0;
 
           final lastOpenedId = appState.settings.lastOpenedAssignmentId;
-          final resumeAssignment = (lastOpenedId != null &&
+          final resumeAssignment =
+              (lastOpenedId != null &&
                   todayAssignment != null &&
                   lastOpenedId != todayAssignment.id)
               ? plan.assignmentById(lastOpenedId)
@@ -108,8 +110,7 @@ class HomeGardenScreen extends ConsumerWidget {
                             Expanded(
                               child: _StatTile(
                                 label: 'Current Streak',
-                                value:
-                                    '${appState.growthState.currentStreak}d',
+                                value: '${appState.growthState.currentStreak}d',
                                 icon: Icons.local_fire_department_rounded,
                                 iconColor: AppColors.mustardGold,
                               ),
@@ -118,8 +119,7 @@ class HomeGardenScreen extends ConsumerWidget {
                             Expanded(
                               child: _StatTile(
                                 label: 'Longest Streak',
-                                value:
-                                    '${appState.growthState.longestStreak}d',
+                                value: '${appState.growthState.longestStreak}d',
                                 icon: Icons.emoji_events_rounded,
                                 iconColor: theme.colorScheme.primary,
                               ),
@@ -148,17 +148,12 @@ class HomeGardenScreen extends ConsumerWidget {
                   _TodayReadingCard(
                     assignment: todayAssignment,
                     isCompleted: appState.isCompleted(todayAssignment.id),
-                    onRead: () => context.push('/reading/${todayAssignment.id}'),
-                    onListen: () => _openAudioListening(
-                      context,
-                      ref,
-                      todayAssignment,
-                    ),
-                    onComplete: () => _completeReading(
-                      context,
-                      ref,
-                      todayAssignment,
-                    ),
+                    onRead: () =>
+                        context.push('/reading/${todayAssignment.id}'),
+                    onListen: () =>
+                        _openAudioListening(context, ref, todayAssignment),
+                    onComplete: () =>
+                        _completeReading(context, ref, todayAssignment),
                   ),
 
                 if (resumeAssignment != null) ...[
@@ -194,12 +189,15 @@ class HomeGardenScreen extends ConsumerWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              'One-Year Schedule Progress',
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
+                            Expanded(
+                              child: Text(
+                                'One-Year Schedule Progress',
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
+                            const SizedBox(width: 8),
                             Text(
                               '$completedCount / $totalAssignments days',
                               style: theme.textTheme.labelLarge?.copyWith(
@@ -215,8 +213,8 @@ class HomeGardenScreen extends ConsumerWidget {
                           child: LinearProgressIndicator(
                             value: progressFraction,
                             minHeight: 10,
-                            backgroundColor:
-                                theme.colorScheme.primary.withValues(alpha: 0.12),
+                            backgroundColor: theme.colorScheme.primary
+                                .withValues(alpha: 0.12),
                           ),
                         ),
                         const SizedBox(height: 8),
@@ -265,10 +263,9 @@ class HomeGardenScreen extends ConsumerWidget {
     WidgetRef ref,
     ReadingAssignment assignment,
   ) async {
-    final feedback =
-        await ref.read(mustardSeedProvider.notifier).completeAssignment(
-              assignment,
-            );
+    final feedback = await ref
+        .read(mustardSeedProvider.notifier)
+        .completeAssignment(assignment);
     if (!context.mounted) return;
     if (!feedback.newlyCompleted) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -285,9 +282,9 @@ class HomeGardenScreen extends ConsumerWidget {
     if (feedback.stageUpgraded && feedback.newStage != null) {
       buffer.write(' Grew to ${feedback.newStage!.title}!');
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(buffer.toString())),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(buffer.toString())));
   }
 }
 
@@ -307,11 +304,7 @@ class _StreakBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
-            Icons.eco_rounded,
-            size: 16,
-            color: AppColors.forestGreen,
-          ),
+          const Icon(Icons.eco_rounded, size: 16, color: AppColors.forestGreen),
           const SizedBox(width: 5),
           Text(
             '$streak day${streak == 1 ? '' : 's'}',
@@ -360,11 +353,7 @@ class _ConditionPill extends StatelessWidget {
       ),
       child: Text(
         condition.label,
-        style: TextStyle(
-          color: fg,
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-        ),
+        style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w700),
       ),
     );
   }

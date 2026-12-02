@@ -33,7 +33,9 @@ class JsonReadingPlanRepository implements ReadingPlanRepository {
     final rawJson = await _assetBundle.loadString(assetPath);
     final decoded = jsonDecode(rawJson);
     if (decoded is! Map<String, dynamic>) {
-      throw const FormatException('Bible reading schedule root must be an object');
+      throw const FormatException(
+        'Bible reading schedule root must be an object',
+      );
     }
 
     final model = ReadingPlanModel.fromJson(decoded);

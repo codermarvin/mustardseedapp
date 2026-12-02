@@ -38,10 +38,10 @@ class ReadingSectionModel {
   }
 
   ReadingSection toEntity() => ReadingSection(
-        id: id,
-        title: title,
-        assignments: assignments
-            .map((a) => a.toEntity(sectionId: id, sectionTitle: title))
-            .toList(growable: false),
-      );
+    id: id,
+    title: title,
+    assignments: assignments
+        .map((a) => a.toEntity(sectionId: id, sectionTitle: title))
+        .toList(growable: false),
+  );
 }

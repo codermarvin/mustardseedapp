@@ -293,13 +293,47 @@ class _MustardPlantPainter extends CustomPainter {
   void _drawGrowingPlant(Canvas canvas, double w, double h) {
     final stemHeight = h * 0.48;
     _drawStem(canvas, stemHeight, 7.5);
-    _drawBranch(canvas, Offset(0, -stemHeight * 0.42), Offset(-w * 0.16, -stemHeight * 0.65), 4.5);
-    _drawBranch(canvas, Offset(0, -stemHeight * 0.48), Offset(w * 0.16, -stemHeight * 0.72), 4.5);
+    _drawBranch(
+      canvas,
+      Offset(0, -stemHeight * 0.42),
+      Offset(-w * 0.16, -stemHeight * 0.65),
+      4.5,
+    );
+    _drawBranch(
+      canvas,
+      Offset(0, -stemHeight * 0.48),
+      Offset(w * 0.16, -stemHeight * 0.72),
+      4.5,
+    );
 
-    _drawLeaf(canvas, Offset(-w * 0.16, -stemHeight * 0.65), w * 0.14, -0.7 - _droopFactor, _leafPrimary);
-    _drawLeaf(canvas, Offset(w * 0.16, -stemHeight * 0.72), w * 0.14, 0.7 + _droopFactor, _leafHighlight);
-    _drawLeaf(canvas, Offset(0, -stemHeight * 0.78), w * 0.14, -0.5 - _droopFactor, _leafHighlight);
-    _drawLeaf(canvas, Offset(0, -stemHeight * 0.78), w * 0.14, 0.5 + _droopFactor, _leafPrimary);
+    _drawLeaf(
+      canvas,
+      Offset(-w * 0.16, -stemHeight * 0.65),
+      w * 0.14,
+      -0.7 - _droopFactor,
+      _leafPrimary,
+    );
+    _drawLeaf(
+      canvas,
+      Offset(w * 0.16, -stemHeight * 0.72),
+      w * 0.14,
+      0.7 + _droopFactor,
+      _leafHighlight,
+    );
+    _drawLeaf(
+      canvas,
+      Offset(0, -stemHeight * 0.78),
+      w * 0.14,
+      -0.5 - _droopFactor,
+      _leafHighlight,
+    );
+    _drawLeaf(
+      canvas,
+      Offset(0, -stemHeight * 0.78),
+      w * 0.14,
+      0.5 + _droopFactor,
+      _leafPrimary,
+    );
     _drawLeaf(canvas, Offset(0, -stemHeight), w * 0.13, 0.0, _leafHighlight);
   }
 
@@ -307,8 +341,20 @@ class _MustardPlantPainter extends CustomPainter {
     _drawGrowingPlant(canvas, w, h);
     final stemHeight = h * 0.52;
     // Extra foliage clusters
-    _drawLeaf(canvas, Offset(-w * 0.11, -stemHeight * 0.88), w * 0.15, -0.4 - _droopFactor, _leafPrimary);
-    _drawLeaf(canvas, Offset(w * 0.11, -stemHeight * 0.88), w * 0.15, 0.4 + _droopFactor, _leafPrimary);
+    _drawLeaf(
+      canvas,
+      Offset(-w * 0.11, -stemHeight * 0.88),
+      w * 0.15,
+      -0.4 - _droopFactor,
+      _leafPrimary,
+    );
+    _drawLeaf(
+      canvas,
+      Offset(w * 0.11, -stemHeight * 0.88),
+      w * 0.15,
+      0.4 + _droopFactor,
+      _leafPrimary,
+    );
 
     // Golden mustard blossoms
     if (condition != PlantCondition.dormant) {
@@ -329,27 +375,81 @@ class _MustardPlantPainter extends CustomPainter {
     canvas.drawLine(Offset.zero, Offset(0, -trunkHeight), trunkPaint);
 
     // Sweeping branches
-    _drawBranch(canvas, Offset(0, -trunkHeight * 0.65), Offset(-w * 0.22, -trunkHeight * 1.02), 7, color: AppColors.earthBrown);
-    _drawBranch(canvas, Offset(0, -trunkHeight * 0.70), Offset(w * 0.22, -trunkHeight * 1.05), 7, color: AppColors.earthBrown);
-    _drawBranch(canvas, Offset(0, -trunkHeight * 0.85), Offset(0, -trunkHeight * 1.18), 6, color: AppColors.earthBrown);
+    _drawBranch(
+      canvas,
+      Offset(0, -trunkHeight * 0.65),
+      Offset(-w * 0.22, -trunkHeight * 1.02),
+      7,
+      color: AppColors.earthBrown,
+    );
+    _drawBranch(
+      canvas,
+      Offset(0, -trunkHeight * 0.70),
+      Offset(w * 0.22, -trunkHeight * 1.05),
+      7,
+      color: AppColors.earthBrown,
+    );
+    _drawBranch(
+      canvas,
+      Offset(0, -trunkHeight * 0.85),
+      Offset(0, -trunkHeight * 1.18),
+      6,
+      color: AppColors.earthBrown,
+    );
 
     // Lush layered botanical canopy
     final droopOffset = _droopFactor * h * 0.08;
     final canopyDark = Paint()..color = _leafPrimary;
     final canopyLight = Paint()..color = _leafHighlight;
 
-    canvas.drawCircle(Offset(-w * 0.20, -trunkHeight * 1.05 + droopOffset), w * 0.16, canopyDark);
-    canvas.drawCircle(Offset(w * 0.20, -trunkHeight * 1.05 + droopOffset), w * 0.16, canopyDark);
-    canvas.drawCircle(Offset(0, -trunkHeight * 1.24 + droopOffset), w * 0.20, canopyDark);
-    canvas.drawCircle(Offset(-w * 0.09, -trunkHeight * 1.16 + droopOffset), w * 0.14, canopyLight);
-    canvas.drawCircle(Offset(w * 0.10, -trunkHeight * 1.14 + droopOffset), w * 0.13, canopyLight);
+    canvas.drawCircle(
+      Offset(-w * 0.20, -trunkHeight * 1.05 + droopOffset),
+      w * 0.16,
+      canopyDark,
+    );
+    canvas.drawCircle(
+      Offset(w * 0.20, -trunkHeight * 1.05 + droopOffset),
+      w * 0.16,
+      canopyDark,
+    );
+    canvas.drawCircle(
+      Offset(0, -trunkHeight * 1.24 + droopOffset),
+      w * 0.20,
+      canopyDark,
+    );
+    canvas.drawCircle(
+      Offset(-w * 0.09, -trunkHeight * 1.16 + droopOffset),
+      w * 0.14,
+      canopyLight,
+    );
+    canvas.drawCircle(
+      Offset(w * 0.10, -trunkHeight * 1.14 + droopOffset),
+      w * 0.13,
+      canopyLight,
+    );
 
     // Golden mustard blossoms across canopy
     if (condition != PlantCondition.dormant) {
-      _drawBlossom(canvas, Offset(-w * 0.22, -trunkHeight * 1.10 + droopOffset), w * 0.032);
-      _drawBlossom(canvas, Offset(w * 0.21, -trunkHeight * 1.08 + droopOffset), w * 0.032);
-      _drawBlossom(canvas, Offset(-w * 0.05, -trunkHeight * 1.32 + droopOffset), w * 0.036);
-      _drawBlossom(canvas, Offset(w * 0.08, -trunkHeight * 1.22 + droopOffset), w * 0.030);
+      _drawBlossom(
+        canvas,
+        Offset(-w * 0.22, -trunkHeight * 1.10 + droopOffset),
+        w * 0.032,
+      );
+      _drawBlossom(
+        canvas,
+        Offset(w * 0.21, -trunkHeight * 1.08 + droopOffset),
+        w * 0.032,
+      );
+      _drawBlossom(
+        canvas,
+        Offset(-w * 0.05, -trunkHeight * 1.32 + droopOffset),
+        w * 0.036,
+      );
+      _drawBlossom(
+        canvas,
+        Offset(w * 0.08, -trunkHeight * 1.22 + droopOffset),
+        w * 0.030,
+      );
     }
   }
 

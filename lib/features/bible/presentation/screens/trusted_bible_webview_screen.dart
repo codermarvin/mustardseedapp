@@ -100,10 +100,7 @@ class _TrustedBibleWebViewScreenState
                   children: [
                     const Icon(Icons.wifi_off_rounded, size: 48),
                     const SizedBox(height: 12),
-                    Text(
-                      _errorMessage!,
-                      textAlign: TextAlign.center,
-                    ),
+                    Text(_errorMessage!, textAlign: TextAlign.center),
                     const SizedBox(height: 16),
                     FilledButton(
                       onPressed: () {
@@ -119,8 +116,7 @@ class _TrustedBibleWebViewScreenState
             )
           else
             WebViewWidget(controller: _controller),
-          if (_isLoading)
-            const LinearProgressIndicator(minHeight: 3),
+          if (_isLoading) const LinearProgressIndicator(minHeight: 3),
         ],
       ),
     );

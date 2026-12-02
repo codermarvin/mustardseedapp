@@ -8,10 +8,7 @@ import '../../../reading_plan/application/providers/app_providers.dart';
 import '../../../reading_plan/domain/entities/reading_assignment.dart';
 
 class ReadingDetailScreen extends ConsumerStatefulWidget {
-  const ReadingDetailScreen({
-    super.key,
-    required this.assignmentId,
-  });
+  const ReadingDetailScreen({super.key, required this.assignmentId});
 
   final String assignmentId;
 
@@ -46,8 +43,10 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
     required bool listen,
   }) async {
     final service = ref.read(bibleResourceServiceProvider);
-    final preferEmbedded =
-        ref.read(mustardSeedProvider).settings.preferEmbeddedReader;
+    final preferEmbedded = ref
+        .read(mustardSeedProvider)
+        .settings
+        .preferEmbeddedReader;
     final uri = listen
         ? service.buildListeningUri(book: book, chapter: chapter)
         : service.buildReadingUri(book: book, chapter: chapter);
@@ -75,15 +74,14 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
   }
 
   Future<void> _markCompleted(ReadingAssignment assignment) async {
-    final feedback =
-        await ref.read(mustardSeedProvider.notifier).completeAssignment(
-              assignment,
-            );
+    final feedback = await ref
+        .read(mustardSeedProvider.notifier)
+        .completeAssignment(assignment);
     if (!mounted) return;
     if (!feedback.newlyCompleted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Already completed.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Already completed.')));
       return;
     }
 
@@ -94,9 +92,9 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
     if (feedback.stageUpgraded && feedback.newStage != null) {
       msg.write(' Reached ${feedback.newStage!.title}!');
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(msg.toString())),
-    );
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(msg.toString())));
   }
 
   @override
@@ -123,7 +121,9 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
         if (assignment == null) {
           return Scaffold(
             appBar: AppBar(title: const Text('Reading Not Found')),
-            body: const Center(child: Text('This assignment could not be found.')),
+            body: const Center(
+              child: Text('This assignment could not be found.'),
+            ),
           );
         }
 
@@ -238,7 +238,10 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                                 chapter: assignment.primaryStartChapter,
                                 listen: false,
                               ),
-                              icon: const Icon(Icons.menu_book_rounded, size: 18),
+                              icon: const Icon(
+                                Icons.menu_book_rounded,
+                                size: 18,
+                              ),
                               label: const Text('Read on WOL'),
                             ),
                           ),
@@ -250,7 +253,10 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                                 chapter: assignment.primaryStartChapter,
                                 listen: true,
                               ),
-                              icon: const Icon(Icons.headphones_rounded, size: 18),
+                              icon: const Icon(
+                                Icons.headphones_rounded,
+                                size: 18,
+                              ),
                               label: const Text('Listen'),
                             ),
                           ),
@@ -325,7 +331,10 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
               // Text size preference card
               Card(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 12,
+                  ),
                   child: Row(
                     children: [
                       const Icon(Icons.text_fields_rounded, size: 20),
@@ -406,11 +415,11 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
 
               // Completion CTA
               FilledButton.icon(
-                onPressed: isCompleted ? null : () => _markCompleted(assignment),
+                onPressed: isCompleted
+                    ? null
+                    : () => _markCompleted(assignment),
                 icon: Icon(
-                  isCompleted
-                      ? Icons.check_circle_rounded
-                      : Icons.eco_rounded,
+                  isCompleted ? Icons.check_circle_rounded : Icons.eco_rounded,
                 ),
                 label: Text(
                   isCompleted
@@ -428,7 +437,8 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                     child: OutlinedButton.icon(
                       onPressed: prev == null
                           ? null
-                          : () => context.pushReplacement('/reading/${prev.id}'),
+                          : () =>
+                                context.pushReplacement('/reading/${prev.id}'),
                       icon: const Icon(Icons.arrow_back_rounded, size: 18),
                       label: Text(prev == null ? 'Start' : 'Day ${prev.day}'),
                     ),
@@ -438,7 +448,8 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                     child: OutlinedButton.icon(
                       onPressed: next == null
                           ? null
-                          : () => context.pushReplacement('/reading/${next.id}'),
+                          : () =>
+                                context.pushReplacement('/reading/${next.id}'),
                       icon: const Icon(Icons.arrow_forward_rounded, size: 18),
                       label: Text(next == null ? 'End' : 'Day ${next.day}'),
                     ),

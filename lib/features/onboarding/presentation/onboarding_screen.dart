@@ -33,7 +33,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     if (_submitting) return;
     setState(() => _submitting = true);
     try {
-      await ref.read(mustardSeedProvider.notifier).completeOnboarding(
+      await ref
+          .read(mustardSeedProvider.notifier)
+          .completeOnboarding(
             selectedPlanId: 'sbr_one_year',
             enableReminders: _enableReminders,
             reminderHour: _reminderTime.hour,
@@ -63,8 +65,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               const SizedBox(height: 12),
               Center(
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.warmMustardSoft,
                     borderRadius: BorderRadius.circular(20),

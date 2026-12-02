@@ -76,10 +76,7 @@ enum PlantCondition {
     encouragement: 'Your roots are safe. Return whenever you are ready.',
   );
 
-  const PlantCondition({
-    required this.label,
-    required this.encouragement,
-  });
+  const PlantCondition({required this.label, required this.encouragement});
 
   final String label;
   final String encouragement;
@@ -126,9 +123,7 @@ class GrowthUpdateResult {
 /// Uses local calendar dates (`YYYY-MM-DD`) and UTC-midnight day arithmetic so
 /// timezone changes and DST shifts do not corrupt streaks.
 class MustardSeedGrowthEngine {
-  const MustardSeedGrowthEngine({
-    this.milestones = defaultMilestones,
-  });
+  const MustardSeedGrowthEngine({this.milestones = defaultMilestones});
 
   final List<MilestoneDefinition> milestones;
 
@@ -254,9 +249,7 @@ class MustardSeedGrowthEngine {
 
     if (daysSinceLast <= 1) {
       // Read today (0) or yesterday (1): streak stays intact, plant is healthy.
-      return state.copyWith(
-        conditionIndex: PlantCondition.healthy.index,
-      );
+      return state.copyWith(conditionIndex: PlantCondition.healthy.index);
     }
 
     // Missed days = daysSinceLast - 1
@@ -270,10 +263,7 @@ class MustardSeedGrowthEngine {
       condition = PlantCondition.dormant;
     }
 
-    return state.copyWith(
-      conditionIndex: condition.index,
-      currentStreak: 0,
-    );
+    return state.copyWith(conditionIndex: condition.index, currentStreak: 0);
   }
 
   /// Applies a newly completed reading session and returns the updated growth state.
@@ -283,7 +273,8 @@ class MustardSeedGrowthEngine {
     required DateTime completedAt,
   }) {
     final evaluated = evaluateForDate(currentState, completedAt);
-    final wasRestored = evaluated.conditionIndex != PlantCondition.healthy.index;
+    final wasRestored =
+        evaluated.conditionIndex != PlantCondition.healthy.index;
 
     final todayKey = toLocalDateKey(completedAt);
     final lastKey = currentState.lastCompletedDateKey;
@@ -307,8 +298,9 @@ class MustardSeedGrowthEngine {
       }
     }
 
-    final newLongestStreak =
-        newStreak > currentState.longestStreak ? newStreak : currentState.longestStreak;
+    final newLongestStreak = newStreak > currentState.longestStreak
+        ? newStreak
+        : currentState.longestStreak;
     final newLifetimeSessions = currentState.lifetimeSessions + 1;
     final newLifetimeChapters = currentState.lifetimeChapters + chaptersRead;
 
@@ -318,7 +310,9 @@ class MustardSeedGrowthEngine {
 
     final alreadyUnlocked = currentState.unlockedMilestoneIds.toSet();
     final newlyUnlocked = <GrowthMilestone>[];
-    final updatedUnlockedIds = List<String>.from(currentState.unlockedMilestoneIds);
+    final updatedUnlockedIds = List<String>.from(
+      currentState.unlockedMilestoneIds,
+    );
 
     for (final def in milestones) {
       if (newLifetimeSessions >= def.requiredSessions &&

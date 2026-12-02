@@ -18,22 +18,21 @@ class UserProfile {
     String? displayName,
     bool? onboardingCompleted,
     String? selectedPlanId,
-  }) =>
-      UserProfile(
-        id: id,
-        displayName: displayName ?? this.displayName,
-        createdAt: createdAt,
-        onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
-        selectedPlanId: selectedPlanId ?? this.selectedPlanId,
-      );
+  }) => UserProfile(
+    id: id,
+    displayName: displayName ?? this.displayName,
+    createdAt: createdAt,
+    onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
+    selectedPlanId: selectedPlanId ?? this.selectedPlanId,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'displayName': displayName,
-        'createdAt': createdAt.toIso8601String(),
-        'onboardingCompleted': onboardingCompleted,
-        'selectedPlanId': selectedPlanId,
-      };
+    'id': id,
+    'displayName': displayName,
+    'createdAt': createdAt.toIso8601String(),
+    'onboardingCompleted': onboardingCompleted,
+    'selectedPlanId': selectedPlanId,
+  };
 }
 
 /// Local user preferences persisted in Hive.
@@ -65,28 +64,27 @@ class UserSettings {
     bool? preferEmbeddedReader,
     String? lastOpenedAssignmentId,
     bool clearLastOpenedAssignment = false,
-  }) =>
-      UserSettings(
-        themeMode: themeMode ?? this.themeMode,
-        readingFontSize: readingFontSize ?? this.readingFontSize,
-        remindersEnabled: remindersEnabled ?? this.remindersEnabled,
-        reminderHour: reminderHour ?? this.reminderHour,
-        reminderMinute: reminderMinute ?? this.reminderMinute,
-        preferEmbeddedReader: preferEmbeddedReader ?? this.preferEmbeddedReader,
-        lastOpenedAssignmentId: clearLastOpenedAssignment
-            ? null
-            : (lastOpenedAssignmentId ?? this.lastOpenedAssignmentId),
-      );
+  }) => UserSettings(
+    themeMode: themeMode ?? this.themeMode,
+    readingFontSize: readingFontSize ?? this.readingFontSize,
+    remindersEnabled: remindersEnabled ?? this.remindersEnabled,
+    reminderHour: reminderHour ?? this.reminderHour,
+    reminderMinute: reminderMinute ?? this.reminderMinute,
+    preferEmbeddedReader: preferEmbeddedReader ?? this.preferEmbeddedReader,
+    lastOpenedAssignmentId: clearLastOpenedAssignment
+        ? null
+        : (lastOpenedAssignmentId ?? this.lastOpenedAssignmentId),
+  );
 
   Map<String, dynamic> toJson() => {
-        'themeMode': themeMode,
-        'readingFontSize': readingFontSize,
-        'remindersEnabled': remindersEnabled,
-        'reminderHour': reminderHour,
-        'reminderMinute': reminderMinute,
-        'preferEmbeddedReader': preferEmbeddedReader,
-        'lastOpenedAssignmentId': lastOpenedAssignmentId,
-      };
+    'themeMode': themeMode,
+    'readingFontSize': readingFontSize,
+    'remindersEnabled': remindersEnabled,
+    'reminderHour': reminderHour,
+    'reminderMinute': reminderMinute,
+    'preferEmbeddedReader': preferEmbeddedReader,
+    'lastOpenedAssignmentId': lastOpenedAssignmentId,
+  };
 }
 
 /// Records completion status of a single schedule assignment referenced by ID.
@@ -106,12 +104,12 @@ class ReadingProgress {
   final int chaptersCount;
 
   Map<String, dynamic> toJson() => {
-        'planId': planId,
-        'assignmentId': assignmentId,
-        'completed': completed,
-        'completedAt': completedAt.toIso8601String(),
-        'chaptersCount': chaptersCount,
-      };
+    'planId': planId,
+    'assignmentId': assignmentId,
+    'completed': completed,
+    'completedAt': completedAt.toIso8601String(),
+    'chaptersCount': chaptersCount,
+  };
 }
 
 /// Individual completed Bible reading session event.
@@ -135,13 +133,13 @@ class ReadingSession {
   final String localDateKey;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'planId': planId,
-        'assignmentId': assignmentId,
-        'completedAt': completedAt.toIso8601String(),
-        'chaptersRead': chaptersRead,
-        'localDateKey': localDateKey,
-      };
+    'id': id,
+    'planId': planId,
+    'assignmentId': assignmentId,
+    'completedAt': completedAt.toIso8601String(),
+    'chaptersRead': chaptersRead,
+    'localDateKey': localDateKey,
+  };
 }
 
 /// Aggregated reading history summary stored per calendar date (`YYYY-MM-DD`).
@@ -157,10 +155,10 @@ class ReadingHistory {
   final int totalChapters;
 
   Map<String, dynamic> toJson() => {
-        'localDateKey': localDateKey,
-        'sessionIds': sessionIds,
-        'totalChapters': totalChapters,
-      };
+    'localDateKey': localDateKey,
+    'sessionIds': sessionIds,
+    'totalChapters': totalChapters,
+  };
 }
 
 /// Persistent growth and wilting state for the user's mustard seed plant.
@@ -201,30 +199,29 @@ class UserGrowthState {
     String? lastCompletedDateKey,
     DateTime? lastCompletedAt,
     List<String>? unlockedMilestoneIds,
-  }) =>
-      UserGrowthState(
-        stageIndex: stageIndex ?? this.stageIndex,
-        conditionIndex: conditionIndex ?? this.conditionIndex,
-        currentStreak: currentStreak ?? this.currentStreak,
-        longestStreak: longestStreak ?? this.longestStreak,
-        lifetimeSessions: lifetimeSessions ?? this.lifetimeSessions,
-        lifetimeChapters: lifetimeChapters ?? this.lifetimeChapters,
-        lastCompletedDateKey: lastCompletedDateKey ?? this.lastCompletedDateKey,
-        lastCompletedAt: lastCompletedAt ?? this.lastCompletedAt,
-        unlockedMilestoneIds: unlockedMilestoneIds ?? this.unlockedMilestoneIds,
-      );
+  }) => UserGrowthState(
+    stageIndex: stageIndex ?? this.stageIndex,
+    conditionIndex: conditionIndex ?? this.conditionIndex,
+    currentStreak: currentStreak ?? this.currentStreak,
+    longestStreak: longestStreak ?? this.longestStreak,
+    lifetimeSessions: lifetimeSessions ?? this.lifetimeSessions,
+    lifetimeChapters: lifetimeChapters ?? this.lifetimeChapters,
+    lastCompletedDateKey: lastCompletedDateKey ?? this.lastCompletedDateKey,
+    lastCompletedAt: lastCompletedAt ?? this.lastCompletedAt,
+    unlockedMilestoneIds: unlockedMilestoneIds ?? this.unlockedMilestoneIds,
+  );
 
   Map<String, dynamic> toJson() => {
-        'stageIndex': stageIndex,
-        'conditionIndex': conditionIndex,
-        'currentStreak': currentStreak,
-        'longestStreak': longestStreak,
-        'lifetimeSessions': lifetimeSessions,
-        'lifetimeChapters': lifetimeChapters,
-        'lastCompletedDateKey': lastCompletedDateKey,
-        'lastCompletedAt': lastCompletedAt?.toIso8601String(),
-        'unlockedMilestoneIds': unlockedMilestoneIds,
-      };
+    'stageIndex': stageIndex,
+    'conditionIndex': conditionIndex,
+    'currentStreak': currentStreak,
+    'longestStreak': longestStreak,
+    'lifetimeSessions': lifetimeSessions,
+    'lifetimeChapters': lifetimeChapters,
+    'lastCompletedDateKey': lastCompletedDateKey,
+    'lastCompletedAt': lastCompletedAt?.toIso8601String(),
+    'unlockedMilestoneIds': unlockedMilestoneIds,
+  };
 }
 
 /// An achieved growth milestone persisted for lifetime history.
@@ -244,12 +241,12 @@ class GrowthMilestone {
   final DateTime achievedAt;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'title': title,
-        'description': description,
-        'requiredSessions': requiredSessions,
-        'achievedAt': achievedAt.toIso8601String(),
-      };
+    'id': id,
+    'title': title,
+    'description': description,
+    'requiredSessions': requiredSessions,
+    'achievedAt': achievedAt.toIso8601String(),
+  };
 }
 
 /// Historical streak span record.
@@ -267,11 +264,11 @@ class StreakRecord {
   final int lengthDays;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'startDateKey': startDateKey,
-        'endDateKey': endDateKey,
-        'lengthDays': lengthDays,
-      };
+    'id': id,
+    'startDateKey': startDateKey,
+    'endDateKey': endDateKey,
+    'lengthDays': lengthDays,
+  };
 }
 
 /// User bookmark for a specific Bible reading assignment or book/chapter.
@@ -291,12 +288,12 @@ class Bookmark {
   final String note;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'assignmentId': assignmentId,
-        'label': label,
-        'createdAt': createdAt.toIso8601String(),
-        'note': note,
-      };
+    'id': id,
+    'assignmentId': assignmentId,
+    'label': label,
+    'createdAt': createdAt.toIso8601String(),
+    'note': note,
+  };
 }
 
 /// Personal reflection note tied to a reading assignment.
@@ -316,10 +313,10 @@ class Reflection {
   final DateTime updatedAt;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'assignmentId': assignmentId,
-        'content': content,
-        'createdAt': createdAt.toIso8601String(),
-        'updatedAt': updatedAt.toIso8601String(),
-      };
+    'id': id,
+    'assignmentId': assignmentId,
+    'content': content,
+    'createdAt': createdAt.toIso8601String(),
+    'updatedAt': updatedAt.toIso8601String(),
+  };
 }

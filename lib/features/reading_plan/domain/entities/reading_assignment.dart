@@ -27,15 +27,14 @@ class ReadingAssignment {
   int get totalChapters =>
       readings.fold<int>(0, (sum, item) => sum + item.chapterCount);
 
-  String get displayTitle =>
-      readings.map((r) => r.formattedLabel).join(' & ');
+  String get displayTitle => readings.map((r) => r.formattedLabel).join(' & ');
 
   String get primaryBook => readings.isNotEmpty ? readings.first.book : '';
 
   int get primaryStartChapter =>
       readings.isNotEmpty && readings.first.chapters.isNotEmpty
-          ? readings.first.chapters.first
-          : 1;
+      ? readings.first.chapters.first
+      : 1;
 
   @override
   bool operator ==(Object other) =>

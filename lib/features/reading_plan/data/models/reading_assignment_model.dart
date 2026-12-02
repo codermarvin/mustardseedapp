@@ -44,14 +44,13 @@ class ReadingAssignmentModel {
   ReadingAssignment toEntity({
     required String sectionId,
     required String sectionTitle,
-  }) =>
-      ReadingAssignment(
-        id: id,
-        day: day,
-        sectionId: sectionId,
-        sectionTitle: sectionTitle,
-        readings: readings.map((r) => r.toEntity()).toList(growable: false),
-        historicalOverview: historicalOverview,
-        chronologicalOverview: chronologicalOverview,
-      );
+  }) => ReadingAssignment(
+    id: id,
+    day: day,
+    sectionId: sectionId,
+    sectionTitle: sectionTitle,
+    readings: readings.map((r) => r.toEntity()).toList(growable: false),
+    historicalOverview: historicalOverview,
+    chronologicalOverview: chronologicalOverview,
+  );
 }

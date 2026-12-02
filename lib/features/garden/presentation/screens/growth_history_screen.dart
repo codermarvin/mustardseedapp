@@ -15,8 +15,9 @@ class GrowthHistoryScreen extends ConsumerWidget {
     final engine = ref.watch(growthEngineProvider);
     final theme = Theme.of(context);
     final unlockedIds = appState.growthState.unlockedMilestoneIds.toSet();
-    final nextMilestone =
-        engine.nextMilestone(appState.growthState.lifetimeSessions);
+    final nextMilestone = engine.nextMilestone(
+      appState.growthState.lifetimeSessions,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -111,8 +112,7 @@ class GrowthHistoryScreen extends ConsumerWidget {
                   title: Text(
                     stage.title,
                     style: TextStyle(
-                      fontWeight:
-                          isCurrent ? FontWeight.w700 : FontWeight.w600,
+                      fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w600,
                     ),
                   ),
                   subtitle: Text(stage.subtitle),

@@ -67,7 +67,9 @@ class SettingsScreen extends ConsumerWidget {
               children: [
                 SwitchListTile(
                   title: const Text('Gentle Daily Reminder'),
-                  subtitle: const Text('Local notification on this device only'),
+                  subtitle: const Text(
+                    'Local notification on this device only',
+                  ),
                   value: settings.remindersEnabled,
                   onChanged: (enabled) async {
                     await ref
@@ -302,9 +304,9 @@ class _SectionHeader extends StatelessWidget {
       child: Text(
         title,
         style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: Theme.of(context).colorScheme.primary,
-            ),
+          fontWeight: FontWeight.w700,
+          color: Theme.of(context).colorScheme.primary,
+        ),
       ),
     );
   }

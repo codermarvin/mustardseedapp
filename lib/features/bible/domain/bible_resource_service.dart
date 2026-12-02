@@ -115,7 +115,8 @@ class BibleResourceService {
 
   /// Validates that [uri] uses HTTPS and belongs strictly to [trustedHosts].
   static bool isTrustedUri(Uri uri) {
-    return uri.scheme == 'https' && trustedHosts.contains(uri.host.toLowerCase());
+    return uri.scheme == 'https' &&
+        trustedHosts.contains(uri.host.toLowerCase());
   }
 
   /// Launches a validated trusted HTTPS URL in the user's external browser.

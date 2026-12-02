@@ -11,13 +11,24 @@ import '../features/reading_plan/presentation/screens/reading_plan_screen.dart';
 import '../features/settings/presentation/screens/settings_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
-  final onboardingDone = ref.watch(
-    mustardSeedProvider.select((s) => s.profile.onboardingCompleted),
+  final onboardingNotifier = ValueNotifier<bool>(
+    ref.read(mustardSeedProvider).profile.onboardingCompleted,
   );
 
+  ref.listen<bool>(
+    mustardSeedProvider.select((s) => s.profile.onboardingCompleted),
+    (_, next) {
+      onboardingNotifier.value = next;
+    },
+  );
+
+  ref.onDispose(onboardingNotifier.dispose);
+
   return GoRouter(
-    initialLocation: onboardingDone ? '/garden' : '/onboarding',
+    initialLocation: onboardingNotifier.value ? '/garden' : '/onboarding',
+    refreshListenable: onboardingNotifier,
     redirect: (context, state) {
+      final onboardingDone = onboardingNotifier.value;
       final onOnboarding = state.matchedLocation == '/onboarding';
       if (!onboardingDone && !onOnboarding) {
         return '/onboarding';

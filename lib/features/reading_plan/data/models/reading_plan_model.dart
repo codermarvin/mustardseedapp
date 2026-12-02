@@ -48,11 +48,11 @@ class ReadingPlanModel {
   }
 
   ReadingPlan toEntity() => ReadingPlan(
-        planId: planId,
-        title: title,
-        description: description,
-        version: version,
-        source: source,
-        sections: sections.map((s) => s.toEntity()).toList(growable: false),
-      );
+    planId: planId,
+    title: title,
+    description: description,
+    version: version,
+    source: source,
+    sections: sections.map((s) => s.toEntity()).toList(growable: false),
+  );
 }
