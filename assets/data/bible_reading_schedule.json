@@ -1,0 +1,6033 @@
+{
+  "planId": "sbr_one_year",
+  "title": "Bible Reading Schedule",
+  "description": "Read one set of chapters each day to read the entire Bible in one year.",
+  "source": "SBR_E.pdf (sbr-E 190917)",
+  "version": 1,
+  "markers": {
+    "historicalOverview": "Read days marked with a red diamond to gain a historical overview of God's dealings with the Israelites.",
+    "chronologicalOverview": "Read days marked with a blue dot to gain a chronological overview of the development of the Christian congregation."
+  },
+  "sections": [
+    {
+      "id": "writings_of_moses",
+      "title": "The Writings of Moses",
+      "assignments": [
+        {
+          "id": "sbr_one_year_day_001",
+          "day": 1,
+          "readings": [
+            {
+              "book": "Genesis",
+              "chapters": [
+                1,
+                2,
+                3
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_002",
+          "day": 2,
+          "readings": [
+            {
+              "book": "Genesis",
+              "chapters": [
+                4,
+                5,
+                6,
+                7
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_003",
+          "day": 3,
+          "readings": [
+            {
+              "book": "Genesis",
+              "chapters": [
+                8,
+                9,
+                10,
+                11
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_004",
+          "day": 4,
+          "readings": [
+            {
+              "book": "Genesis",
+              "chapters": [
+                12,
+                13,
+                14,
+                15
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_005",
+          "day": 5,
+          "readings": [
+            {
+              "book": "Genesis",
+              "chapters": [
+                16,
+                17,
+                18
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_006",
+          "day": 6,
+          "readings": [
+            {
+              "book": "Genesis",
+              "chapters": [
+                19,
+                20,
+                21,
+                22
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_007",
+          "day": 7,
+          "readings": [
+            {
+              "book": "Genesis",
+              "chapters": [
+                23,
+                24
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_008",
+          "day": 8,
+          "readings": [
+            {
+              "book": "Genesis",
+              "chapters": [
+                25,
+                26,
+                27
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_009",
+          "day": 9,
+          "readings": [
+            {
+              "book": "Genesis",
+              "chapters": [
+                28,
+                29,
+                30
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_010",
+          "day": 10,
+          "readings": [
+            {
+              "book": "Genesis",
+              "chapters": [
+                31,
+                32
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_011",
+          "day": 11,
+          "readings": [
+            {
+              "book": "Genesis",
+              "chapters": [
+                33,
+                34
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_012",
+          "day": 12,
+          "readings": [
+            {
+              "book": "Genesis",
+              "chapters": [
+                35,
+                36,
+                37
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_013",
+          "day": 13,
+          "readings": [
+            {
+              "book": "Genesis",
+              "chapters": [
+                38,
+                39,
+                40
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_014",
+          "day": 14,
+          "readings": [
+            {
+              "book": "Genesis",
+              "chapters": [
+                41,
+                42
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_015",
+          "day": 15,
+          "readings": [
+            {
+              "book": "Genesis",
+              "chapters": [
+                43,
+                44,
+                45
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_016",
+          "day": 16,
+          "readings": [
+            {
+              "book": "Genesis",
+              "chapters": [
+                46,
+                47,
+                48
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_017",
+          "day": 17,
+          "readings": [
+            {
+              "book": "Genesis",
+              "chapters": [
+                49,
+                50
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_018",
+          "day": 18,
+          "readings": [
+            {
+              "book": "Exodus",
+              "chapters": [
+                1,
+                2,
+                3,
+                4
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_019",
+          "day": 19,
+          "readings": [
+            {
+              "book": "Exodus",
+              "chapters": [
+                5,
+                6,
+                7
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_020",
+          "day": 20,
+          "readings": [
+            {
+              "book": "Exodus",
+              "chapters": [
+                8,
+                9,
+                10
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_021",
+          "day": 21,
+          "readings": [
+            {
+              "book": "Exodus",
+              "chapters": [
+                11,
+                12,
+                13
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_022",
+          "day": 22,
+          "readings": [
+            {
+              "book": "Exodus",
+              "chapters": [
+                14,
+                15
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_023",
+          "day": 23,
+          "readings": [
+            {
+              "book": "Exodus",
+              "chapters": [
+                16,
+                17,
+                18
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_024",
+          "day": 24,
+          "readings": [
+            {
+              "book": "Exodus",
+              "chapters": [
+                19,
+                20,
+                21
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_025",
+          "day": 25,
+          "readings": [
+            {
+              "book": "Exodus",
+              "chapters": [
+                22,
+                23,
+                24,
+                25
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_026",
+          "day": 26,
+          "readings": [
+            {
+              "book": "Exodus",
+              "chapters": [
+                26,
+                27,
+                28
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_027",
+          "day": 27,
+          "readings": [
+            {
+              "book": "Exodus",
+              "chapters": [
+                29,
+                30
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_028",
+          "day": 28,
+          "readings": [
+            {
+              "book": "Exodus",
+              "chapters": [
+                31,
+                32,
+                33
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_029",
+          "day": 29,
+          "readings": [
+            {
+              "book": "Exodus",
+              "chapters": [
+                34,
+                35
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_030",
+          "day": 30,
+          "readings": [
+            {
+              "book": "Exodus",
+              "chapters": [
+                36,
+                37,
+                38
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_031",
+          "day": 31,
+          "readings": [
+            {
+              "book": "Exodus",
+              "chapters": [
+                39,
+                40
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_032",
+          "day": 32,
+          "readings": [
+            {
+              "book": "Leviticus",
+              "chapters": [
+                1,
+                2,
+                3,
+                4
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_033",
+          "day": 33,
+          "readings": [
+            {
+              "book": "Leviticus",
+              "chapters": [
+                5,
+                6,
+                7
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_034",
+          "day": 34,
+          "readings": [
+            {
+              "book": "Leviticus",
+              "chapters": [
+                8,
+                9,
+                10
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_035",
+          "day": 35,
+          "readings": [
+            {
+              "book": "Leviticus",
+              "chapters": [
+                11,
+                12,
+                13
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_036",
+          "day": 36,
+          "readings": [
+            {
+              "book": "Leviticus",
+              "chapters": [
+                14,
+                15
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_037",
+          "day": 37,
+          "readings": [
+            {
+              "book": "Leviticus",
+              "chapters": [
+                16,
+                17,
+                18
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_038",
+          "day": 38,
+          "readings": [
+            {
+              "book": "Leviticus",
+              "chapters": [
+                19,
+                20,
+                21
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_039",
+          "day": 39,
+          "readings": [
+            {
+              "book": "Leviticus",
+              "chapters": [
+                22,
+                23
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_040",
+          "day": 40,
+          "readings": [
+            {
+              "book": "Leviticus",
+              "chapters": [
+                24,
+                25
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_041",
+          "day": 41,
+          "readings": [
+            {
+              "book": "Leviticus",
+              "chapters": [
+                26,
+                27
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_042",
+          "day": 42,
+          "readings": [
+            {
+              "book": "Numbers",
+              "chapters": [
+                1,
+                2,
+                3
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_043",
+          "day": 43,
+          "readings": [
+            {
+              "book": "Numbers",
+              "chapters": [
+                4,
+                5,
+                6
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_044",
+          "day": 44,
+          "readings": [
+            {
+              "book": "Numbers",
+              "chapters": [
+                7,
+                8,
+                9
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_045",
+          "day": 45,
+          "readings": [
+            {
+              "book": "Numbers",
+              "chapters": [
+                10,
+                11,
+                12
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_046",
+          "day": 46,
+          "readings": [
+            {
+              "book": "Numbers",
+              "chapters": [
+                13,
+                14,
+                15
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_047",
+          "day": 47,
+          "readings": [
+            {
+              "book": "Numbers",
+              "chapters": [
+                16,
+                17,
+                18
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_048",
+          "day": 48,
+          "readings": [
+            {
+              "book": "Numbers",
+              "chapters": [
+                19,
+                20,
+                21
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_049",
+          "day": 49,
+          "readings": [
+            {
+              "book": "Numbers",
+              "chapters": [
+                22,
+                23,
+                24
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_050",
+          "day": 50,
+          "readings": [
+            {
+              "book": "Numbers",
+              "chapters": [
+                25,
+                26,
+                27
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_051",
+          "day": 51,
+          "readings": [
+            {
+              "book": "Numbers",
+              "chapters": [
+                28,
+                29,
+                30
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_052",
+          "day": 52,
+          "readings": [
+            {
+              "book": "Numbers",
+              "chapters": [
+                31,
+                32
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_053",
+          "day": 53,
+          "readings": [
+            {
+              "book": "Numbers",
+              "chapters": [
+                33,
+                34,
+                35,
+                36
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_054",
+          "day": 54,
+          "readings": [
+            {
+              "book": "Deuteronomy",
+              "chapters": [
+                1,
+                2
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_055",
+          "day": 55,
+          "readings": [
+            {
+              "book": "Deuteronomy",
+              "chapters": [
+                3,
+                4
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_056",
+          "day": 56,
+          "readings": [
+            {
+              "book": "Deuteronomy",
+              "chapters": [
+                5,
+                6,
+                7
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_057",
+          "day": 57,
+          "readings": [
+            {
+              "book": "Deuteronomy",
+              "chapters": [
+                8,
+                9,
+                10
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_058",
+          "day": 58,
+          "readings": [
+            {
+              "book": "Deuteronomy",
+              "chapters": [
+                11,
+                12,
+                13
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_059",
+          "day": 59,
+          "readings": [
+            {
+              "book": "Deuteronomy",
+              "chapters": [
+                14,
+                15,
+                16
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_060",
+          "day": 60,
+          "readings": [
+            {
+              "book": "Deuteronomy",
+              "chapters": [
+                17,
+                18,
+                19
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_061",
+          "day": 61,
+          "readings": [
+            {
+              "book": "Deuteronomy",
+              "chapters": [
+                20,
+                21,
+                22
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_062",
+          "day": 62,
+          "readings": [
+            {
+              "book": "Deuteronomy",
+              "chapters": [
+                23,
+                24,
+                25,
+                26
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_063",
+          "day": 63,
+          "readings": [
+            {
+              "book": "Deuteronomy",
+              "chapters": [
+                27,
+                28
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_064",
+          "day": 64,
+          "readings": [
+            {
+              "book": "Deuteronomy",
+              "chapters": [
+                29,
+                30,
+                31
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_065",
+          "day": 65,
+          "readings": [
+            {
+              "book": "Deuteronomy",
+              "chapters": [
+                32
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_066",
+          "day": 66,
+          "readings": [
+            {
+              "book": "Deuteronomy",
+              "chapters": [
+                33,
+                34
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        }
+      ]
+    },
+    {
+      "id": "israel_enters_promised_land",
+      "title": "Israel Enters the Promised Land",
+      "assignments": [
+        {
+          "id": "sbr_one_year_day_067",
+          "day": 67,
+          "readings": [
+            {
+              "book": "Joshua",
+              "chapters": [
+                1,
+                2,
+                3,
+                4
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_068",
+          "day": 68,
+          "readings": [
+            {
+              "book": "Joshua",
+              "chapters": [
+                5,
+                6,
+                7
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_069",
+          "day": 69,
+          "readings": [
+            {
+              "book": "Joshua",
+              "chapters": [
+                8,
+                9
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_070",
+          "day": 70,
+          "readings": [
+            {
+              "book": "Joshua",
+              "chapters": [
+                10,
+                11,
+                12
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_071",
+          "day": 71,
+          "readings": [
+            {
+              "book": "Joshua",
+              "chapters": [
+                13,
+                14,
+                15
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_072",
+          "day": 72,
+          "readings": [
+            {
+              "book": "Joshua",
+              "chapters": [
+                16,
+                17,
+                18
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_073",
+          "day": 73,
+          "readings": [
+            {
+              "book": "Joshua",
+              "chapters": [
+                19,
+                20,
+                21
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_074",
+          "day": 74,
+          "readings": [
+            {
+              "book": "Joshua",
+              "chapters": [
+                22,
+                23,
+                24
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_075",
+          "day": 75,
+          "readings": [
+            {
+              "book": "Judges",
+              "chapters": [
+                1,
+                2
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_076",
+          "day": 76,
+          "readings": [
+            {
+              "book": "Judges",
+              "chapters": [
+                3,
+                4,
+                5
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_077",
+          "day": 77,
+          "readings": [
+            {
+              "book": "Judges",
+              "chapters": [
+                6,
+                7
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_078",
+          "day": 78,
+          "readings": [
+            {
+              "book": "Judges",
+              "chapters": [
+                8,
+                9
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_079",
+          "day": 79,
+          "readings": [
+            {
+              "book": "Judges",
+              "chapters": [
+                10,
+                11
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_080",
+          "day": 80,
+          "readings": [
+            {
+              "book": "Judges",
+              "chapters": [
+                12,
+                13
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_081",
+          "day": 81,
+          "readings": [
+            {
+              "book": "Judges",
+              "chapters": [
+                14,
+                15,
+                16
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_082",
+          "day": 82,
+          "readings": [
+            {
+              "book": "Judges",
+              "chapters": [
+                17,
+                18,
+                19
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_083",
+          "day": 83,
+          "readings": [
+            {
+              "book": "Judges",
+              "chapters": [
+                20,
+                21
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_084",
+          "day": 84,
+          "readings": [
+            {
+              "book": "Ruth",
+              "chapters": [
+                1,
+                2,
+                3,
+                4
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        }
+      ]
+    },
+    {
+      "id": "when_the_kings_ruled_israel",
+      "title": "When the Kings Ruled Israel",
+      "assignments": [
+        {
+          "id": "sbr_one_year_day_085",
+          "day": 85,
+          "readings": [
+            {
+              "book": "1 Samuel",
+              "chapters": [
+                1,
+                2
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_086",
+          "day": 86,
+          "readings": [
+            {
+              "book": "1 Samuel",
+              "chapters": [
+                3,
+                4,
+                5,
+                6
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_087",
+          "day": 87,
+          "readings": [
+            {
+              "book": "1 Samuel",
+              "chapters": [
+                7,
+                8,
+                9
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_088",
+          "day": 88,
+          "readings": [
+            {
+              "book": "1 Samuel",
+              "chapters": [
+                10,
+                11,
+                12
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_089",
+          "day": 89,
+          "readings": [
+            {
+              "book": "1 Samuel",
+              "chapters": [
+                13,
+                14
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_090",
+          "day": 90,
+          "readings": [
+            {
+              "book": "1 Samuel",
+              "chapters": [
+                15,
+                16
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_091",
+          "day": 91,
+          "readings": [
+            {
+              "book": "1 Samuel",
+              "chapters": [
+                17,
+                18
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_092",
+          "day": 92,
+          "readings": [
+            {
+              "book": "1 Samuel",
+              "chapters": [
+                19,
+                20,
+                21
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_093",
+          "day": 93,
+          "readings": [
+            {
+              "book": "1 Samuel",
+              "chapters": [
+                22,
+                23,
+                24
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_094",
+          "day": 94,
+          "readings": [
+            {
+              "book": "1 Samuel",
+              "chapters": [
+                25,
+                26,
+                27
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_095",
+          "day": 95,
+          "readings": [
+            {
+              "book": "1 Samuel",
+              "chapters": [
+                28,
+                29,
+                30,
+                31
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_096",
+          "day": 96,
+          "readings": [
+            {
+              "book": "2 Samuel",
+              "chapters": [
+                1,
+                2
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_097",
+          "day": 97,
+          "readings": [
+            {
+              "book": "2 Samuel",
+              "chapters": [
+                3,
+                4,
+                5
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_098",
+          "day": 98,
+          "readings": [
+            {
+              "book": "2 Samuel",
+              "chapters": [
+                6,
+                7,
+                8
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_099",
+          "day": 99,
+          "readings": [
+            {
+              "book": "2 Samuel",
+              "chapters": [
+                9,
+                10,
+                11,
+                12
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_100",
+          "day": 100,
+          "readings": [
+            {
+              "book": "2 Samuel",
+              "chapters": [
+                13,
+                14
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_101",
+          "day": 101,
+          "readings": [
+            {
+              "book": "2 Samuel",
+              "chapters": [
+                15,
+                16
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_102",
+          "day": 102,
+          "readings": [
+            {
+              "book": "2 Samuel",
+              "chapters": [
+                17,
+                18
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_103",
+          "day": 103,
+          "readings": [
+            {
+              "book": "2 Samuel",
+              "chapters": [
+                19,
+                20
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_104",
+          "day": 104,
+          "readings": [
+            {
+              "book": "2 Samuel",
+              "chapters": [
+                21,
+                22
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_105",
+          "day": 105,
+          "readings": [
+            {
+              "book": "2 Samuel",
+              "chapters": [
+                23,
+                24
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_106",
+          "day": 106,
+          "readings": [
+            {
+              "book": "1 Kings",
+              "chapters": [
+                1,
+                2
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_107",
+          "day": 107,
+          "readings": [
+            {
+              "book": "1 Kings",
+              "chapters": [
+                3,
+                4,
+                5
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_108",
+          "day": 108,
+          "readings": [
+            {
+              "book": "1 Kings",
+              "chapters": [
+                6,
+                7
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_109",
+          "day": 109,
+          "readings": [
+            {
+              "book": "1 Kings",
+              "chapters": [
+                8
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_110",
+          "day": 110,
+          "readings": [
+            {
+              "book": "1 Kings",
+              "chapters": [
+                9,
+                10
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_111",
+          "day": 111,
+          "readings": [
+            {
+              "book": "1 Kings",
+              "chapters": [
+                11,
+                12
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_112",
+          "day": 112,
+          "readings": [
+            {
+              "book": "1 Kings",
+              "chapters": [
+                13,
+                14
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_113",
+          "day": 113,
+          "readings": [
+            {
+              "book": "1 Kings",
+              "chapters": [
+                15,
+                16,
+                17
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_114",
+          "day": 114,
+          "readings": [
+            {
+              "book": "1 Kings",
+              "chapters": [
+                18,
+                19
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_115",
+          "day": 115,
+          "readings": [
+            {
+              "book": "1 Kings",
+              "chapters": [
+                20,
+                21
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_116",
+          "day": 116,
+          "readings": [
+            {
+              "book": "1 Kings",
+              "chapters": [
+                22
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_117",
+          "day": 117,
+          "readings": [
+            {
+              "book": "2 Kings",
+              "chapters": [
+                1,
+                2,
+                3
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_118",
+          "day": 118,
+          "readings": [
+            {
+              "book": "2 Kings",
+              "chapters": [
+                4,
+                5
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_119",
+          "day": 119,
+          "readings": [
+            {
+              "book": "2 Kings",
+              "chapters": [
+                6,
+                7,
+                8
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_120",
+          "day": 120,
+          "readings": [
+            {
+              "book": "2 Kings",
+              "chapters": [
+                9,
+                10
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_121",
+          "day": 121,
+          "readings": [
+            {
+              "book": "2 Kings",
+              "chapters": [
+                11,
+                12,
+                13
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_122",
+          "day": 122,
+          "readings": [
+            {
+              "book": "2 Kings",
+              "chapters": [
+                14,
+                15
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_123",
+          "day": 123,
+          "readings": [
+            {
+              "book": "2 Kings",
+              "chapters": [
+                16,
+                17
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_124",
+          "day": 124,
+          "readings": [
+            {
+              "book": "2 Kings",
+              "chapters": [
+                18,
+                19
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_125",
+          "day": 125,
+          "readings": [
+            {
+              "book": "2 Kings",
+              "chapters": [
+                20,
+                21,
+                22
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_126",
+          "day": 126,
+          "readings": [
+            {
+              "book": "2 Kings",
+              "chapters": [
+                23,
+                24,
+                25
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_127",
+          "day": 127,
+          "readings": [
+            {
+              "book": "1 Chronicles",
+              "chapters": [
+                1,
+                2
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_128",
+          "day": 128,
+          "readings": [
+            {
+              "book": "1 Chronicles",
+              "chapters": [
+                3,
+                4,
+                5
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_129",
+          "day": 129,
+          "readings": [
+            {
+              "book": "1 Chronicles",
+              "chapters": [
+                6,
+                7
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_130",
+          "day": 130,
+          "readings": [
+            {
+              "book": "1 Chronicles",
+              "chapters": [
+                8,
+                9,
+                10
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_131",
+          "day": 131,
+          "readings": [
+            {
+              "book": "1 Chronicles",
+              "chapters": [
+                11,
+                12
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_132",
+          "day": 132,
+          "readings": [
+            {
+              "book": "1 Chronicles",
+              "chapters": [
+                13,
+                14,
+                15
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_133",
+          "day": 133,
+          "readings": [
+            {
+              "book": "1 Chronicles",
+              "chapters": [
+                16,
+                17
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_134",
+          "day": 134,
+          "readings": [
+            {
+              "book": "1 Chronicles",
+              "chapters": [
+                18,
+                19,
+                20
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_135",
+          "day": 135,
+          "readings": [
+            {
+              "book": "1 Chronicles",
+              "chapters": [
+                21,
+                22,
+                23
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_136",
+          "day": 136,
+          "readings": [
+            {
+              "book": "1 Chronicles",
+              "chapters": [
+                24,
+                25,
+                26
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_137",
+          "day": 137,
+          "readings": [
+            {
+              "book": "1 Chronicles",
+              "chapters": [
+                27,
+                28,
+                29
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_138",
+          "day": 138,
+          "readings": [
+            {
+              "book": "2 Chronicles",
+              "chapters": [
+                1,
+                2,
+                3
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_139",
+          "day": 139,
+          "readings": [
+            {
+              "book": "2 Chronicles",
+              "chapters": [
+                4,
+                5,
+                6
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_140",
+          "day": 140,
+          "readings": [
+            {
+              "book": "2 Chronicles",
+              "chapters": [
+                7,
+                8,
+                9
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_141",
+          "day": 141,
+          "readings": [
+            {
+              "book": "2 Chronicles",
+              "chapters": [
+                10,
+                11,
+                12,
+                13,
+                14
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_142",
+          "day": 142,
+          "readings": [
+            {
+              "book": "2 Chronicles",
+              "chapters": [
+                15,
+                16,
+                17,
+                18
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_143",
+          "day": 143,
+          "readings": [
+            {
+              "book": "2 Chronicles",
+              "chapters": [
+                19,
+                20,
+                21,
+                22
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_144",
+          "day": 144,
+          "readings": [
+            {
+              "book": "2 Chronicles",
+              "chapters": [
+                23,
+                24,
+                25
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_145",
+          "day": 145,
+          "readings": [
+            {
+              "book": "2 Chronicles",
+              "chapters": [
+                26,
+                27,
+                28
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_146",
+          "day": 146,
+          "readings": [
+            {
+              "book": "2 Chronicles",
+              "chapters": [
+                29,
+                30
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_147",
+          "day": 147,
+          "readings": [
+            {
+              "book": "2 Chronicles",
+              "chapters": [
+                31,
+                32,
+                33
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_148",
+          "day": 148,
+          "readings": [
+            {
+              "book": "2 Chronicles",
+              "chapters": [
+                34,
+                35,
+                36
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        }
+      ]
+    },
+    {
+      "id": "jews_return_from_exile",
+      "title": "The Jews Return From Exile",
+      "assignments": [
+        {
+          "id": "sbr_one_year_day_149",
+          "day": 149,
+          "readings": [
+            {
+              "book": "Ezra",
+              "chapters": [
+                1,
+                2,
+                3
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_150",
+          "day": 150,
+          "readings": [
+            {
+              "book": "Ezra",
+              "chapters": [
+                4,
+                5,
+                6,
+                7
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_151",
+          "day": 151,
+          "readings": [
+            {
+              "book": "Ezra",
+              "chapters": [
+                8,
+                9,
+                10
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_152",
+          "day": 152,
+          "readings": [
+            {
+              "book": "Nehemiah",
+              "chapters": [
+                1,
+                2,
+                3
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_153",
+          "day": 153,
+          "readings": [
+            {
+              "book": "Nehemiah",
+              "chapters": [
+                4,
+                5,
+                6
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_154",
+          "day": 154,
+          "readings": [
+            {
+              "book": "Nehemiah",
+              "chapters": [
+                7,
+                8
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_155",
+          "day": 155,
+          "readings": [
+            {
+              "book": "Nehemiah",
+              "chapters": [
+                9,
+                10
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_156",
+          "day": 156,
+          "readings": [
+            {
+              "book": "Nehemiah",
+              "chapters": [
+                11,
+                12,
+                13
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_157",
+          "day": 157,
+          "readings": [
+            {
+              "book": "Esther",
+              "chapters": [
+                1,
+                2,
+                3,
+                4
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_158",
+          "day": 158,
+          "readings": [
+            {
+              "book": "Esther",
+              "chapters": [
+                5,
+                6,
+                7,
+                8,
+                9,
+                10
+              ]
+            }
+          ],
+          "historicalOverview": true,
+          "chronologicalOverview": false
+        }
+      ]
+    },
+    {
+      "id": "writings_of_moses_job",
+      "title": "The Writings of Moses (Job)",
+      "assignments": [
+        {
+          "id": "sbr_one_year_day_159",
+          "day": 159,
+          "readings": [
+            {
+              "book": "Job",
+              "chapters": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_160",
+          "day": 160,
+          "readings": [
+            {
+              "book": "Job",
+              "chapters": [
+                6,
+                7,
+                8,
+                9
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_161",
+          "day": 161,
+          "readings": [
+            {
+              "book": "Job",
+              "chapters": [
+                10,
+                11,
+                12,
+                13,
+                14
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_162",
+          "day": 162,
+          "readings": [
+            {
+              "book": "Job",
+              "chapters": [
+                15,
+                16,
+                17,
+                18
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_163",
+          "day": 163,
+          "readings": [
+            {
+              "book": "Job",
+              "chapters": [
+                19,
+                20
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_164",
+          "day": 164,
+          "readings": [
+            {
+              "book": "Job",
+              "chapters": [
+                21,
+                22,
+                23,
+                24
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_165",
+          "day": 165,
+          "readings": [
+            {
+              "book": "Job",
+              "chapters": [
+                25,
+                26,
+                27,
+                28,
+                29
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_166",
+          "day": 166,
+          "readings": [
+            {
+              "book": "Job",
+              "chapters": [
+                30,
+                31
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_167",
+          "day": 167,
+          "readings": [
+            {
+              "book": "Job",
+              "chapters": [
+                32,
+                33,
+                34
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_168",
+          "day": 168,
+          "readings": [
+            {
+              "book": "Job",
+              "chapters": [
+                35,
+                36,
+                37,
+                38
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_169",
+          "day": 169,
+          "readings": [
+            {
+              "book": "Job",
+              "chapters": [
+                39,
+                40,
+                41,
+                42
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        }
+      ]
+    },
+    {
+      "id": "songs_and_practical_wisdom",
+      "title": "Books of Songs and Practical Wisdom",
+      "assignments": [
+        {
+          "id": "sbr_one_year_day_170",
+          "day": 170,
+          "readings": [
+            {
+              "book": "Psalms",
+              "chapters": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_171",
+          "day": 171,
+          "readings": [
+            {
+              "book": "Psalms",
+              "chapters": [
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                16
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_172",
+          "day": 172,
+          "readings": [
+            {
+              "book": "Psalms",
+              "chapters": [
+                17,
+                18,
+                19
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_173",
+          "day": 173,
+          "readings": [
+            {
+              "book": "Psalms",
+              "chapters": [
+                20,
+                21,
+                22,
+                23,
+                24,
+                25
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_174",
+          "day": 174,
+          "readings": [
+            {
+              "book": "Psalms",
+              "chapters": [
+                26,
+                27,
+                28,
+                29,
+                30,
+                31
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_175",
+          "day": 175,
+          "readings": [
+            {
+              "book": "Psalms",
+              "chapters": [
+                32,
+                33,
+                34,
+                35
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_176",
+          "day": 176,
+          "readings": [
+            {
+              "book": "Psalms",
+              "chapters": [
+                36,
+                37,
+                38
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_177",
+          "day": 177,
+          "readings": [
+            {
+              "book": "Psalms",
+              "chapters": [
+                39,
+                40,
+                41,
+                42
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_178",
+          "day": 178,
+          "readings": [
+            {
+              "book": "Psalms",
+              "chapters": [
+                43,
+                44,
+                45,
+                46,
+                47
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_179",
+          "day": 179,
+          "readings": [
+            {
+              "book": "Psalms",
+              "chapters": [
+                48,
+                49,
+                50,
+                51,
+                52
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_180",
+          "day": 180,
+          "readings": [
+            {
+              "book": "Psalms",
+              "chapters": [
+                53,
+                54,
+                55,
+                56,
+                57,
+                58
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_181",
+          "day": 181,
+          "readings": [
+            {
+              "book": "Psalms",
+              "chapters": [
+                59,
+                60,
+                61,
+                62,
+                63,
+                64
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_182",
+          "day": 182,
+          "readings": [
+            {
+              "book": "Psalms",
+              "chapters": [
+                65,
+                66,
+                67,
+                68
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_183",
+          "day": 183,
+          "readings": [
+            {
+              "book": "Psalms",
+              "chapters": [
+                69,
+                70,
+                71,
+                72
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_184",
+          "day": 184,
+          "readings": [
+            {
+              "book": "Psalms",
+              "chapters": [
+                73,
+                74,
+                75,
+                76,
+                77
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_185",
+          "day": 185,
+          "readings": [
+            {
+              "book": "Psalms",
+              "chapters": [
+                78,
+                79
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_186",
+          "day": 186,
+          "readings": [
+            {
+              "book": "Psalms",
+              "chapters": [
+                80,
+                81,
+                82,
+                83,
+                84,
+                85,
+                86
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_187",
+          "day": 187,
+          "readings": [
+            {
+              "book": "Psalms",
+              "chapters": [
+                87,
+                88,
+                89,
+                90
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_188",
+          "day": 188,
+          "readings": [
+            {
+              "book": "Psalms",
+              "chapters": [
+                91,
+                92,
+                93,
+                94,
+                95,
+                96
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_189",
+          "day": 189,
+          "readings": [
+            {
+              "book": "Psalms",
+              "chapters": [
+                97,
+                98,
+                99,
+                100,
+                101,
+                102,
+                103
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_190",
+          "day": 190,
+          "readings": [
+            {
+              "book": "Psalms",
+              "chapters": [
+                104,
+                105
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_191",
+          "day": 191,
+          "readings": [
+            {
+              "book": "Psalms",
+              "chapters": [
+                106,
+                107,
+                108
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_192",
+          "day": 192,
+          "readings": [
+            {
+              "book": "Psalms",
+              "chapters": [
+                109,
+                110,
+                111,
+                112,
+                113,
+                114,
+                115
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_193",
+          "day": 193,
+          "readings": [
+            {
+              "book": "Psalms",
+              "chapters": [
+                116,
+                117,
+                118,
+                119
+              ],
+              "displayRange": "116-119:63"
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_194",
+          "day": 194,
+          "readings": [
+            {
+              "book": "Psalms",
+              "chapters": [
+                119
+              ],
+              "displayRange": "119:64-176"
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_195",
+          "day": 195,
+          "readings": [
+            {
+              "book": "Psalms",
+              "chapters": [
+                120,
+                121,
+                122,
+                123,
+                124,
+                125,
+                126,
+                127,
+                128,
+                129
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_196",
+          "day": 196,
+          "readings": [
+            {
+              "book": "Psalms",
+              "chapters": [
+                130,
+                131,
+                132,
+                133,
+                134,
+                135,
+                136,
+                137,
+                138
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_197",
+          "day": 197,
+          "readings": [
+            {
+              "book": "Psalms",
+              "chapters": [
+                139,
+                140,
+                141,
+                142,
+                143,
+                144
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_198",
+          "day": 198,
+          "readings": [
+            {
+              "book": "Psalms",
+              "chapters": [
+                145,
+                146,
+                147,
+                148,
+                149,
+                150
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_199",
+          "day": 199,
+          "readings": [
+            {
+              "book": "Proverbs",
+              "chapters": [
+                1,
+                2,
+                3,
+                4
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_200",
+          "day": 200,
+          "readings": [
+            {
+              "book": "Proverbs",
+              "chapters": [
+                5,
+                6,
+                7,
+                8
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_201",
+          "day": 201,
+          "readings": [
+            {
+              "book": "Proverbs",
+              "chapters": [
+                9,
+                10,
+                11,
+                12
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_202",
+          "day": 202,
+          "readings": [
+            {
+              "book": "Proverbs",
+              "chapters": [
+                13,
+                14,
+                15,
+                16
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_203",
+          "day": 203,
+          "readings": [
+            {
+              "book": "Proverbs",
+              "chapters": [
+                17,
+                18,
+                19
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_204",
+          "day": 204,
+          "readings": [
+            {
+              "book": "Proverbs",
+              "chapters": [
+                20,
+                21,
+                22
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_205",
+          "day": 205,
+          "readings": [
+            {
+              "book": "Proverbs",
+              "chapters": [
+                23,
+                24,
+                25,
+                26,
+                27
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_206",
+          "day": 206,
+          "readings": [
+            {
+              "book": "Proverbs",
+              "chapters": [
+                28,
+                29,
+                30,
+                31
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_207",
+          "day": 207,
+          "readings": [
+            {
+              "book": "Ecclesiastes",
+              "chapters": [
+                1,
+                2,
+                3,
+                4
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_208",
+          "day": 208,
+          "readings": [
+            {
+              "book": "Ecclesiastes",
+              "chapters": [
+                5,
+                6,
+                7,
+                8
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_209",
+          "day": 209,
+          "readings": [
+            {
+              "book": "Ecclesiastes",
+              "chapters": [
+                9,
+                10,
+                11,
+                12
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_210",
+          "day": 210,
+          "readings": [
+            {
+              "book": "Song of Solomon",
+              "chapters": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        }
+      ]
+    },
+    {
+      "id": "the_prophets",
+      "title": "The Prophets",
+      "assignments": [
+        {
+          "id": "sbr_one_year_day_211",
+          "day": 211,
+          "readings": [
+            {
+              "book": "Isaiah",
+              "chapters": [
+                1,
+                2,
+                3,
+                4
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_212",
+          "day": 212,
+          "readings": [
+            {
+              "book": "Isaiah",
+              "chapters": [
+                5,
+                6,
+                7
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_213",
+          "day": 213,
+          "readings": [
+            {
+              "book": "Isaiah",
+              "chapters": [
+                8,
+                9,
+                10
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_214",
+          "day": 214,
+          "readings": [
+            {
+              "book": "Isaiah",
+              "chapters": [
+                11,
+                12,
+                13,
+                14
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_215",
+          "day": 215,
+          "readings": [
+            {
+              "book": "Isaiah",
+              "chapters": [
+                15,
+                16,
+                17,
+                18,
+                19
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_216",
+          "day": 216,
+          "readings": [
+            {
+              "book": "Isaiah",
+              "chapters": [
+                20,
+                21,
+                22,
+                23,
+                24
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_217",
+          "day": 217,
+          "readings": [
+            {
+              "book": "Isaiah",
+              "chapters": [
+                25,
+                26,
+                27,
+                28
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_218",
+          "day": 218,
+          "readings": [
+            {
+              "book": "Isaiah",
+              "chapters": [
+                29,
+                30,
+                31
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_219",
+          "day": 219,
+          "readings": [
+            {
+              "book": "Isaiah",
+              "chapters": [
+                32,
+                33,
+                34,
+                35
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_220",
+          "day": 220,
+          "readings": [
+            {
+              "book": "Isaiah",
+              "chapters": [
+                36,
+                37
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_221",
+          "day": 221,
+          "readings": [
+            {
+              "book": "Isaiah",
+              "chapters": [
+                38,
+                39,
+                40
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_222",
+          "day": 222,
+          "readings": [
+            {
+              "book": "Isaiah",
+              "chapters": [
+                41,
+                42,
+                43
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_223",
+          "day": 223,
+          "readings": [
+            {
+              "book": "Isaiah",
+              "chapters": [
+                44,
+                45,
+                46,
+                47
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_224",
+          "day": 224,
+          "readings": [
+            {
+              "book": "Isaiah",
+              "chapters": [
+                48,
+                49,
+                50
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_225",
+          "day": 225,
+          "readings": [
+            {
+              "book": "Isaiah",
+              "chapters": [
+                51,
+                52,
+                53,
+                54,
+                55
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_226",
+          "day": 226,
+          "readings": [
+            {
+              "book": "Isaiah",
+              "chapters": [
+                56,
+                57,
+                58
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_227",
+          "day": 227,
+          "readings": [
+            {
+              "book": "Isaiah",
+              "chapters": [
+                59,
+                60,
+                61,
+                62
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_228",
+          "day": 228,
+          "readings": [
+            {
+              "book": "Isaiah",
+              "chapters": [
+                63,
+                64,
+                65,
+                66
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_229",
+          "day": 229,
+          "readings": [
+            {
+              "book": "Jeremiah",
+              "chapters": [
+                1,
+                2,
+                3
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_230",
+          "day": 230,
+          "readings": [
+            {
+              "book": "Jeremiah",
+              "chapters": [
+                4,
+                5
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_231",
+          "day": 231,
+          "readings": [
+            {
+              "book": "Jeremiah",
+              "chapters": [
+                6,
+                7
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_232",
+          "day": 232,
+          "readings": [
+            {
+              "book": "Jeremiah",
+              "chapters": [
+                8,
+                9,
+                10
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_233",
+          "day": 233,
+          "readings": [
+            {
+              "book": "Jeremiah",
+              "chapters": [
+                11,
+                12,
+                13
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_234",
+          "day": 234,
+          "readings": [
+            {
+              "book": "Jeremiah",
+              "chapters": [
+                14,
+                15,
+                16
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_235",
+          "day": 235,
+          "readings": [
+            {
+              "book": "Jeremiah",
+              "chapters": [
+                17,
+                18,
+                19,
+                20
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_236",
+          "day": 236,
+          "readings": [
+            {
+              "book": "Jeremiah",
+              "chapters": [
+                21,
+                22,
+                23
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_237",
+          "day": 237,
+          "readings": [
+            {
+              "book": "Jeremiah",
+              "chapters": [
+                24,
+                25,
+                26
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_238",
+          "day": 238,
+          "readings": [
+            {
+              "book": "Jeremiah",
+              "chapters": [
+                27,
+                28,
+                29
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_239",
+          "day": 239,
+          "readings": [
+            {
+              "book": "Jeremiah",
+              "chapters": [
+                30,
+                31
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_240",
+          "day": 240,
+          "readings": [
+            {
+              "book": "Jeremiah",
+              "chapters": [
+                32,
+                33
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_241",
+          "day": 241,
+          "readings": [
+            {
+              "book": "Jeremiah",
+              "chapters": [
+                34,
+                35,
+                36
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_242",
+          "day": 242,
+          "readings": [
+            {
+              "book": "Jeremiah",
+              "chapters": [
+                37,
+                38,
+                39
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_243",
+          "day": 243,
+          "readings": [
+            {
+              "book": "Jeremiah",
+              "chapters": [
+                40,
+                41,
+                42
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_244",
+          "day": 244,
+          "readings": [
+            {
+              "book": "Jeremiah",
+              "chapters": [
+                43,
+                44
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_245",
+          "day": 245,
+          "readings": [
+            {
+              "book": "Jeremiah",
+              "chapters": [
+                45,
+                46,
+                47,
+                48
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_246",
+          "day": 246,
+          "readings": [
+            {
+              "book": "Jeremiah",
+              "chapters": [
+                49,
+                50
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_247",
+          "day": 247,
+          "readings": [
+            {
+              "book": "Jeremiah",
+              "chapters": [
+                51,
+                52
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_248",
+          "day": 248,
+          "readings": [
+            {
+              "book": "Lamentations",
+              "chapters": [
+                1,
+                2
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_249",
+          "day": 249,
+          "readings": [
+            {
+              "book": "Lamentations",
+              "chapters": [
+                3,
+                4,
+                5
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_250",
+          "day": 250,
+          "readings": [
+            {
+              "book": "Ezekiel",
+              "chapters": [
+                1,
+                2,
+                3
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_251",
+          "day": 251,
+          "readings": [
+            {
+              "book": "Ezekiel",
+              "chapters": [
+                4,
+                5,
+                6
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_252",
+          "day": 252,
+          "readings": [
+            {
+              "book": "Ezekiel",
+              "chapters": [
+                7,
+                8,
+                9
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_253",
+          "day": 253,
+          "readings": [
+            {
+              "book": "Ezekiel",
+              "chapters": [
+                10,
+                11,
+                12
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_254",
+          "day": 254,
+          "readings": [
+            {
+              "book": "Ezekiel",
+              "chapters": [
+                13,
+                14,
+                15
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_255",
+          "day": 255,
+          "readings": [
+            {
+              "book": "Ezekiel",
+              "chapters": [
+                16
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_256",
+          "day": 256,
+          "readings": [
+            {
+              "book": "Ezekiel",
+              "chapters": [
+                17,
+                18
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_257",
+          "day": 257,
+          "readings": [
+            {
+              "book": "Ezekiel",
+              "chapters": [
+                19,
+                20,
+                21
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_258",
+          "day": 258,
+          "readings": [
+            {
+              "book": "Ezekiel",
+              "chapters": [
+                22,
+                23
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_259",
+          "day": 259,
+          "readings": [
+            {
+              "book": "Ezekiel",
+              "chapters": [
+                24,
+                25,
+                26
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_260",
+          "day": 260,
+          "readings": [
+            {
+              "book": "Ezekiel",
+              "chapters": [
+                27,
+                28
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_261",
+          "day": 261,
+          "readings": [
+            {
+              "book": "Ezekiel",
+              "chapters": [
+                29,
+                30,
+                31
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_262",
+          "day": 262,
+          "readings": [
+            {
+              "book": "Ezekiel",
+              "chapters": [
+                32,
+                33
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_263",
+          "day": 263,
+          "readings": [
+            {
+              "book": "Ezekiel",
+              "chapters": [
+                34,
+                35,
+                36
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_264",
+          "day": 264,
+          "readings": [
+            {
+              "book": "Ezekiel",
+              "chapters": [
+                37,
+                38
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_265",
+          "day": 265,
+          "readings": [
+            {
+              "book": "Ezekiel",
+              "chapters": [
+                39,
+                40
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_266",
+          "day": 266,
+          "readings": [
+            {
+              "book": "Ezekiel",
+              "chapters": [
+                41,
+                42,
+                43
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_267",
+          "day": 267,
+          "readings": [
+            {
+              "book": "Ezekiel",
+              "chapters": [
+                44,
+                45
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_268",
+          "day": 268,
+          "readings": [
+            {
+              "book": "Ezekiel",
+              "chapters": [
+                46,
+                47,
+                48
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_269",
+          "day": 269,
+          "readings": [
+            {
+              "book": "Daniel",
+              "chapters": [
+                1,
+                2
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_270",
+          "day": 270,
+          "readings": [
+            {
+              "book": "Daniel",
+              "chapters": [
+                3,
+                4
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_271",
+          "day": 271,
+          "readings": [
+            {
+              "book": "Daniel",
+              "chapters": [
+                5,
+                6,
+                7
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_272",
+          "day": 272,
+          "readings": [
+            {
+              "book": "Daniel",
+              "chapters": [
+                8,
+                9,
+                10
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_273",
+          "day": 273,
+          "readings": [
+            {
+              "book": "Daniel",
+              "chapters": [
+                11,
+                12
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_274",
+          "day": 274,
+          "readings": [
+            {
+              "book": "Hosea",
+              "chapters": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_275",
+          "day": 275,
+          "readings": [
+            {
+              "book": "Hosea",
+              "chapters": [
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_276",
+          "day": 276,
+          "readings": [
+            {
+              "book": "Joel",
+              "chapters": [
+                1,
+                2,
+                3
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_277",
+          "day": 277,
+          "readings": [
+            {
+              "book": "Amos",
+              "chapters": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_278",
+          "day": 278,
+          "readings": [
+            {
+              "book": "Amos",
+              "chapters": [
+                6,
+                7,
+                8,
+                9
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_279",
+          "day": 279,
+          "readings": [
+            {
+              "book": "Obadiah",
+              "chapters": [
+                1
+              ]
+            },
+            {
+              "book": "Jonah",
+              "chapters": [
+                1,
+                2,
+                3,
+                4
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_280",
+          "day": 280,
+          "readings": [
+            {
+              "book": "Micah",
+              "chapters": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_281",
+          "day": 281,
+          "readings": [
+            {
+              "book": "Nahum",
+              "chapters": [
+                1,
+                2,
+                3
+              ]
+            },
+            {
+              "book": "Habakkuk",
+              "chapters": [
+                1,
+                2,
+                3
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_282",
+          "day": 282,
+          "readings": [
+            {
+              "book": "Zephaniah",
+              "chapters": [
+                1,
+                2,
+                3
+              ]
+            },
+            {
+              "book": "Haggai",
+              "chapters": [
+                1,
+                2
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_283",
+          "day": 283,
+          "readings": [
+            {
+              "book": "Zechariah",
+              "chapters": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_284",
+          "day": 284,
+          "readings": [
+            {
+              "book": "Zechariah",
+              "chapters": [
+                8,
+                9,
+                10,
+                11
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_285",
+          "day": 285,
+          "readings": [
+            {
+              "book": "Zechariah",
+              "chapters": [
+                12,
+                13,
+                14
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_286",
+          "day": 286,
+          "readings": [
+            {
+              "book": "Malachi",
+              "chapters": [
+                1,
+                2,
+                3,
+                4
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        }
+      ]
+    },
+    {
+      "id": "accounts_of_jesus",
+      "title": "Accounts of Jesus' Life and Ministry",
+      "assignments": [
+        {
+          "id": "sbr_one_year_day_287",
+          "day": 287,
+          "readings": [
+            {
+              "book": "Matthew",
+              "chapters": [
+                1,
+                2,
+                3,
+                4
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_288",
+          "day": 288,
+          "readings": [
+            {
+              "book": "Matthew",
+              "chapters": [
+                5,
+                6,
+                7
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_289",
+          "day": 289,
+          "readings": [
+            {
+              "book": "Matthew",
+              "chapters": [
+                8,
+                9,
+                10
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_290",
+          "day": 290,
+          "readings": [
+            {
+              "book": "Matthew",
+              "chapters": [
+                11,
+                12,
+                13
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_291",
+          "day": 291,
+          "readings": [
+            {
+              "book": "Matthew",
+              "chapters": [
+                14,
+                15,
+                16,
+                17
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_292",
+          "day": 292,
+          "readings": [
+            {
+              "book": "Matthew",
+              "chapters": [
+                18,
+                19,
+                20
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_293",
+          "day": 293,
+          "readings": [
+            {
+              "book": "Matthew",
+              "chapters": [
+                21,
+                22,
+                23
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_294",
+          "day": 294,
+          "readings": [
+            {
+              "book": "Matthew",
+              "chapters": [
+                24,
+                25
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_295",
+          "day": 295,
+          "readings": [
+            {
+              "book": "Matthew",
+              "chapters": [
+                26
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_296",
+          "day": 296,
+          "readings": [
+            {
+              "book": "Matthew",
+              "chapters": [
+                27,
+                28
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_297",
+          "day": 297,
+          "readings": [
+            {
+              "book": "Mark",
+              "chapters": [
+                1,
+                2,
+                3
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": true
+        },
+        {
+          "id": "sbr_one_year_day_298",
+          "day": 298,
+          "readings": [
+            {
+              "book": "Mark",
+              "chapters": [
+                4,
+                5
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": true
+        },
+        {
+          "id": "sbr_one_year_day_299",
+          "day": 299,
+          "readings": [
+            {
+              "book": "Mark",
+              "chapters": [
+                6,
+                7,
+                8
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": true
+        },
+        {
+          "id": "sbr_one_year_day_300",
+          "day": 300,
+          "readings": [
+            {
+              "book": "Mark",
+              "chapters": [
+                9,
+                10
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": true
+        },
+        {
+          "id": "sbr_one_year_day_301",
+          "day": 301,
+          "readings": [
+            {
+              "book": "Mark",
+              "chapters": [
+                11,
+                12,
+                13
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": true
+        },
+        {
+          "id": "sbr_one_year_day_302",
+          "day": 302,
+          "readings": [
+            {
+              "book": "Mark",
+              "chapters": [
+                14,
+                15,
+                16
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": true
+        },
+        {
+          "id": "sbr_one_year_day_303",
+          "day": 303,
+          "readings": [
+            {
+              "book": "Luke",
+              "chapters": [
+                1,
+                2
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_304",
+          "day": 304,
+          "readings": [
+            {
+              "book": "Luke",
+              "chapters": [
+                3,
+                4,
+                5
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_305",
+          "day": 305,
+          "readings": [
+            {
+              "book": "Luke",
+              "chapters": [
+                6,
+                7
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_306",
+          "day": 306,
+          "readings": [
+            {
+              "book": "Luke",
+              "chapters": [
+                8,
+                9
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_307",
+          "day": 307,
+          "readings": [
+            {
+              "book": "Luke",
+              "chapters": [
+                10,
+                11
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_308",
+          "day": 308,
+          "readings": [
+            {
+              "book": "Luke",
+              "chapters": [
+                12,
+                13
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_309",
+          "day": 309,
+          "readings": [
+            {
+              "book": "Luke",
+              "chapters": [
+                14,
+                15,
+                16,
+                17
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_310",
+          "day": 310,
+          "readings": [
+            {
+              "book": "Luke",
+              "chapters": [
+                18,
+                19
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_311",
+          "day": 311,
+          "readings": [
+            {
+              "book": "Luke",
+              "chapters": [
+                20,
+                21,
+                22
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_312",
+          "day": 312,
+          "readings": [
+            {
+              "book": "Luke",
+              "chapters": [
+                23,
+                24
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_313",
+          "day": 313,
+          "readings": [
+            {
+              "book": "John",
+              "chapters": [
+                1,
+                2,
+                3
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_314",
+          "day": 314,
+          "readings": [
+            {
+              "book": "John",
+              "chapters": [
+                4,
+                5
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_315",
+          "day": 315,
+          "readings": [
+            {
+              "book": "John",
+              "chapters": [
+                6,
+                7
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_316",
+          "day": 316,
+          "readings": [
+            {
+              "book": "John",
+              "chapters": [
+                8,
+                9
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_317",
+          "day": 317,
+          "readings": [
+            {
+              "book": "John",
+              "chapters": [
+                10,
+                11,
+                12
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_318",
+          "day": 318,
+          "readings": [
+            {
+              "book": "John",
+              "chapters": [
+                13,
+                14,
+                15
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_319",
+          "day": 319,
+          "readings": [
+            {
+              "book": "John",
+              "chapters": [
+                16,
+                17,
+                18
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_320",
+          "day": 320,
+          "readings": [
+            {
+              "book": "John",
+              "chapters": [
+                19,
+                20,
+                21
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        }
+      ]
+    },
+    {
+      "id": "growth_of_christian_congregation",
+      "title": "Growth of the Christian Congregation",
+      "assignments": [
+        {
+          "id": "sbr_one_year_day_321",
+          "day": 321,
+          "readings": [
+            {
+              "book": "Acts",
+              "chapters": [
+                1,
+                2,
+                3
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": true
+        },
+        {
+          "id": "sbr_one_year_day_322",
+          "day": 322,
+          "readings": [
+            {
+              "book": "Acts",
+              "chapters": [
+                4,
+                5,
+                6
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": true
+        },
+        {
+          "id": "sbr_one_year_day_323",
+          "day": 323,
+          "readings": [
+            {
+              "book": "Acts",
+              "chapters": [
+                7,
+                8
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": true
+        },
+        {
+          "id": "sbr_one_year_day_324",
+          "day": 324,
+          "readings": [
+            {
+              "book": "Acts",
+              "chapters": [
+                9,
+                10,
+                11
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": true
+        },
+        {
+          "id": "sbr_one_year_day_325",
+          "day": 325,
+          "readings": [
+            {
+              "book": "Acts",
+              "chapters": [
+                12,
+                13,
+                14
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": true
+        },
+        {
+          "id": "sbr_one_year_day_326",
+          "day": 326,
+          "readings": [
+            {
+              "book": "Acts",
+              "chapters": [
+                15,
+                16
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": true
+        },
+        {
+          "id": "sbr_one_year_day_327",
+          "day": 327,
+          "readings": [
+            {
+              "book": "Acts",
+              "chapters": [
+                17,
+                18,
+                19
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": true
+        },
+        {
+          "id": "sbr_one_year_day_328",
+          "day": 328,
+          "readings": [
+            {
+              "book": "Acts",
+              "chapters": [
+                20,
+                21
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": true
+        },
+        {
+          "id": "sbr_one_year_day_329",
+          "day": 329,
+          "readings": [
+            {
+              "book": "Acts",
+              "chapters": [
+                22,
+                23
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": true
+        },
+        {
+          "id": "sbr_one_year_day_330",
+          "day": 330,
+          "readings": [
+            {
+              "book": "Acts",
+              "chapters": [
+                24,
+                25,
+                26
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": true
+        },
+        {
+          "id": "sbr_one_year_day_331",
+          "day": 331,
+          "readings": [
+            {
+              "book": "Acts",
+              "chapters": [
+                27,
+                28
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": true
+        }
+      ]
+    },
+    {
+      "id": "letters_of_paul",
+      "title": "The Letters of Paul",
+      "assignments": [
+        {
+          "id": "sbr_one_year_day_332",
+          "day": 332,
+          "readings": [
+            {
+              "book": "Romans",
+              "chapters": [
+                1,
+                2,
+                3
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_333",
+          "day": 333,
+          "readings": [
+            {
+              "book": "Romans",
+              "chapters": [
+                4,
+                5,
+                6,
+                7
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_334",
+          "day": 334,
+          "readings": [
+            {
+              "book": "Romans",
+              "chapters": [
+                8,
+                9,
+                10,
+                11
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_335",
+          "day": 335,
+          "readings": [
+            {
+              "book": "Romans",
+              "chapters": [
+                12,
+                13,
+                14,
+                15,
+                16
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_336",
+          "day": 336,
+          "readings": [
+            {
+              "book": "1 Corinthians",
+              "chapters": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_337",
+          "day": 337,
+          "readings": [
+            {
+              "book": "1 Corinthians",
+              "chapters": [
+                7,
+                8,
+                9,
+                10
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_338",
+          "day": 338,
+          "readings": [
+            {
+              "book": "1 Corinthians",
+              "chapters": [
+                11,
+                12,
+                13,
+                14
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_339",
+          "day": 339,
+          "readings": [
+            {
+              "book": "1 Corinthians",
+              "chapters": [
+                15,
+                16
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_340",
+          "day": 340,
+          "readings": [
+            {
+              "book": "2 Corinthians",
+              "chapters": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_341",
+          "day": 341,
+          "readings": [
+            {
+              "book": "2 Corinthians",
+              "chapters": [
+                7,
+                8,
+                9,
+                10
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_342",
+          "day": 342,
+          "readings": [
+            {
+              "book": "2 Corinthians",
+              "chapters": [
+                11,
+                12,
+                13
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_343",
+          "day": 343,
+          "readings": [
+            {
+              "book": "Galatians",
+              "chapters": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_344",
+          "day": 344,
+          "readings": [
+            {
+              "book": "Ephesians",
+              "chapters": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_345",
+          "day": 345,
+          "readings": [
+            {
+              "book": "Philippians",
+              "chapters": [
+                1,
+                2,
+                3,
+                4
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_346",
+          "day": 346,
+          "readings": [
+            {
+              "book": "Colossians",
+              "chapters": [
+                1,
+                2,
+                3,
+                4
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_347",
+          "day": 347,
+          "readings": [
+            {
+              "book": "1 Thessalonians",
+              "chapters": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_348",
+          "day": 348,
+          "readings": [
+            {
+              "book": "2 Thessalonians",
+              "chapters": [
+                1,
+                2,
+                3
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_349",
+          "day": 349,
+          "readings": [
+            {
+              "book": "1 Timothy",
+              "chapters": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_350",
+          "day": 350,
+          "readings": [
+            {
+              "book": "2 Timothy",
+              "chapters": [
+                1,
+                2,
+                3,
+                4
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_351",
+          "day": 351,
+          "readings": [
+            {
+              "book": "Titus",
+              "chapters": [
+                1,
+                2,
+                3
+              ]
+            },
+            {
+              "book": "Philemon",
+              "chapters": [
+                1
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_352",
+          "day": 352,
+          "readings": [
+            {
+              "book": "Hebrews",
+              "chapters": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_353",
+          "day": 353,
+          "readings": [
+            {
+              "book": "Hebrews",
+              "chapters": [
+                7,
+                8,
+                9,
+                10
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_354",
+          "day": 354,
+          "readings": [
+            {
+              "book": "Hebrews",
+              "chapters": [
+                11,
+                12,
+                13
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        }
+      ]
+    },
+    {
+      "id": "writings_of_other_apostles",
+      "title": "The Writings of the Other Apostles and Disciples",
+      "assignments": [
+        {
+          "id": "sbr_one_year_day_355",
+          "day": 355,
+          "readings": [
+            {
+              "book": "James",
+              "chapters": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_356",
+          "day": 356,
+          "readings": [
+            {
+              "book": "1 Peter",
+              "chapters": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_357",
+          "day": 357,
+          "readings": [
+            {
+              "book": "2 Peter",
+              "chapters": [
+                1,
+                2,
+                3
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_358",
+          "day": 358,
+          "readings": [
+            {
+              "book": "1 John",
+              "chapters": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_359",
+          "day": 359,
+          "readings": [
+            {
+              "book": "2 John",
+              "chapters": [
+                1
+              ]
+            },
+            {
+              "book": "3 John",
+              "chapters": [
+                1
+              ]
+            },
+            {
+              "book": "Jude",
+              "chapters": [
+                1
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_360",
+          "day": 360,
+          "readings": [
+            {
+              "book": "Revelation",
+              "chapters": [
+                1,
+                2,
+                3,
+                4
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_361",
+          "day": 361,
+          "readings": [
+            {
+              "book": "Revelation",
+              "chapters": [
+                5,
+                6,
+                7,
+                8,
+                9
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_362",
+          "day": 362,
+          "readings": [
+            {
+              "book": "Revelation",
+              "chapters": [
+                10,
+                11,
+                12,
+                13,
+                14
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_363",
+          "day": 363,
+          "readings": [
+            {
+              "book": "Revelation",
+              "chapters": [
+                15,
+                16,
+                17,
+                18
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        },
+        {
+          "id": "sbr_one_year_day_364",
+          "day": 364,
+          "readings": [
+            {
+              "book": "Revelation",
+              "chapters": [
+                19,
+                20,
+                21,
+                22
+              ]
+            }
+          ],
+          "historicalOverview": false,
+          "chronologicalOverview": false
+        }
+      ]
+    }
+  ]
+}
