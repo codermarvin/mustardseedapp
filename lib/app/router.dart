@@ -22,9 +22,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
   );
 
-  ref.onDispose(onboardingNotifier.dispose);
-
-  return GoRouter(
+  final router = GoRouter(
     initialLocation: onboardingNotifier.value ? '/garden' : '/onboarding',
     refreshListenable: onboardingNotifier,
     redirect: (context, state) {
@@ -91,6 +89,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
+
+  ref.onDispose(() {
+    router.dispose();
+    onboardingNotifier.dispose();
+  });
+
+  return router;
 });
 
 class _AppShellScaffold extends StatelessWidget {

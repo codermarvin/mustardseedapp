@@ -63,15 +63,6 @@ class HiveUserDataRepository {
 
   // --- Reading Progress ---
 
-  Map<String, ReadingProgress> getAllReadingProgress() {
-    final result = <String, ReadingProgress>{};
-    for (final entry in _progressBox.toMap().entries) {
-      final key = entry.key.toString();
-      result[key] = entry.value;
-    }
-    return result;
-  }
-
   Set<String> getCompletedAssignmentIds() {
     return _progressBox.values
         .where((p) => p.completed)

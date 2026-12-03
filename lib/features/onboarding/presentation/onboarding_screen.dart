@@ -24,16 +24,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       context: context,
       initialTime: _reminderTime,
     );
-    if (picked != null) {
-      setState(() => _reminderTime = picked);
-    }
+    if (!mounted || picked == null) return;
+    setState(() => _reminderTime = picked);
   }
 
   Future<void> _beginJourney() async {
     if (_submitting) return;
     setState(() => _submitting = true);
     try {
-      await ref
+      final remindersActive = await ref
           .read(mustardSeedProvider.notifier)
           .completeOnboarding(
             selectedPlanId: 'sbr_one_year',
@@ -41,9 +40,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             reminderHour: _reminderTime.hour,
             reminderMinute: _reminderTime.minute,
           );
-      if (mounted) {
-        context.go('/garden');
+      if (!mounted) return;
+      if (_enableReminders && !remindersActive) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Notification permission denied. You can enable daily reminders later in Settings.',
+            ),
+          ),
+        );
       }
+      context.go('/garden');
     } finally {
       if (mounted) {
         setState(() => _submitting = false);

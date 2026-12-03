@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/theme/app_theme.dart';
 import '../../../reading_plan/application/providers/app_providers.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -17,6 +18,8 @@ class SettingsScreen extends ConsumerWidget {
       hour: settings.reminderHour,
       minute: settings.reminderMinute,
     );
+    final selectedThemeMode = AppTheme.parseThemeMode(settings.themeMode).name;
+    final clampedFontSize = settings.readingFontSize.clamp(14.0, 26.0);
 
     return Scaffold(
       appBar: AppBar(
@@ -50,7 +53,7 @@ class SettingsScreen extends ConsumerWidget {
                     icon: Icon(Icons.dark_mode_rounded, size: 18),
                   ),
                 ],
-                selected: {settings.themeMode},
+                selected: {selectedThemeMode},
                 onSelectionChanged: (selection) {
                   ref
                       .read(mustardSeedProvider.notifier)
@@ -72,13 +75,23 @@ class SettingsScreen extends ConsumerWidget {
                   ),
                   value: settings.remindersEnabled,
                   onChanged: (enabled) async {
-                    await ref
+                    final active = await ref
                         .read(mustardSeedProvider.notifier)
                         .updateReminderSettings(
                           enabled: enabled,
                           hour: settings.reminderHour,
                           minute: settings.reminderMinute,
                         );
+                    if (!context.mounted) return;
+                    if (enabled && !active) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                            'Notification permission denied. Please enable notifications in system settings.',
+                          ),
+                        ),
+                      );
+                    }
                   },
                 ),
                 if (settings.remindersEnabled) ...[
@@ -97,14 +110,23 @@ class SettingsScreen extends ConsumerWidget {
                         context: context,
                         initialTime: reminderTime,
                       );
-                      if (picked != null) {
-                        await ref
-                            .read(mustardSeedProvider.notifier)
-                            .updateReminderSettings(
-                              enabled: true,
-                              hour: picked.hour,
-                              minute: picked.minute,
-                            );
+                      if (!context.mounted || picked == null) return;
+                      final active = await ref
+                          .read(mustardSeedProvider.notifier)
+                          .updateReminderSettings(
+                            enabled: true,
+                            hour: picked.hour,
+                            minute: picked.minute,
+                          );
+                      if (!context.mounted) return;
+                      if (!active) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Notification permission denied. Please enable notifications in system settings.',
+                            ),
+                          ),
+                        );
                       }
                     },
                   ),
@@ -139,11 +161,11 @@ class SettingsScreen extends ConsumerWidget {
                       const Text('Reading Text Size'),
                       Expanded(
                         child: Slider(
-                          value: settings.readingFontSize,
+                          value: clampedFontSize,
                           min: 14,
                           max: 26,
                           divisions: 6,
-                          label: '${settings.readingFontSize.round()}',
+                          label: '${clampedFontSize.round()}',
                           onChanged: (v) => ref
                               .read(mustardSeedProvider.notifier)
                               .updateReadingFontSize(v),
@@ -242,6 +264,8 @@ class SettingsScreen extends ConsumerWidget {
               await Clipboard.setData(ClipboardData(text: json));
               if (ctx.mounted) {
                 Navigator.of(ctx).pop();
+              }
+              if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     content: Text('Backup JSON copied to clipboard.'),
@@ -275,6 +299,8 @@ class SettingsScreen extends ConsumerWidget {
               await ref.read(mustardSeedProvider.notifier).resetReadingPlan();
               if (ctx.mounted) {
                 Navigator.of(ctx).pop();
+              }
+              if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
                     content: Text(

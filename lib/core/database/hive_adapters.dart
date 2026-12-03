@@ -7,7 +7,7 @@ abstract final class HiveTypeIds {
   static const int userProfile = 1;
   static const int userSettings = 2;
   static const int readingProgress = 3;
-  static const int readingSession = 4;
+  // Tombstone: HiveTypeIds.readingSession = 4 (removed; keep ID 4 reserved, never reuse).
   static const int readingHistory = 5;
   static const int userGrowthState = 6;
   static const int growthMilestone = 7;
@@ -26,9 +26,6 @@ void registerHiveAdapters() {
   }
   if (!Hive.isAdapterRegistered(HiveTypeIds.readingProgress)) {
     Hive.registerAdapter(ReadingProgressAdapter());
-  }
-  if (!Hive.isAdapterRegistered(HiveTypeIds.readingSession)) {
-    Hive.registerAdapter(ReadingSessionAdapter());
   }
   if (!Hive.isAdapterRegistered(HiveTypeIds.readingHistory)) {
     Hive.registerAdapter(ReadingHistoryAdapter());
@@ -138,38 +135,6 @@ class ReadingProgressAdapter extends TypeAdapter<ReadingProgress> {
       2: obj.completed,
       3: obj.completedAt.millisecondsSinceEpoch,
       4: obj.chaptersCount,
-    });
-  }
-}
-
-class ReadingSessionAdapter extends TypeAdapter<ReadingSession> {
-  @override
-  final int typeId = HiveTypeIds.readingSession;
-
-  @override
-  ReadingSession read(BinaryReader reader) {
-    final fields = reader.readMap().cast<int, dynamic>();
-    return ReadingSession(
-      id: fields[0] as String? ?? '',
-      planId: fields[1] as String? ?? 'sbr_one_year',
-      assignmentId: fields[2] as String? ?? '',
-      completedAt: DateTime.fromMillisecondsSinceEpoch(
-        fields[3] as int? ?? DateTime.now().millisecondsSinceEpoch,
-      ),
-      chaptersRead: fields[4] as int? ?? 0,
-      localDateKey: fields[5] as String? ?? '',
-    );
-  }
-
-  @override
-  void write(BinaryWriter writer, ReadingSession obj) {
-    writer.writeMap({
-      0: obj.id,
-      1: obj.planId,
-      2: obj.assignmentId,
-      3: obj.completedAt.millisecondsSinceEpoch,
-      4: obj.chaptersRead,
-      5: obj.localDateKey,
     });
   }
 }

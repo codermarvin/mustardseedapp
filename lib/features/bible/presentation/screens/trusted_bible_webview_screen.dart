@@ -26,15 +26,18 @@ class TrustedBibleWebViewScreen extends ConsumerStatefulWidget {
 class _TrustedBibleWebViewScreenState
     extends ConsumerState<TrustedBibleWebViewScreen> {
   late final WebViewController _controller;
+  late final Uri _safeUri;
+  late Uri _lastRequestedUri;
   bool _isLoading = true;
   String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
-    final safeUri = BibleResourceService.isTrustedUri(widget.initialUri)
+    _safeUri = BibleResourceService.isTrustedUri(widget.initialUri)
         ? widget.initialUri
         : Uri.parse(BibleResourceService.primaryBibleBaseUrl);
+    _lastRequestedUri = _safeUri;
 
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
@@ -47,7 +50,11 @@ class _TrustedBibleWebViewScreenState
             }
             return NavigationDecision.prevent;
           },
-          onPageStarted: (_) {
+          onPageStarted: (url) {
+            final uri = Uri.tryParse(url);
+            if (uri != null && BibleResourceService.isTrustedUri(uri)) {
+              _lastRequestedUri = uri;
+            }
             if (mounted) {
               setState(() {
                 _isLoading = true;
@@ -59,6 +66,7 @@ class _TrustedBibleWebViewScreenState
             if (mounted) setState(() => _isLoading = false);
           },
           onWebResourceError: (error) {
+            if (error.isForMainFrame == false) return;
             if (mounted) {
               setState(() {
                 _isLoading = false;
@@ -69,11 +77,25 @@ class _TrustedBibleWebViewScreenState
           },
         ),
       )
-      ..loadRequest(safeUri);
+      ..loadRequest(_safeUri);
+  }
+
+  Future<void> _openInExternalBrowser() async {
+    final launched = await ref
+        .read(bibleResourceServiceProvider)
+        .launchTrustedUrl(_safeUri);
+    if (!launched && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not open Bible link in external browser.'),
+        ),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.title),
@@ -81,41 +103,53 @@ class _TrustedBibleWebViewScreenState
           IconButton(
             tooltip: 'Open in External Browser',
             icon: const Icon(Icons.open_in_new_rounded),
-            onPressed: () {
-              ref
-                  .read(bibleResourceServiceProvider)
-                  .launchTrustedUrl(widget.initialUri);
-            },
+            onPressed: _openInExternalBrowser,
           ),
         ],
       ),
       body: Stack(
         children: [
+          WebViewWidget(controller: _controller),
           if (_errorMessage != null)
-            Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(Icons.wifi_off_rounded, size: 48),
-                    const SizedBox(height: 12),
-                    Text(_errorMessage!, textAlign: TextAlign.center),
-                    const SizedBox(height: 16),
-                    FilledButton(
-                      onPressed: () {
-                        ref
-                            .read(bibleResourceServiceProvider)
-                            .launchTrustedUrl(widget.initialUri);
-                      },
-                      child: const Text('Open in External Browser'),
-                    ),
-                  ],
+            ColoredBox(
+              color: theme.scaffoldBackgroundColor,
+              child: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.wifi_off_rounded, size: 48),
+                      const SizedBox(height: 12),
+                      Text(_errorMessage!, textAlign: TextAlign.center),
+                      const SizedBox(height: 16),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 8,
+                        alignment: WrapAlignment.center,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: () {
+                              setState(() {
+                                _errorMessage = null;
+                                _isLoading = true;
+                              });
+                              _controller.loadRequest(_lastRequestedUri);
+                            },
+                            icon: const Icon(Icons.refresh_rounded),
+                            label: const Text('Retry'),
+                          ),
+                          FilledButton(
+                            onPressed: _openInExternalBrowser,
+                            child: const Text('Open in External Browser'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            )
-          else
-            WebViewWidget(controller: _controller),
+            ),
           if (_isLoading) const LinearProgressIndicator(minHeight: 3),
         ],
       ),

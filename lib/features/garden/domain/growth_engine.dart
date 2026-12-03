@@ -103,6 +103,25 @@ class MilestoneDefinition {
   final int requiredSessions;
 }
 
+/// Intra-stage growth progress toward the next [GrowthStage] (or full canopy).
+class StageProgressInfo {
+  const StageProgressInfo({
+    required this.currentStage,
+    required this.nextStage,
+    required this.sessionsInStage,
+    required this.stageSpan,
+    required this.progress,
+    required this.sessionsRemaining,
+  });
+
+  final GrowthStage currentStage;
+  final GrowthStage? nextStage;
+  final int sessionsInStage;
+  final int stageSpan;
+  final double progress;
+  final int sessionsRemaining;
+}
+
 /// Result of recording a completed Bible reading session.
 class GrowthUpdateResult {
   const GrowthUpdateResult({
@@ -220,6 +239,46 @@ class MustardSeedGrowthEngine {
       }
     }
     return result;
+  }
+
+  /// Target session count for full mature canopy progression (one-year plan).
+  static const int fullCanopySessions = 364;
+
+  /// Computes continuous intra-stage progress (`0.0..1.0`) for [lifetimeSessions].
+  StageProgressInfo stageProgressForSessions(int lifetimeSessions) {
+    final safeSessions = lifetimeSessions < 0 ? 0 : lifetimeSessions;
+    final current = stageForSessions(safeSessions);
+    final nextIndex = current.index + 1;
+
+    if (nextIndex < GrowthStage.values.length) {
+      final next = GrowthStage.values[nextIndex];
+      final span = next.minSessions - current.minSessions;
+      final inStage = (safeSessions - current.minSessions).clamp(0, span);
+      final remaining = (next.minSessions - safeSessions).clamp(0, span);
+      final progress = span > 0 ? (inStage / span).clamp(0.0, 1.0) : 1.0;
+      return StageProgressInfo(
+        currentStage: current,
+        nextStage: next,
+        sessionsInStage: inStage,
+        stageSpan: span,
+        progress: progress,
+        sessionsRemaining: remaining,
+      );
+    }
+
+    // Mature tree continues filling out canopy & blossoms from 180 to 364 sessions.
+    final span = fullCanopySessions - current.minSessions;
+    final inStage = (safeSessions - current.minSessions).clamp(0, span);
+    final remaining = (fullCanopySessions - safeSessions).clamp(0, span);
+    final progress = span > 0 ? (inStage / span).clamp(0.0, 1.0) : 1.0;
+    return StageProgressInfo(
+      currentStage: current,
+      nextStage: null,
+      sessionsInStage: inStage,
+      stageSpan: span,
+      progress: progress,
+      sessionsRemaining: remaining,
+    );
   }
 
   /// Returns the next milestone the user is working toward, or null if all unlocked.

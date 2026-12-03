@@ -113,9 +113,12 @@ class BibleResourceService {
     );
   }
 
-  /// Validates that [uri] uses HTTPS and belongs strictly to [trustedHosts].
+  /// Validates that [uri] uses HTTPS, has no userinfo or non-standard port,
+  /// and belongs strictly to [trustedHosts].
   static bool isTrustedUri(Uri uri) {
     return uri.scheme == 'https' &&
+        uri.userInfo.isEmpty &&
+        (!uri.hasPort || uri.port == 443) &&
         trustedHosts.contains(uri.host.toLowerCase());
   }
 

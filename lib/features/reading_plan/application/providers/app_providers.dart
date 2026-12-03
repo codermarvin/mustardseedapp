@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/database/hive_models.dart';
@@ -61,6 +63,8 @@ class MustardSeedAppState {
   GrowthStage get growthStage => GrowthStage.fromIndex(growthState.stageIndex);
   PlantCondition get plantCondition =>
       PlantCondition.fromIndex(growthState.conditionIndex);
+  StageProgressInfo get stageProgress => const MustardSeedGrowthEngine()
+      .stageProgressForSessions(growthState.lifetimeSessions);
 
   bool isCompleted(String assignmentId) =>
       completedAssignmentIds.contains(assignmentId);
@@ -106,6 +110,7 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
   final HiveUserDataRepository _repo;
   final MustardSeedGrowthEngine _engine;
   final ReminderService _reminders;
+  Future<void>? _activeCompletion;
 
   static MustardSeedAppState _loadInitialState(
     HiveUserDataRepository repo,
@@ -132,7 +137,12 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
     state = _loadInitialState(_repo, _engine);
   }
 
-  Future<void> completeOnboarding({
+  /// Re-evaluates plant condition and active streak against the current local date.
+  void evaluateCurrentDate() {
+    _refreshState();
+  }
+
+  Future<bool> completeOnboarding({
     required String selectedPlanId,
     required bool enableReminders,
     required int reminderHour,
@@ -148,11 +158,10 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
     if (enableReminders) {
       final granted = await _reminders.requestPermission();
       if (granted) {
-        await _reminders.scheduleDailyReminder(
+        remindersActive = await _reminders.scheduleDailyReminder(
           hour: reminderHour,
           minute: reminderMinute,
         );
-        remindersActive = true;
       }
     }
 
@@ -163,11 +172,36 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
     );
     await _repo.saveSettings(updatedSettings);
     _refreshState();
+    return remindersActive;
   }
 
   /// Marks [assignment] completed, updates Hive, recalculates streaks & growth,
-  /// and prevents duplicate completion rewards.
+  /// and serializes concurrent calls to prevent lost growth state.
   Future<CompletionFeedback> completeAssignment(
+    ReadingAssignment assignment, {
+    DateTime? completedAt,
+  }) async {
+    final previous = _activeCompletion;
+    final completer = Completer<void>();
+    _activeCompletion = completer.future;
+
+    try {
+      if (previous != null) {
+        await previous.catchError((_) {});
+      }
+      return await _completeAssignmentImpl(
+        assignment,
+        completedAt: completedAt,
+      );
+    } finally {
+      completer.complete();
+      if (identical(_activeCompletion, completer.future)) {
+        _activeCompletion = null;
+      }
+    }
+  }
+
+  Future<CompletionFeedback> _completeAssignmentImpl(
     ReadingAssignment assignment, {
     DateTime? completedAt,
   }) async {
@@ -186,8 +220,9 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
       return const CompletionFeedback(newlyCompleted: false);
     }
 
+    final previousState = _repo.getGrowthState();
     final growthResult = _engine.recordCompletedSession(
-      currentState: _repo.getGrowthState(),
+      currentState: previousState,
       chaptersRead: assignment.totalChapters,
       completedAt: now,
     );
@@ -198,15 +233,14 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
       await _repo.saveMilestone(milestone);
     }
 
-    // Persist streak record snapshot for history view.
-    await _repo.saveStreakRecord(
-      StreakRecord(
-        id: 'streak_${growthResult.updatedState.lastCompletedDateKey}',
-        startDateKey: dateKey,
-        endDateKey: dateKey,
-        lengthDays: growthResult.updatedState.currentStreak,
-      ),
+    // Store one StreakRecord per contiguous streak span by updating the active span.
+    final streakRecord = _buildUpdatedStreakRecord(
+      existingRecords: _repo.getStreakRecords(),
+      previousLastDateKey: previousState.lastCompletedDateKey,
+      currentDateKey: dateKey,
+      newStreakLength: growthResult.updatedState.currentStreak,
     );
+    await _repo.saveStreakRecord(streakRecord);
 
     _refreshState();
     return CompletionFeedback(
@@ -215,6 +249,45 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
       stageUpgraded: growthResult.stageUpgraded,
       newStage: GrowthStage.fromIndex(growthResult.updatedState.stageIndex),
       unlockedMilestones: growthResult.newlyUnlockedMilestones,
+    );
+  }
+
+  static StreakRecord _buildUpdatedStreakRecord({
+    required List<StreakRecord> existingRecords,
+    required String? previousLastDateKey,
+    required String currentDateKey,
+    required int newStreakLength,
+  }) {
+    final delta = previousLastDateKey == null
+        ? null
+        : MustardSeedGrowthEngine.calendarDaysBetween(
+            previousLastDateKey,
+            currentDateKey,
+          );
+    final isContinuing = delta != null && delta <= 1;
+
+    if (isContinuing) {
+      for (final existing in existingRecords) {
+        if (existing.endDateKey == previousLastDateKey) {
+          final updatedEnd =
+              currentDateKey.compareTo(existing.endDateKey) >= 0
+              ? currentDateKey
+              : existing.endDateKey;
+          return StreakRecord(
+            id: existing.id,
+            startDateKey: existing.startDateKey,
+            endDateKey: updatedEnd,
+            lengthDays: newStreakLength,
+          );
+        }
+      }
+    }
+
+    return StreakRecord(
+      id: 'streak_$currentDateKey',
+      startDateKey: currentDateKey,
+      endDateKey: currentDateKey,
+      lengthDays: newStreakLength,
     );
   }
 
@@ -246,7 +319,7 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
   }
 
   Future<void> updateReadingFontSize(double fontSize) async {
-    final clamped = fontSize.clamp(14.0, 28.0);
+    final clamped = fontSize.clamp(14.0, 26.0);
     await _repo.saveSettings(state.settings.copyWith(readingFontSize: clamped));
     _refreshState();
   }
@@ -267,8 +340,10 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
     if (enabled) {
       final granted = await _reminders.requestPermission();
       if (granted) {
-        await _reminders.scheduleDailyReminder(hour: hour, minute: minute);
-        active = true;
+        active = await _reminders.scheduleDailyReminder(
+          hour: hour,
+          minute: minute,
+        );
       }
     } else {
       await _reminders.cancelDailyReminder();

@@ -37,6 +37,8 @@ class GrowthHistoryScreen extends ConsumerWidget {
                   MustardPlantCanvas(
                     stage: appState.growthStage,
                     condition: appState.plantCondition,
+                    stageProgress: appState.stageProgress.progress,
+                    lifetimeSessions: appState.growthState.lifetimeSessions,
                     size: 165,
                   ),
                   const SizedBox(height: 8),
@@ -105,7 +107,7 @@ class GrowthHistoryScreen extends ConsumerWidget {
                       reached ? Icons.eco_rounded : Icons.lock_outline_rounded,
                       size: 16,
                       color: reached
-                          ? Colors.white
+                          ? theme.colorScheme.onPrimary
                           : theme.colorScheme.onSurfaceVariant,
                     ),
                   ),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/book_group_colors.dart';
 import '../../../bible/presentation/screens/trusted_bible_webview_screen.dart';
 import '../../../reading_plan/application/providers/app_providers.dart';
 import '../../../reading_plan/domain/entities/reading_assignment.dart';
@@ -20,14 +21,24 @@ class ReadingDetailScreen extends ConsumerStatefulWidget {
 class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
   final TextEditingController _reflectionController = TextEditingController();
   bool _reflectionLoaded = false;
+  bool _isCompleting = false;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref
-          .read(mustardSeedProvider.notifier)
-          .setLastOpenedAssignment(widget.assignmentId);
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      try {
+        final plan = await ref.read(readingPlanProvider.future);
+        if (!mounted) return;
+        if (plan.assignmentById(widget.assignmentId) != null) {
+          await ref
+              .read(mustardSeedProvider.notifier)
+              .setLastOpenedAssignment(widget.assignmentId);
+        }
+      } catch (_) {
+        // Ignore plan load errors here; build() displays the error state.
+      }
     });
   }
 
@@ -74,27 +85,35 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
   }
 
   Future<void> _markCompleted(ReadingAssignment assignment) async {
-    final feedback = await ref
-        .read(mustardSeedProvider.notifier)
-        .completeAssignment(assignment);
-    if (!mounted) return;
-    if (!feedback.newlyCompleted) {
+    if (_isCompleting) return;
+    setState(() => _isCompleting = true);
+    try {
+      final feedback = await ref
+          .read(mustardSeedProvider.notifier)
+          .completeAssignment(assignment);
+      if (!mounted) return;
+      if (!feedback.newlyCompleted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Already completed.')));
+        return;
+      }
+
+      final msg = StringBuffer('Completed ${assignment.displayTitle}!');
+      if (feedback.wasRestored) {
+        msg.write(' Your plant is restored!');
+      }
+      if (feedback.stageUpgraded && feedback.newStage != null) {
+        msg.write(' Reached ${feedback.newStage!.title}!');
+      }
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Already completed.')));
-      return;
+      ).showSnackBar(SnackBar(content: Text(msg.toString())));
+    } finally {
+      if (mounted) {
+        setState(() => _isCompleting = false);
+      }
     }
-
-    final msg = StringBuffer('Completed ${assignment.displayTitle}!');
-    if (feedback.wasRestored) {
-      msg.write(' Your plant is restored!');
-    }
-    if (feedback.stageUpgraded && feedback.newStage != null) {
-      msg.write(' Reached ${feedback.newStage!.title}!');
-    }
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(msg.toString())));
   }
 
   @override
@@ -131,7 +150,13 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
         final next = plan.nextAssignment(assignment.id);
         final isCompleted = appState.isCompleted(assignment.id);
         final isBookmarked = appState.isBookmarked(assignment.id);
-        final fontSize = appState.settings.readingFontSize;
+        final fontSize = appState.settings.readingFontSize.clamp(14.0, 26.0);
+        final palette = BookGroupColors.forSectionId(
+          assignment.sectionId,
+          theme.brightness,
+        );
+        final baseCardColor =
+            theme.cardTheme.color ?? theme.colorScheme.surface;
 
         return Scaffold(
           appBar: AppBar(
@@ -174,96 +199,140 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
             children: [
               // Assignment header card
               Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        assignment.sectionTitle.toUpperCase(),
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          letterSpacing: 1.0,
-                          fontWeight: FontWeight.w700,
-                          color: theme.colorScheme.primary,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        assignment.displayTitle,
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          fontSize: fontSize + 6,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 6,
+                clipBehavior: Clip.antiAlias,
+                color: palette.tintedCardColor(baseCardColor, theme.brightness),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                  side: BorderSide(color: palette.border, width: 1.4),
+                ),
+                child: Stack(
+                  children: [
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: 5,
+                      child: ColoredBox(color: palette.accent),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(22, 20, 20, 20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Chip(
-                            label: Text(
-                              '${assignment.totalChapters} chapter${assignment.totalChapters == 1 ? '' : 's'}',
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
                             ),
-                            visualDensity: VisualDensity.compact,
+                            decoration: BoxDecoration(
+                              color: palette.surface,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: palette.border),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                    color: palette.accent,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: Text(
+                                    assignment.sectionTitle,
+                                    style: theme.textTheme.labelMedium
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                          color: palette.onSurface,
+                                        ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                          if (assignment.historicalOverview)
-                            const Chip(
-                              avatar: Icon(
-                                Icons.diamond_rounded,
-                                size: 15,
-                                color: AppColors.historicalRedDiamond,
-                              ),
-                              label: Text('Historical Overview'),
-                              visualDensity: VisualDensity.compact,
+                          const SizedBox(height: 10),
+                          Text(
+                            assignment.displayTitle,
+                            style: theme.textTheme.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              fontSize: fontSize + 6,
                             ),
-                          if (assignment.chronologicalOverview)
-                            const Chip(
-                              avatar: Icon(
-                                Icons.circle,
-                                size: 11,
-                                color: AppColors.chronologicalBlueDot,
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: [
+                              Chip(
+                                label: Text(
+                                  '${assignment.totalChapters} chapter${assignment.totalChapters == 1 ? '' : 's'}',
+                                ),
+                                visualDensity: VisualDensity.compact,
                               ),
-                              label: Text('Chronological Overview'),
-                              visualDensity: VisualDensity.compact,
-                            ),
+                              if (assignment.historicalOverview)
+                                const Chip(
+                                  avatar: Icon(
+                                    Icons.diamond_rounded,
+                                    size: 15,
+                                    color: AppColors.historicalRedDiamond,
+                                  ),
+                                  label: Text('Historical Overview'),
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                              if (assignment.chronologicalOverview)
+                                const Chip(
+                                  avatar: Icon(
+                                    Icons.circle,
+                                    size: 11,
+                                    color: AppColors.chronologicalBlueDot,
+                                  ),
+                                  label: Text('Chronological Overview'),
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: FilledButton.icon(
+                                  onPressed: () => _openChapter(
+                                    book: assignment.primaryBook,
+                                    chapter: assignment.primaryStartChapter,
+                                    listen: false,
+                                  ),
+                                  icon: const Icon(
+                                    Icons.menu_book_rounded,
+                                    size: 18,
+                                  ),
+                                  label: const Text('Read on WOL'),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: () => _openChapter(
+                                    book: assignment.primaryBook,
+                                    chapter: assignment.primaryStartChapter,
+                                    listen: true,
+                                  ),
+                                  icon: const Icon(
+                                    Icons.headphones_rounded,
+                                    size: 18,
+                                  ),
+                                  label: const Text('Listen'),
+                                ),
+                              ),
+                            ],
+                          ),
                         ],
                       ),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: FilledButton.icon(
-                              onPressed: () => _openChapter(
-                                book: assignment.primaryBook,
-                                chapter: assignment.primaryStartChapter,
-                                listen: false,
-                              ),
-                              icon: const Icon(
-                                Icons.menu_book_rounded,
-                                size: 18,
-                              ),
-                              label: const Text('Read on WOL'),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: () => _openChapter(
-                                book: assignment.primaryBook,
-                                chapter: assignment.primaryStartChapter,
-                                listen: true,
-                              ),
-                              icon: const Icon(
-                                Icons.headphones_rounded,
-                                size: 18,
-                              ),
-                              label: const Text('Listen'),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ),
 
@@ -415,7 +484,7 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
 
               // Completion CTA
               FilledButton.icon(
-                onPressed: isCompleted
+                onPressed: (isCompleted || _isCompleting)
                     ? null
                     : () => _markCompleted(assignment),
                 icon: Icon(
@@ -424,7 +493,9 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                 label: Text(
                   isCompleted
                       ? 'Reading Completed'
-                      : 'Complete Reading & Nourish Seed',
+                      : (_isCompleting
+                            ? 'Completing...'
+                            : 'Complete Reading & Nourish Seed'),
                 ),
               ),
 

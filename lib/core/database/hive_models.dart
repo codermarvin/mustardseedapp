@@ -112,36 +112,6 @@ class ReadingProgress {
   };
 }
 
-/// Individual completed Bible reading session event.
-class ReadingSession {
-  const ReadingSession({
-    required this.id,
-    required this.planId,
-    required this.assignmentId,
-    required this.completedAt,
-    required this.chaptersRead,
-    required this.localDateKey,
-  });
-
-  final String id;
-  final String planId;
-  final String assignmentId;
-  final DateTime completedAt;
-  final int chaptersRead;
-
-  /// Local calendar date string `YYYY-MM-DD` for timezone-safe streak calculation.
-  final String localDateKey;
-
-  Map<String, dynamic> toJson() => {
-    'id': id,
-    'planId': planId,
-    'assignmentId': assignmentId,
-    'completedAt': completedAt.toIso8601String(),
-    'chaptersRead': chaptersRead,
-    'localDateKey': localDateKey,
-  };
-}
-
 /// Aggregated reading history summary stored per calendar date (`YYYY-MM-DD`).
 class ReadingHistory {
   const ReadingHistory({
