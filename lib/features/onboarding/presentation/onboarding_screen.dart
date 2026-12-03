@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/design_tokens.dart';
 import '../../garden/domain/growth_engine.dart';
 import '../../garden/presentation/widgets/mustard_plant_canvas.dart';
 import '../../reading_plan/application/providers/app_providers.dart';
@@ -43,9 +44,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       if (!mounted) return;
       if (_enableReminders && !remindersActive) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
+          SnackBar(
+            content: const Text(
               'Notification permission denied. You can enable daily reminders later in Settings.',
+            ),
+            action: SnackBarAction(
+              label: 'Open Settings',
+              onPressed: () {
+                ref
+                    .read(mustardSeedProvider.notifier)
+                    .openNotificationSettings();
+              },
             ),
           ),
         );
@@ -61,6 +70,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
       body: SafeArea(
@@ -69,7 +79,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               Center(
                 child: Container(
                   padding: const EdgeInsets.symmetric(
@@ -77,16 +87,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: AppColors.warmMustardSoft,
-                    borderRadius: BorderRadius.circular(20),
+                    color: isDark
+                        ? AppColors.darkGold.withValues(alpha: 0.16)
+                        : AppColors.warmMustardSoft,
+                    borderRadius: AppRadii.fullPill,
                   ),
-                  child: const Text(
+                  child: Text(
                     'MUSTARD SEED',
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      letterSpacing: 1.4,
-                      color: AppColors.earthBrown,
+                      letterSpacing: 1.5,
+                      color: isDark ? AppColors.darkGold : AppColors.earthBrown,
                     ),
                   ),
                 ),
@@ -96,14 +108,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 child: MustardPlantCanvas(
                   stage: GrowthStage.mustardSeed,
                   condition: PlantCondition.healthy,
-                  size: 190,
+                  size: 184,
                 ),
               ),
               const SizedBox(height: 12),
               Text(
                 'Start small. Grow steadily. Stay rooted.',
                 textAlign: TextAlign.center,
-                style: theme.textTheme.headlineSmall?.copyWith(
+                style: AppTypography.editorialHeading(
+                  context,
+                  fontSize: 26,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -113,51 +127,50 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
-                  height: 1.45,
+                  height: 1.5,
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 22),
+
+              // Compact philosophy & schedule highlights
               Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(18),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.menu_book_rounded,
-                            color: theme.colorScheme.primary,
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            'Reading Schedule',
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ],
+                      _OnboardingFeatureRow(
+                        icon: Icons.menu_book_rounded,
+                        title: 'One-Year Bible Reading Plan',
+                        subtitle:
+                            '364 daily assignments covering all 66 books and 1,189 chapters, bundled offline.',
                       ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Bible Reading Schedule (One-Year Plan)',
-                        style: TextStyle(fontWeight: FontWeight.w600),
+                      const Divider(height: 22),
+                      _OnboardingFeatureRow(
+                        icon: Icons.spa_rounded,
+                        title: 'Grace Over Guilt',
+                        subtitle:
+                            'Grow through 7 botanical stages and milestones. Missed days never erase lifetime growth.',
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '364 daily chapter groups covering all 66 books and 1,189 chapters, available completely offline with historical and chronological markers.',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
+                      const Divider(height: 22),
+                      _OnboardingFeatureRow(
+                        icon: Icons.lock_outline_rounded,
+                        title: 'Private & Offline-First',
+                        subtitle:
+                            'No sign-up, no tracking, and no cloud required. Your notes stay on your device.',
                       ),
                     ],
                   ),
                 ),
               ),
+
               const SizedBox(height: 14),
               Card(
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
                   child: Column(
                     children: [
                       SwitchListTile(
@@ -167,7 +180,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           style: TextStyle(fontWeight: FontWeight.w600),
                         ),
                         subtitle: const Text(
-                          'Optional local notification (you can skip or change anytime)',
+                          'Optional local notification (skip or change anytime)',
                         ),
                         value: _enableReminders,
                         onChanged: (v) => setState(() => _enableReminders = v),
@@ -176,7 +189,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         const Divider(height: 16),
                         ListTile(
                           contentPadding: EdgeInsets.zero,
-                          leading: const Icon(Icons.schedule_rounded),
+                          leading: Icon(
+                            Icons.schedule_rounded,
+                            color: theme.colorScheme.primary,
+                          ),
                           title: const Text('Reminder Time'),
                           trailing: TextButton(
                             onPressed: _pickTime,
@@ -194,13 +210,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   ),
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 22),
               FilledButton.icon(
                 onPressed: _submitting ? null : _beginJourney,
                 icon: const Icon(Icons.eco_rounded),
                 label: Text(_submitting ? 'Planting...' : 'Plant Your Seed'),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 6),
               TextButton(
                 onPressed: _submitting
                     ? null
@@ -214,6 +230,62 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _OnboardingFeatureRow extends StatelessWidget {
+  const _OnboardingFeatureRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: isDark
+                ? AppColors.darkOliveAccent.withValues(alpha: 0.16)
+                : AppColors.softSage,
+            borderRadius: AppRadii.chip,
+          ),
+          child: Icon(icon, size: 19, color: theme.colorScheme.primary),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  height: 1.4,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

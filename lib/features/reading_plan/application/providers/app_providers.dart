@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:developer' as developer;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/database/backup_file_service.dart';
 import '../../../../core/database/hive_models.dart';
 import '../../../../core/database/hive_user_data_repository.dart';
 import '../../../bible/domain/bible_resource_service.dart';
@@ -34,6 +37,10 @@ final bibleResourceServiceProvider = Provider<BibleResourceService>(
 
 final reminderServiceProvider = Provider<ReminderService>(
   (ref) => ReminderService(),
+);
+
+final backupFileServiceProvider = Provider<BackupFileService>(
+  (ref) => const FilePickerBackupFileService(),
 );
 
 /// Immutable snapshot of all local user state synced with Hive.
@@ -97,19 +104,55 @@ class CompletionFeedback {
   final List<GrowthMilestone> unlockedMilestones;
 }
 
+/// Outcome of picking and validating a local backup JSON file before confirmation.
+class ValidatedBackupSelection {
+  const ValidatedBackupSelection._({
+    required this.isCancelled,
+    this.fileName,
+    this.payload,
+  });
+
+  const ValidatedBackupSelection.cancelled() : this._(isCancelled: true);
+
+  const ValidatedBackupSelection.picked({
+    required String fileName,
+    required BackupPayload payload,
+  }) : this._(isCancelled: false, fileName: fileName, payload: payload);
+
+  final bool isCancelled;
+  final String? fileName;
+  final BackupPayload? payload;
+
+  bool get isPicked => !isCancelled && payload != null;
+}
+
+/// Outcome of restoring a validated backup and syncing device reminders.
+class RestoreBackupResult {
+  const RestoreBackupResult({
+    required this.remindersEnabled,
+    this.remindersPermissionDenied = false,
+  });
+
+  final bool remindersEnabled;
+  final bool remindersPermissionDenied;
+}
+
 class MustardSeedController extends StateNotifier<MustardSeedAppState> {
   MustardSeedController({
     required HiveUserDataRepository repository,
     required MustardSeedGrowthEngine growthEngine,
     required ReminderService reminderService,
+    BackupFileService backupFileService = const FilePickerBackupFileService(),
   }) : _repo = repository,
        _engine = growthEngine,
        _reminders = reminderService,
+       _backupFiles = backupFileService,
        super(_loadInitialState(repository, growthEngine));
 
   final HiveUserDataRepository _repo;
   final MustardSeedGrowthEngine _engine;
   final ReminderService _reminders;
+  final BackupFileService _backupFiles;
   Future<void>? _activeCompletion;
 
   static MustardSeedAppState _loadInitialState(
@@ -361,12 +404,125 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
     return active;
   }
 
+  Future<bool> sendTestNotification() {
+    return _reminders.sendTestNotification();
+  }
+
+  Future<bool> openNotificationSettings() {
+    return _reminders.openNotificationSettings();
+  }
+
   Future<void> resetReadingPlan() async {
     await _repo.resetReadingPlanProgress();
     _refreshState();
   }
 
   String exportUserDataJson() => _repo.exportAllUserDataJson();
+
+  /// Exports all local user data directly to a user-selected `.json` file.
+  Future<BackupSaveResult> exportUserDataToFile() {
+    final jsonContent = _repo.exportAllUserDataJson();
+    final dateKey = MustardSeedGrowthEngine.toLocalDateKey(DateTime.now());
+    final suggestedFileName = 'mustard_seed_backup_$dateKey.json';
+    return _backupFiles.saveBackupJson(
+      jsonContent: jsonContent,
+      suggestedFileName: suggestedFileName,
+    );
+  }
+
+  /// Picks a `.json` backup file and validates it before any restore confirmation.
+  /// Throws [BackupValidationException] or [BackupFileException] on invalid input.
+  Future<ValidatedBackupSelection> pickAndValidateBackupFile() async {
+    final pickResult = await _backupFiles.pickBackupJson();
+    final jsonContent = pickResult.jsonContent;
+    if (pickResult.isCancelled || jsonContent == null) {
+      return const ValidatedBackupSelection.cancelled();
+    }
+    final payload = _repo.parseBackupJson(jsonContent);
+    return ValidatedBackupSelection.picked(
+      fileName: pickResult.fileName ?? 'backup.json',
+      payload: payload,
+    );
+  }
+
+  /// Parses, validates, and restores all local user data from [json],
+  /// then refreshes app state and re-syncs daily reminder notifications.
+  Future<RestoreBackupResult> restoreUserDataFromJson(String json) async {
+    final payload = _repo.parseBackupJson(json);
+    return restoreBackupPayload(payload);
+  }
+
+  /// Replaces all local Hive user data from a validated [payload],
+  /// then refreshes app state and re-syncs daily reminder notifications.
+  Future<RestoreBackupResult> restoreBackupPayload(
+    BackupPayload payload,
+  ) async {
+    await _repo.restoreAllUserData(payload);
+    _refreshState();
+    return _syncRemindersAfterRestore();
+  }
+
+  Future<RestoreBackupResult> _syncRemindersAfterRestore() async {
+    final restoredSettings = _repo.getSettings();
+    if (!restoredSettings.remindersEnabled) {
+      try {
+        await _reminders.cancelDailyReminder();
+      } catch (error, stackTrace) {
+        _logWarn('Failed to cancel reminders after restore', error, stackTrace);
+      }
+      return const RestoreBackupResult(remindersEnabled: false);
+    }
+
+    var active = false;
+    try {
+      final granted = await _reminders.requestPermission();
+      if (granted) {
+        active = await _reminders.scheduleDailyReminder(
+          hour: restoredSettings.reminderHour,
+          minute: restoredSettings.reminderMinute,
+        );
+      }
+    } catch (error, stackTrace) {
+      _logWarn(
+        'Failed to schedule reminders after restore',
+        error,
+        stackTrace,
+      );
+      active = false;
+    }
+
+    if (!active) {
+      await _repo.saveSettings(
+        restoredSettings.copyWith(remindersEnabled: false),
+      );
+      _refreshState();
+      return const RestoreBackupResult(
+        remindersEnabled: false,
+        remindersPermissionDenied: true,
+      );
+    }
+
+    return const RestoreBackupResult(remindersEnabled: true);
+  }
+
+  static void _logWarn(
+    String message,
+    Object error,
+    StackTrace stackTrace,
+  ) {
+    developer.log(
+      jsonEncode({
+        'timestamp': DateTime.now().toUtc().toIso8601String(),
+        'level': 'warn',
+        'message': message,
+        'errorType': error.runtimeType.toString(),
+        'errorMessage': error.toString(),
+      }),
+      name: 'MustardSeedController',
+      error: error,
+      stackTrace: stackTrace,
+    );
+  }
 }
 
 final mustardSeedProvider =
@@ -375,5 +531,6 @@ final mustardSeedProvider =
         repository: ref.watch(userDataRepositoryProvider),
         growthEngine: ref.watch(growthEngineProvider),
         reminderService: ref.watch(reminderServiceProvider),
+        backupFileService: ref.watch(backupFileServiceProvider),
       );
     });

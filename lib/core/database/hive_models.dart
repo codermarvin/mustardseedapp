@@ -1,3 +1,24 @@
+import 'dart:convert';
+
+import 'migrations.dart';
+
+/// Exception thrown when a backup file or JSON payload fails schema or field validation.
+class BackupValidationException implements FormatException {
+  const BackupValidationException(this.message, [this.source, this.offset]);
+
+  @override
+  final String message;
+
+  @override
+  final dynamic source;
+
+  @override
+  final int? offset;
+
+  @override
+  String toString() => 'BackupValidationException: $message';
+}
+
 /// Local user profile persisted in Hive (no account or cloud login required).
 class UserProfile {
   const UserProfile({
@@ -33,6 +54,28 @@ class UserProfile {
     'onboardingCompleted': onboardingCompleted,
     'selectedPlanId': selectedPlanId,
   };
+
+  factory UserProfile.fromJson(Map<String, dynamic> json) => UserProfile(
+    id: _requireString(json, 'id', 'profile.id', allowEmpty: false),
+    displayName: _requireString(
+      json,
+      'displayName',
+      'profile.displayName',
+      allowEmpty: true,
+    ),
+    createdAt: _requireDateTime(json, 'createdAt', 'profile.createdAt'),
+    onboardingCompleted: _requireBool(
+      json,
+      'onboardingCompleted',
+      'profile.onboardingCompleted',
+    ),
+    selectedPlanId: _requireString(
+      json,
+      'selectedPlanId',
+      'profile.selectedPlanId',
+      allowEmpty: false,
+    ),
+  );
 }
 
 /// Local user preferences persisted in Hive.
@@ -85,6 +128,60 @@ class UserSettings {
     'preferEmbeddedReader': preferEmbeddedReader,
     'lastOpenedAssignmentId': lastOpenedAssignmentId,
   };
+
+  factory UserSettings.fromJson(Map<String, dynamic> json) {
+    final themeMode = _requireString(
+      json,
+      'themeMode',
+      'settings.themeMode',
+      allowEmpty: false,
+    );
+    if (!const {'system', 'light', 'dark'}.contains(themeMode)) {
+      throw const BackupValidationException(
+        'Invalid backup field "settings.themeMode": expected system, light, or dark.',
+      );
+    }
+    return UserSettings(
+      themeMode: themeMode,
+      readingFontSize: _requireDouble(
+        json,
+        'readingFontSize',
+        'settings.readingFontSize',
+        min: 10.0,
+        max: 40.0,
+      ),
+      remindersEnabled: _requireBool(
+        json,
+        'remindersEnabled',
+        'settings.remindersEnabled',
+      ),
+      reminderHour: _requireInt(
+        json,
+        'reminderHour',
+        'settings.reminderHour',
+        min: 0,
+        max: 23,
+      ),
+      reminderMinute: _requireInt(
+        json,
+        'reminderMinute',
+        'settings.reminderMinute',
+        min: 0,
+        max: 59,
+      ),
+      preferEmbeddedReader: _requireBool(
+        json,
+        'preferEmbeddedReader',
+        'settings.preferEmbeddedReader',
+      ),
+      lastOpenedAssignmentId: _optionalString(
+        json,
+        'lastOpenedAssignmentId',
+        'settings.lastOpenedAssignmentId',
+        allowEmpty: false,
+      ),
+    );
+  }
 }
 
 /// Records completion status of a single schedule assignment referenced by ID.
@@ -110,6 +207,38 @@ class ReadingProgress {
     'completedAt': completedAt.toIso8601String(),
     'chaptersCount': chaptersCount,
   };
+
+  factory ReadingProgress.fromJson(Map<String, dynamic> json) =>
+      ReadingProgress(
+        planId: _requireString(
+          json,
+          'planId',
+          'readingProgress.planId',
+          allowEmpty: false,
+        ),
+        assignmentId: _requireString(
+          json,
+          'assignmentId',
+          'readingProgress.assignmentId',
+          allowEmpty: false,
+        ),
+        completed: _requireBool(
+          json,
+          'completed',
+          'readingProgress.completed',
+        ),
+        completedAt: _requireDateTime(
+          json,
+          'completedAt',
+          'readingProgress.completedAt',
+        ),
+        chaptersCount: _requireInt(
+          json,
+          'chaptersCount',
+          'readingProgress.chaptersCount',
+          min: 0,
+        ),
+      );
 }
 
 /// Aggregated reading history summary stored per calendar date (`YYYY-MM-DD`).
@@ -129,6 +258,25 @@ class ReadingHistory {
     'sessionIds': sessionIds,
     'totalChapters': totalChapters,
   };
+
+  factory ReadingHistory.fromJson(Map<String, dynamic> json) => ReadingHistory(
+    localDateKey: _requireDateKey(
+      json,
+      'localDateKey',
+      'readingHistory.localDateKey',
+    ),
+    sessionIds: _requireStringList(
+      json,
+      'sessionIds',
+      'readingHistory.sessionIds',
+    ),
+    totalChapters: _requireInt(
+      json,
+      'totalChapters',
+      'readingHistory.totalChapters',
+      min: 0,
+    ),
+  );
 }
 
 /// Persistent growth and wilting state for the user's mustard seed plant.
@@ -192,6 +340,63 @@ class UserGrowthState {
     'lastCompletedAt': lastCompletedAt?.toIso8601String(),
     'unlockedMilestoneIds': unlockedMilestoneIds,
   };
+
+  factory UserGrowthState.fromJson(Map<String, dynamic> json) =>
+      UserGrowthState(
+        stageIndex: _requireInt(
+          json,
+          'stageIndex',
+          'growthState.stageIndex',
+          min: 0,
+          max: 6,
+        ),
+        conditionIndex: _requireInt(
+          json,
+          'conditionIndex',
+          'growthState.conditionIndex',
+          min: 0,
+          max: 3,
+        ),
+        currentStreak: _requireInt(
+          json,
+          'currentStreak',
+          'growthState.currentStreak',
+          min: 0,
+        ),
+        longestStreak: _requireInt(
+          json,
+          'longestStreak',
+          'growthState.longestStreak',
+          min: 0,
+        ),
+        lifetimeSessions: _requireInt(
+          json,
+          'lifetimeSessions',
+          'growthState.lifetimeSessions',
+          min: 0,
+        ),
+        lifetimeChapters: _requireInt(
+          json,
+          'lifetimeChapters',
+          'growthState.lifetimeChapters',
+          min: 0,
+        ),
+        lastCompletedDateKey: _optionalDateKey(
+          json,
+          'lastCompletedDateKey',
+          'growthState.lastCompletedDateKey',
+        ),
+        lastCompletedAt: _optionalDateTime(
+          json,
+          'lastCompletedAt',
+          'growthState.lastCompletedAt',
+        ),
+        unlockedMilestoneIds: _requireStringList(
+          json,
+          'unlockedMilestoneIds',
+          'growthState.unlockedMilestoneIds',
+        ),
+      );
 }
 
 /// An achieved growth milestone persisted for lifetime history.
@@ -217,6 +422,34 @@ class GrowthMilestone {
     'requiredSessions': requiredSessions,
     'achievedAt': achievedAt.toIso8601String(),
   };
+
+  factory GrowthMilestone.fromJson(Map<String, dynamic> json) =>
+      GrowthMilestone(
+        id: _requireString(json, 'id', 'milestones.id', allowEmpty: false),
+        title: _requireString(
+          json,
+          'title',
+          'milestones.title',
+          allowEmpty: false,
+        ),
+        description: _requireString(
+          json,
+          'description',
+          'milestones.description',
+          allowEmpty: true,
+        ),
+        requiredSessions: _requireInt(
+          json,
+          'requiredSessions',
+          'milestones.requiredSessions',
+          min: 0,
+        ),
+        achievedAt: _requireDateTime(
+          json,
+          'achievedAt',
+          'milestones.achievedAt',
+        ),
+      );
 }
 
 /// Historical streak span record.
@@ -239,6 +472,26 @@ class StreakRecord {
     'endDateKey': endDateKey,
     'lengthDays': lengthDays,
   };
+
+  factory StreakRecord.fromJson(Map<String, dynamic> json) => StreakRecord(
+    id: _requireString(json, 'id', 'streakHistory.id', allowEmpty: false),
+    startDateKey: _requireDateKey(
+      json,
+      'startDateKey',
+      'streakHistory.startDateKey',
+    ),
+    endDateKey: _requireDateKey(
+      json,
+      'endDateKey',
+      'streakHistory.endDateKey',
+    ),
+    lengthDays: _requireInt(
+      json,
+      'lengthDays',
+      'streakHistory.lengthDays',
+      min: 0,
+    ),
+  );
 }
 
 /// User bookmark for a specific Bible reading assignment or book/chapter.
@@ -264,6 +517,21 @@ class Bookmark {
     'createdAt': createdAt.toIso8601String(),
     'note': note,
   };
+
+  factory Bookmark.fromJson(Map<String, dynamic> json) => Bookmark(
+    id: _requireString(json, 'id', 'bookmarks.id', allowEmpty: false),
+    assignmentId: _requireString(
+      json,
+      'assignmentId',
+      'bookmarks.assignmentId',
+      allowEmpty: false,
+    ),
+    label: _requireString(json, 'label', 'bookmarks.label', allowEmpty: false),
+    createdAt: _requireDateTime(json, 'createdAt', 'bookmarks.createdAt'),
+    note: json.containsKey('note') && json['note'] != null
+        ? _requireString(json, 'note', 'bookmarks.note', allowEmpty: true)
+        : '',
+  );
 }
 
 /// Personal reflection note tied to a reading assignment.
@@ -289,4 +557,418 @@ class Reflection {
     'createdAt': createdAt.toIso8601String(),
     'updatedAt': updatedAt.toIso8601String(),
   };
+
+  factory Reflection.fromJson(Map<String, dynamic> json) => Reflection(
+    id: _requireString(json, 'id', 'reflections.id', allowEmpty: false),
+    assignmentId: _requireString(
+      json,
+      'assignmentId',
+      'reflections.assignmentId',
+      allowEmpty: false,
+    ),
+    content: _requireString(
+      json,
+      'content',
+      'reflections.content',
+      allowEmpty: true,
+    ),
+    createdAt: _requireDateTime(json, 'createdAt', 'reflections.createdAt'),
+    updatedAt: _requireDateTime(json, 'updatedAt', 'reflections.updatedAt'),
+  );
+}
+
+/// Validated in-memory representation of a Mustard Seed local JSON backup.
+class BackupPayload {
+  const BackupPayload({
+    required this.app,
+    required this.bundleId,
+    required this.schemaVersion,
+    required this.exportedAt,
+    required this.profile,
+    required this.settings,
+    required this.growthState,
+    required this.readingProgress,
+    required this.readingHistory,
+    required this.milestones,
+    required this.streakHistory,
+    required this.bookmarks,
+    required this.reflections,
+  });
+
+  /// 10 MB upper bound to prevent memory exhaustion on untrusted backup files.
+  static const int maxBackupSizeBytes = 10 * 1024 * 1024;
+  static const String expectedAppName = 'Mustard Seed';
+  static const String expectedBundleId = 'com.marvinaquino.mustardseed.app';
+
+  final String app;
+  final String? bundleId;
+  final int schemaVersion;
+  final DateTime? exportedAt;
+  final UserProfile profile;
+  final UserSettings settings;
+  final UserGrowthState growthState;
+  final List<ReadingProgress> readingProgress;
+  final List<ReadingHistory> readingHistory;
+  final List<GrowthMilestone> milestones;
+  final List<StreakRecord> streakHistory;
+  final List<Bookmark> bookmarks;
+  final List<Reflection> reflections;
+
+  /// Parses and validates [jsonString] into typed models without mutating Hive.
+  /// Throws [BackupValidationException] on size, syntax, schema, or type errors.
+  factory BackupPayload.fromJsonString(
+    String jsonString, {
+    int maxSchemaVersion = HiveMigrationRunner.currentSchemaVersion,
+  }) {
+    if (jsonString.trim().isEmpty) {
+      throw const BackupValidationException('Backup file is empty.');
+    }
+    if (utf8.encode(jsonString).length > maxBackupSizeBytes) {
+      throw const BackupValidationException(
+        'Backup file exceeds the 10 MB size limit.',
+      );
+    }
+
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(jsonString);
+    } on FormatException {
+      throw const BackupValidationException(
+        'Selected file is not valid JSON.',
+      );
+    }
+
+    final root = _requireMap(decoded, 'root');
+    return BackupPayload.fromJson(root, maxSchemaVersion: maxSchemaVersion);
+  }
+
+  /// Validates the top-level backup envelope and all nested data collections.
+  factory BackupPayload.fromJson(
+    Map<String, dynamic> json, {
+    int maxSchemaVersion = HiveMigrationRunner.currentSchemaVersion,
+  }) {
+    final app = _requireString(json, 'app', 'app', allowEmpty: false);
+    if (app != expectedAppName) {
+      throw const BackupValidationException(
+        'Selected file is not a Mustard Seed backup.',
+      );
+    }
+
+    final bundleId = _optionalString(
+      json,
+      'bundleId',
+      'bundleId',
+      allowEmpty: false,
+    );
+    if (bundleId != null && bundleId != expectedBundleId) {
+      throw const BackupValidationException(
+        'Backup bundle identifier does not match Mustard Seed.',
+      );
+    }
+
+    final schemaVersion = _requireInt(
+      json,
+      'schemaVersion',
+      'schemaVersion',
+      min: 1,
+      max: maxSchemaVersion,
+    );
+    final exportedAt = _optionalDateTime(json, 'exportedAt', 'exportedAt');
+
+    final profile = UserProfile.fromJson(
+      _requireMapField(json, 'profile'),
+    );
+    final settings = UserSettings.fromJson(
+      _requireMapField(json, 'settings'),
+    );
+    final growthState = UserGrowthState.fromJson(
+      _requireMapField(json, 'growthState'),
+    );
+
+    final readingProgress = _parseObjectList(
+      json,
+      'readingProgress',
+      ReadingProgress.fromJson,
+    );
+    final readingHistory = _parseObjectList(
+      json,
+      'readingHistory',
+      ReadingHistory.fromJson,
+    );
+    final milestones = _parseObjectList(
+      json,
+      'milestones',
+      GrowthMilestone.fromJson,
+    );
+    final streakHistory = _parseObjectList(
+      json,
+      'streakHistory',
+      StreakRecord.fromJson,
+    );
+    final bookmarks = _parseObjectList(
+      json,
+      'bookmarks',
+      Bookmark.fromJson,
+    );
+    final reflections = _parseObjectList(
+      json,
+      'reflections',
+      Reflection.fromJson,
+    );
+
+    return BackupPayload(
+      app: app,
+      bundleId: bundleId,
+      schemaVersion: schemaVersion,
+      exportedAt: exportedAt,
+      profile: profile,
+      settings: settings,
+      growthState: growthState,
+      readingProgress: readingProgress,
+      readingHistory: readingHistory,
+      milestones: milestones,
+      streakHistory: streakHistory,
+      bookmarks: bookmarks,
+      reflections: reflections,
+    );
+  }
+}
+
+final RegExp _dateKeyPattern = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+
+Map<String, dynamic> _requireMap(Object? value, String fieldPath) {
+  if (value is! Map) {
+    throw BackupValidationException(
+      'Invalid backup field "$fieldPath": expected a JSON object.',
+    );
+  }
+  final result = <String, dynamic>{};
+  for (final entry in value.entries) {
+    if (entry.key is! String) {
+      throw BackupValidationException(
+        'Invalid backup field "$fieldPath": object keys must be strings.',
+      );
+    }
+    result[entry.key as String] = entry.value;
+  }
+  return result;
+}
+
+Map<String, dynamic> _requireMapField(
+  Map<String, dynamic> json,
+  String key,
+) {
+  if (!json.containsKey(key)) {
+    throw BackupValidationException('Missing required backup section "$key".');
+  }
+  return _requireMap(json[key], key);
+}
+
+List<T> _parseObjectList<T>(
+  Map<String, dynamic> json,
+  String key,
+  T Function(Map<String, dynamic>) parser,
+) {
+  if (!json.containsKey(key)) {
+    throw BackupValidationException('Missing required backup section "$key".');
+  }
+  final rawList = json[key];
+  if (rawList is! List) {
+    throw BackupValidationException(
+      'Invalid backup section "$key": expected a JSON array.',
+    );
+  }
+  final result = <T>[];
+  for (var i = 0; i < rawList.length; i++) {
+    final itemMap = _requireMap(rawList[i], '$key[$i]');
+    result.add(parser(itemMap));
+  }
+  return result;
+}
+
+String _requireString(
+  Map<String, dynamic> json,
+  String key,
+  String fieldPath, {
+  required bool allowEmpty,
+}) {
+  if (!json.containsKey(key) || json[key] is! String) {
+    throw BackupValidationException(
+      'Invalid or missing backup field "$fieldPath": expected a string.',
+    );
+  }
+  final value = json[key] as String;
+  if (!allowEmpty && value.trim().isEmpty) {
+    throw BackupValidationException(
+      'Invalid backup field "$fieldPath": must not be empty.',
+    );
+  }
+  return value;
+}
+
+String? _optionalString(
+  Map<String, dynamic> json,
+  String key,
+  String fieldPath, {
+  required bool allowEmpty,
+}) {
+  if (!json.containsKey(key) || json[key] == null) {
+    return null;
+  }
+  return _requireString(json, key, fieldPath, allowEmpty: allowEmpty);
+}
+
+bool _requireBool(
+  Map<String, dynamic> json,
+  String key,
+  String fieldPath,
+) {
+  if (!json.containsKey(key) || json[key] is! bool) {
+    throw BackupValidationException(
+      'Invalid or missing backup field "$fieldPath": expected a boolean.',
+    );
+  }
+  return json[key] as bool;
+}
+
+int _requireInt(
+  Map<String, dynamic> json,
+  String key,
+  String fieldPath, {
+  int? min,
+  int? max,
+}) {
+  if (!json.containsKey(key) || json[key] is! int) {
+    throw BackupValidationException(
+      'Invalid or missing backup field "$fieldPath": expected an integer.',
+    );
+  }
+  final value = json[key] as int;
+  if (min != null && value < min) {
+    throw BackupValidationException(
+      'Invalid backup field "$fieldPath": must be at least $min.',
+    );
+  }
+  if (max != null && value > max) {
+    throw BackupValidationException(
+      'Invalid backup field "$fieldPath": must be at most $max.',
+    );
+  }
+  return value;
+}
+
+double _requireDouble(
+  Map<String, dynamic> json,
+  String key,
+  String fieldPath, {
+  double? min,
+  double? max,
+}) {
+  if (!json.containsKey(key) || json[key] is! num) {
+    throw BackupValidationException(
+      'Invalid or missing backup field "$fieldPath": expected a number.',
+    );
+  }
+  final value = (json[key] as num).toDouble();
+  if (!value.isFinite) {
+    throw BackupValidationException(
+      'Invalid backup field "$fieldPath": must be a finite number.',
+    );
+  }
+  if (min != null && value < min) {
+    throw BackupValidationException(
+      'Invalid backup field "$fieldPath": must be at least $min.',
+    );
+  }
+  if (max != null && value > max) {
+    throw BackupValidationException(
+      'Invalid backup field "$fieldPath": must be at most $max.',
+    );
+  }
+  return value;
+}
+
+DateTime _requireDateTime(
+  Map<String, dynamic> json,
+  String key,
+  String fieldPath,
+) {
+  final raw = _requireString(json, key, fieldPath, allowEmpty: false);
+  final parsed = DateTime.tryParse(raw);
+  if (parsed == null) {
+    throw BackupValidationException(
+      'Invalid backup field "$fieldPath": expected an ISO-8601 date string.',
+    );
+  }
+  return parsed;
+}
+
+DateTime? _optionalDateTime(
+  Map<String, dynamic> json,
+  String key,
+  String fieldPath,
+) {
+  if (!json.containsKey(key) || json[key] == null) {
+    return null;
+  }
+  return _requireDateTime(json, key, fieldPath);
+}
+
+String _requireDateKey(
+  Map<String, dynamic> json,
+  String key,
+  String fieldPath,
+) {
+  final raw = _requireString(json, key, fieldPath, allowEmpty: false);
+  if (!_dateKeyPattern.hasMatch(raw)) {
+    throw BackupValidationException(
+      'Invalid backup field "$fieldPath": expected YYYY-MM-DD.',
+    );
+  }
+  final parts = raw.split('-');
+  final year = int.parse(parts[0]);
+  final month = int.parse(parts[1]);
+  final day = int.parse(parts[2]);
+  final parsed = DateTime(year, month, day);
+  if (parsed.year != year || parsed.month != month || parsed.day != day) {
+    throw BackupValidationException(
+      'Invalid backup field "$fieldPath": invalid calendar date.',
+    );
+  }
+  return raw;
+}
+
+String? _optionalDateKey(
+  Map<String, dynamic> json,
+  String key,
+  String fieldPath,
+) {
+  if (!json.containsKey(key) || json[key] == null) {
+    return null;
+  }
+  return _requireDateKey(json, key, fieldPath);
+}
+
+List<String> _requireStringList(
+  Map<String, dynamic> json,
+  String key,
+  String fieldPath,
+) {
+  if (!json.containsKey(key) || json[key] is! List) {
+    throw BackupValidationException(
+      'Invalid or missing backup field "$fieldPath": expected a list of strings.',
+    );
+  }
+  final raw = json[key] as List;
+  final result = <String>[];
+  for (var i = 0; i < raw.length; i++) {
+    final item = raw[i];
+    if (item is! String || item.trim().isEmpty) {
+      throw BackupValidationException(
+        'Invalid backup field "$fieldPath[$i]": expected a non-empty string.',
+      );
+    }
+    result.add(item);
+  }
+  return result;
 }

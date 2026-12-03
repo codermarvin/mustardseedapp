@@ -4,14 +4,23 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/book_group_colors.dart';
+import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/widgets/botanical_states.dart';
+import '../../../../core/widgets/chapter_navigation.dart';
+import '../../../../core/widgets/completion_celebration.dart';
 import '../../../bible/presentation/screens/trusted_bible_webview_screen.dart';
 import '../../../reading_plan/application/providers/app_providers.dart';
 import '../../../reading_plan/domain/entities/reading_assignment.dart';
 
 class ReadingDetailScreen extends ConsumerStatefulWidget {
-  const ReadingDetailScreen({super.key, required this.assignmentId});
+  const ReadingDetailScreen({
+    super.key,
+    required this.assignmentId,
+    this.isPrimaryTab = false,
+  });
 
   final String assignmentId;
+  final bool isPrimaryTab;
 
   @override
   ConsumerState<ReadingDetailScreen> createState() =>
@@ -26,6 +35,19 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
   @override
   void initState() {
     super.initState();
+    _syncLastOpened();
+  }
+
+  @override
+  void didUpdateWidget(covariant ReadingDetailScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.assignmentId != widget.assignmentId) {
+      _reflectionLoaded = false;
+      _syncLastOpened();
+    }
+  }
+
+  void _syncLastOpened() {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       try {
@@ -109,10 +131,29 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(msg.toString())));
+
+      final updated = ref.read(mustardSeedProvider);
+      await CompletionCelebration.show(
+        context,
+        assignmentTitle: assignment.displayTitle,
+        feedback: feedback,
+        currentStage: updated.growthStage,
+        stageProgress: updated.stageProgress.progress,
+        currentStreak: updated.growthState.currentStreak,
+        lifetimeSessions: updated.growthState.lifetimeSessions,
+      );
     } finally {
       if (mounted) {
         setState(() => _isCompleting = false);
       }
+    }
+  }
+
+  void _navigateToAssignment(ReadingAssignment target) {
+    if (widget.isPrimaryTab) {
+      ref.read(mustardSeedProvider.notifier).setLastOpenedAssignment(target.id);
+    } else {
+      context.pushReplacement('/reading/${target.id}');
     }
   }
 
@@ -121,6 +162,7 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
     final planAsync = ref.watch(readingPlanProvider);
     final appState = ref.watch(mustardSeedProvider);
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
 
     if (!_reflectionLoaded) {
       _reflectionController.text =
@@ -129,19 +171,26 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
     }
 
     return planAsync.when(
-      loading: () =>
-          const Scaffold(body: Center(child: CircularProgressIndicator())),
+      loading: () => const Scaffold(
+        body: LoadingState(label: 'Opening Scripture assignment...'),
+      ),
       error: (err, _) => Scaffold(
         appBar: AppBar(title: const Text('Reading')),
-        body: Center(child: Text('Error: $err')),
+        body: EmptyState(
+          icon: Icons.menu_book_outlined,
+          title: 'Unable to load reading',
+          message: 'Error: $err',
+        ),
       ),
       data: (plan) {
         final assignment = plan.assignmentById(widget.assignmentId);
         if (assignment == null) {
           return Scaffold(
             appBar: AppBar(title: const Text('Reading Not Found')),
-            body: const Center(
-              child: Text('This assignment could not be found.'),
+            body: const EmptyState(
+              icon: Icons.search_off_rounded,
+              title: 'Assignment unavailable',
+              message: 'This assignment could not be found.',
             ),
           );
         }
@@ -150,17 +199,24 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
         final next = plan.nextAssignment(assignment.id);
         final isCompleted = appState.isCompleted(assignment.id);
         final isBookmarked = appState.isBookmarked(assignment.id);
-        final fontSize = appState.settings.readingFontSize.clamp(14.0, 26.0);
         final palette = BookGroupColors.forSectionId(
           assignment.sectionId,
           theme.brightness,
         );
         final baseCardColor =
             theme.cardTheme.color ?? theme.colorScheme.surface;
+        final dayProgress = plan.totalAssignments > 0
+            ? (assignment.day / plan.totalAssignments).clamp(0.0, 1.0)
+            : 0.0;
 
         return Scaffold(
           appBar: AppBar(
-            title: Text('Day ${assignment.day}'),
+            title: Text(
+              'Day ${assignment.day} of ${plan.totalAssignments}',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
             actions: [
               IconButton(
                 tooltip: isBookmarked ? 'Remove Bookmark' : 'Add Bookmark',
@@ -168,7 +224,9 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                   isBookmarked
                       ? Icons.bookmark_rounded
                       : Icons.bookmark_border_rounded,
-                  color: isBookmarked ? AppColors.mustardGold : null,
+                  color: isBookmarked
+                      ? (isDark ? AppColors.darkGold : AppColors.mustardGold)
+                      : null,
                 ),
                 onPressed: () {
                   ref
@@ -179,30 +237,43 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
               IconButton(
                 tooltip: 'Toggle Light/Dark Theme',
                 icon: Icon(
-                  theme.brightness == Brightness.dark
-                      ? Icons.light_mode_rounded
-                      : Icons.dark_mode_rounded,
+                  isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
                 ),
                 onPressed: () {
-                  final nextMode = theme.brightness == Brightness.dark
-                      ? 'light'
-                      : 'dark';
+                  final nextMode = isDark ? 'light' : 'dark';
                   ref
                       .read(mustardSeedProvider.notifier)
                       .updateThemeMode(nextMode);
                 },
               ),
+              if (widget.isPrimaryTab)
+                IconButton(
+                  tooltip: 'Settings',
+                  icon: const Icon(Icons.settings_outlined),
+                  onPressed: () => context.push('/settings'),
+                ),
             ],
+            bottom: PreferredSize(
+              preferredSize: const Size.fromHeight(3),
+              child: LinearProgressIndicator(
+                value: dayProgress,
+                minHeight: 3,
+                color: palette.accent,
+                backgroundColor: theme.colorScheme.outline.withValues(
+                  alpha: 0.3,
+                ),
+              ),
+            ),
           ),
           body: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+            padding: AppSpacing.screenPadding,
             children: [
-              // Assignment header card
+              // Scripture-first editorial header card
               Card(
                 clipBehavior: Clip.antiAlias,
                 color: palette.tintedCardColor(baseCardColor, theme.brightness),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: AppRadii.heroCard,
                   side: BorderSide(color: palette.border, width: 1.4),
                 ),
                 child: Stack(
@@ -215,7 +286,7 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                       child: ColoredBox(color: palette.accent),
                     ),
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(22, 20, 20, 20),
+                      padding: const EdgeInsets.fromLTRB(22, 22, 20, 20),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -226,7 +297,7 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                             ),
                             decoration: BoxDecoration(
                               color: palette.surface,
-                              borderRadius: BorderRadius.circular(12),
+                              borderRadius: AppRadii.chip,
                               border: Border.all(color: palette.border),
                             ),
                             child: Row(
@@ -254,15 +325,16 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                               ],
                             ),
                           ),
-                          const SizedBox(height: 10),
+                          const SizedBox(height: 12),
                           Text(
                             assignment.displayTitle,
-                            style: theme.textTheme.headlineSmall?.copyWith(
+                            style: AppTypography.editorialHeading(
+                              context,
+                              fontSize: 25,
                               fontWeight: FontWeight.w700,
-                              fontSize: fontSize + 6,
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 10),
                           Wrap(
                             spacing: 8,
                             runSpacing: 6,
@@ -295,36 +367,74 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                                 ),
                             ],
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 18),
                           Row(
                             children: [
                               Expanded(
-                                child: FilledButton.icon(
+                                flex: 3,
+                                child: FilledButton(
                                   onPressed: () => _openChapter(
                                     book: assignment.primaryBook,
                                     chapter: assignment.primaryStartChapter,
                                     listen: false,
                                   ),
-                                  icon: const Icon(
-                                    Icons.menu_book_rounded,
-                                    size: 18,
+                                  style: FilledButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 14,
+                                    ),
                                   ),
-                                  label: const Text('Read on WOL'),
+                                  child: const Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(
+                                        Icons.menu_book_rounded,
+                                        size: 18,
+                                      ),
+                                      SizedBox(width: 6),
+                                      Flexible(
+                                        child: Text(
+                                          'Read on WOL',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: 10),
                               Expanded(
-                                child: OutlinedButton.icon(
+                                flex: 2,
+                                child: OutlinedButton(
                                   onPressed: () => _openChapter(
                                     book: assignment.primaryBook,
                                     chapter: assignment.primaryStartChapter,
                                     listen: true,
                                   ),
-                                  icon: const Icon(
-                                    Icons.headphones_rounded,
-                                    size: 18,
+                                  style: OutlinedButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 14,
+                                    ),
                                   ),
-                                  label: const Text('Listen'),
+                                  child: const Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(
+                                        Icons.headphones_rounded,
+                                        size: 18,
+                                      ),
+                                      SizedBox(width: 6),
+                                      Flexible(
+                                        child: Text(
+                                          'Listen',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ],
@@ -336,7 +446,7 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                 ),
               ),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.md),
 
               // Chapter-by-chapter navigation card
               Card(
@@ -351,21 +461,23 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 12),
                       ...assignment.readings.map((reading) {
                         return Padding(
-                          padding: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.only(bottom: 12),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
                                 reading.formattedLabel,
-                                style: TextStyle(
+                                style: AppTypography.scriptureText(
+                                  context,
+                                  fontSize: 17,
                                   fontWeight: FontWeight.w600,
-                                  fontSize: fontSize - 2,
+                                  height: 1.35,
                                 ),
                               ),
-                              const SizedBox(height: 6),
+                              const SizedBox(height: 8),
                               Wrap(
                                 spacing: 8,
                                 runSpacing: 8,
@@ -385,9 +497,10 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                         );
                       }),
                       Text(
-                        'Text and audio open from the official Watchtower Online Library (wol.jw.org / jw.org) to respect copyright.',
+                        'Scripture text and audio open directly from Watchtower Online Library (wol.jw.org / jw.org) to respect copyright.',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
+                          height: 1.4,
                         ),
                       ),
                     ],
@@ -395,61 +508,45 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                 ),
               ),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.md),
 
-              // Text size preference card
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 18,
-                    vertical: 12,
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.text_fields_rounded, size: 20),
-                      const SizedBox(width: 10),
-                      const Text('Text Size'),
-                      Expanded(
-                        child: Slider(
-                          value: fontSize,
-                          min: 14,
-                          max: 26,
-                          divisions: 6,
-                          label: '${fontSize.round()}',
-                          onChanged: (v) => ref
-                              .read(mustardSeedProvider.notifier)
-                              .updateReadingFontSize(v),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 16),
-
-              // Personal reflection saved to Hive
+              // Private local reflection journal
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(18),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Personal Reflection',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.edit_note_rounded,
+                            size: 20,
+                            color: theme.colorScheme.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Personal Reflection',
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 10),
                       TextField(
                         controller: _reflectionController,
                         maxLines: 4,
-                        style: TextStyle(fontSize: fontSize - 2),
+                        style: AppTypography.scriptureText(
+                          context,
+                          fontSize: 16,
+                          height: 1.5,
+                        ),
                         decoration: const InputDecoration(
                           hintText:
                               'Write a private thought or takeaway (stored locally on your device)...',
-                          border: OutlineInputBorder(),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -480,52 +577,51 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                 ),
               ),
 
-              const SizedBox(height: 20),
+              const SizedBox(height: AppSpacing.lg),
 
               // Completion CTA
-              FilledButton.icon(
+              FilledButton(
                 onPressed: (isCompleted || _isCompleting)
                     ? null
                     : () => _markCompleted(assignment),
-                icon: Icon(
-                  isCompleted ? Icons.check_circle_rounded : Icons.eco_rounded,
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
                 ),
-                label: Text(
-                  isCompleted
-                      ? 'Reading Completed'
-                      : (_isCompleting
-                            ? 'Completing...'
-                            : 'Complete Reading & Nourish Seed'),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      isCompleted
+                          ? Icons.check_circle_rounded
+                          : Icons.eco_rounded,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        isCompleted
+                            ? 'Reading Completed'
+                            : (_isCompleting
+                                  ? 'Completing...'
+                                  : 'Complete Reading & Nourish Seed'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
                 ),
               ),
 
-              const SizedBox(height: 14),
+              const SizedBox(height: AppSpacing.sm),
 
-              // Prev / Next day navigation
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: prev == null
-                          ? null
-                          : () =>
-                                context.pushReplacement('/reading/${prev.id}'),
-                      icon: const Icon(Icons.arrow_back_rounded, size: 18),
-                      label: Text(prev == null ? 'Start' : 'Day ${prev.day}'),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: next == null
-                          ? null
-                          : () =>
-                                context.pushReplacement('/reading/${next.id}'),
-                      icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                      label: Text(next == null ? 'End' : 'Day ${next.day}'),
-                    ),
-                  ),
-                ],
+              // Restrained Prev / Next Day Navigation
+              ChapterNavigation(
+                previous: prev,
+                next: next,
+                onSelect: _navigateToAssignment,
               ),
             ],
           ),

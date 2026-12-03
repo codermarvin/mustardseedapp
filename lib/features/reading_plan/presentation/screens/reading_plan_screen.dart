@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/book_group_colors.dart';
+import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/widgets/app_header.dart';
+import '../../../../core/widgets/botanical_states.dart';
+import '../../../../core/widgets/reading_plan_section.dart';
 import '../../application/providers/app_providers.dart';
 import '../../domain/entities/reading_assignment.dart';
 import '../../domain/entities/reading_section.dart';
@@ -38,11 +41,9 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Reading Plan',
-          style: TextStyle(fontWeight: FontWeight.w700),
-        ),
+      appBar: AppHeader(
+        title: 'Reading Plan',
+        useEditorialSerif: true,
         actions: [
           IconButton(
             tooltip: _showByBook ? 'View by Section' : 'Progress by Book',
@@ -54,15 +55,23 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
             onPressed: () => setState(() => _showByBook = !_showByBook),
           ),
         ],
+        onSettingsTap: () => context.push('/settings'),
       ),
       body: planAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error loading schedule: $err')),
+        loading: () => const LoadingState(label: 'Loading reading schedule...'),
+        error: (err, _) => EmptyState(
+          icon: Icons.menu_book_outlined,
+          title: 'Error loading schedule',
+          message: '$err',
+          actionLabel: 'Retry',
+          onAction: () => ref.invalidate(readingPlanProvider),
+        ),
         data: (plan) {
           final completedIds = appState.completedAssignmentIds;
           final bookmarkedIds = appState.bookmarks
               .map((b) => b.assignmentId)
               .toSet();
+          final todayAssignment = plan.nextIncompleteAssignment(completedIds);
 
           if (_showByBook) {
             return _BookProgressView(
@@ -87,6 +96,10 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
               .where((entry) => entry.assignments.isNotEmpty)
               .toList();
 
+          final total = plan.totalAssignments;
+          final done = completedIds.length;
+          final pct = total > 0 ? (done / total).clamp(0.0, 1.0) : 0.0;
+
           return Column(
             children: [
               // Filter bar
@@ -107,288 +120,83 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
                   },
                 ),
               ),
-              const SizedBox(height: 8),
+
+              // Compact summary & Jump to Today bar
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '${(pct * 100).toStringAsFixed(0)}% complete · $done/$total days',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    if (todayAssignment != null) ...[
+                      const SizedBox(width: 8),
+                      TextButton.icon(
+                        onPressed: () =>
+                            context.push('/reading/${todayAssignment.id}'),
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(0, 36),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        icon: const Icon(Icons.today_rounded, size: 16),
+                        label: const Text('Jump to Today'),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+
               Expanded(
                 child: matchingSections.isEmpty
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.menu_book_outlined,
-                                size: 48,
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                              const SizedBox(height: 12),
-                              Text(
-                                'No readings match "${_filter.label}" yet.',
-                                textAlign: TextAlign.center,
-                                style: theme.textTheme.titleMedium?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                'Try another filter or complete a daily reading to see it here.',
-                                textAlign: TextAlign.center,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
+                    ? EmptyState(
+                        icon: Icons.menu_book_outlined,
+                        title: 'No readings match "${_filter.label}" yet.',
+                        message:
+                            'Try another filter or complete a daily reading to see it here.',
+                        actionLabel: _filter != _PlanFilter.all
+                            ? 'Show All Readings'
+                            : null,
+                        onAction: _filter != _PlanFilter.all
+                            ? () => setState(() => _filter = _PlanFilter.all)
+                            : null,
                       )
                     : ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
                         itemCount: matchingSections.length,
                         itemBuilder: (context, sIndex) {
                           final entry = matchingSections[sIndex];
                           final section = entry.section;
-                          final filtered = entry.assignments;
+                          final containsToday =
+                              todayAssignment != null &&
+                              section.id == todayAssignment.sectionId;
 
-                          final sectionDone = section.assignments
-                              .where((a) => completedIds.contains(a.id))
-                              .length;
-                          final sectionProgress = section.assignmentCount == 0
-                              ? 0.0
-                              : sectionDone / section.assignmentCount;
-                          final palette = BookGroupColors.forSectionId(
-                            section.id,
-                            theme.brightness,
+                          return ReadingPlanSection(
+                            section: section,
+                            filteredAssignments: entry.assignments,
+                            completedIds: completedIds,
+                            currentAssignmentId: todayAssignment?.id,
+                            initiallyExpanded:
+                                sIndex == 0 ||
+                                containsToday ||
+                                _filter != _PlanFilter.all,
+                            filterKey: _filter.name,
+                            onTapAssignment: (assignment) =>
+                                context.push('/reading/${assignment.id}'),
                           );
-                          final isDark = theme.brightness == Brightness.dark;
-                          final baseCardColor =
-                              theme.cardTheme.color ??
-                              theme.colorScheme.surface;
-
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: Card(
-                              clipBehavior: Clip.antiAlias,
-                              color: palette.tintedCardColor(
-                                baseCardColor,
-                                theme.brightness,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(20),
-                                side: BorderSide(
-                                  color: palette.border,
-                                  width: 1.4,
-                                ),
-                              ),
-                              child: Stack(
-                                children: [
-                                  Positioned(
-                                    left: 0,
-                                    top: 0,
-                                    bottom: 0,
-                                    width: 5,
-                                    child: ColoredBox(color: palette.accent),
-                                  ),
-                                  Padding(
-                                    padding: const EdgeInsets.only(left: 5),
-                                    child: ExpansionTile(
-                                      key: ValueKey(
-                                        '${section.id}_${_filter.name}',
-                                      ),
-                                      initiallyExpanded:
-                                          sIndex == 0 ||
-                                          _filter != _PlanFilter.all,
-                                      collapsedBackgroundColor: palette.surface
-                                          .withValues(
-                                            alpha: isDark ? 0.85 : 0.72,
-                                          ),
-                                      backgroundColor: palette.surface
-                                          .withValues(
-                                            alpha: isDark ? 0.35 : 0.22,
-                                          ),
-                                      collapsedIconColor: palette.onSurface,
-                                      iconColor: palette.accent,
-                                      shape: const Border(),
-                                      collapsedShape: const Border(),
-                                      title: Row(
-                                        children: [
-                                          Container(
-                                            width: 9,
-                                            height: 9,
-                                            decoration: BoxDecoration(
-                                              color: palette.accent,
-                                              shape: BoxShape.circle,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 8),
-                                          Expanded(
-                                            child: Text(
-                                              section.title,
-                                              style: TextStyle(
-                                                fontWeight: FontWeight.w700,
-                                                color: palette.onSurface,
-                                              ),
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                      subtitle: Padding(
-                                        padding: const EdgeInsets.only(top: 4),
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Row(
-                                              children: [
-                                                Expanded(
-                                                  child: Text(
-                                                    '$sectionDone / ${section.assignmentCount} completed · Days ${section.firstDay}–${section.lastDay}',
-                                                    style: theme
-                                                        .textTheme
-                                                        .bodySmall
-                                                        ?.copyWith(
-                                                          color: palette
-                                                              .onSurface
-                                                              .withValues(
-                                                                alpha: 0.85,
-                                                              ),
-                                                        ),
-                                                  ),
-                                                ),
-                                                const SizedBox(width: 8),
-                                                Container(
-                                                  padding:
-                                                      const EdgeInsets.symmetric(
-                                                        horizontal: 8,
-                                                        vertical: 2,
-                                                      ),
-                                                  decoration: BoxDecoration(
-                                                    color: palette.accent
-                                                        .withValues(
-                                                          alpha: isDark
-                                                              ? 0.22
-                                                              : 0.14,
-                                                        ),
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          10,
-                                                        ),
-                                                    border: Border.all(
-                                                      color: palette.border,
-                                                      width: 0.8,
-                                                    ),
-                                                  ),
-                                                  child: Text(
-                                                    '${(sectionProgress * 100).round()}%',
-                                                    style: theme
-                                                        .textTheme
-                                                        .labelSmall
-                                                        ?.copyWith(
-                                                          color:
-                                                              palette.onSurface,
-                                                          fontWeight:
-                                                              FontWeight.w700,
-                                                        ),
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                            const SizedBox(height: 6),
-                                            ClipRRect(
-                                              borderRadius:
-                                                  BorderRadius.circular(4),
-                                              child: LinearProgressIndicator(
-                                                value: sectionProgress,
-                                                minHeight: 4,
-                                                color: palette.accent,
-                                                backgroundColor: palette.border
-                                                    .withValues(alpha: 0.45),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                      children: filtered.map((assignment) {
-                                        final done = completedIds.contains(
-                                          assignment.id,
-                                        );
-                                        return ListTile(
-                                          dense: true,
-                                          tileColor: baseCardColor,
-                                          leading: CircleAvatar(
-                                            radius: 15,
-                                            backgroundColor: done
-                                                ? palette.accent
-                                                : palette.surface,
-                                            child: done
-                                                ? Icon(
-                                                    Icons.check_rounded,
-                                                    size: 16,
-                                                    color: isDark
-                                                        ? AppColors.darkBg
-                                                        : Colors.white,
-                                                  )
-                                                : Text(
-                                                    '${assignment.day}',
-                                                    style: TextStyle(
-                                                      fontSize: 11,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                      color: palette.onSurface,
-                                                    ),
-                                                  ),
-                                          ),
-                                          title: Text(
-                                            assignment.displayTitle,
-                                            style: TextStyle(
-                                              fontWeight: FontWeight.w600,
-                                              decoration: done
-                                                  ? TextDecoration.lineThrough
-                                                  : null,
-                                            ),
-                                          ),
-                                          trailing: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              if (assignment.historicalOverview)
-                                                const Icon(
-                                                  Icons.diamond_rounded,
-                                                  size: 14,
-                                                  color: AppColors
-                                                      .historicalRedDiamond,
-                                                ),
-                                              if (assignment
-                                                  .chronologicalOverview)
-                                                const Padding(
-                                                  padding: EdgeInsets.only(
-                                                    left: 4,
-                                                  ),
-                                                  child: Icon(
-                                                    Icons.circle,
-                                                    size: 10,
-                                                    color: AppColors
-                                                        .chronologicalBlueDot,
-                                                  ),
-                                                ),
-                                              const SizedBox(width: 4),
-                                              const Icon(
-                                                Icons.chevron_right_rounded,
-                                                size: 18,
-                                              ),
-                                            ],
-                                          ),
-                                          onTap: () => context.push(
-                                            '/reading/${assignment.id}',
-                                          ),
-                                        );
-                                      }).toList(),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          );
-                  },
-                ),
+                        },
+                      ),
               ),
             ],
           );
@@ -469,7 +277,7 @@ class _BookProgressView extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           color: palette.tintedCardColor(baseCardColor, theme.brightness),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: AppRadii.card,
             side: BorderSide(color: palette.border, width: 1.3),
           ),
           child: Stack(

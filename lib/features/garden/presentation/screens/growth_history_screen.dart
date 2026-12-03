@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/widgets/achievement_card.dart';
+import '../../../../core/widgets/app_header.dart';
+import '../../../../core/widgets/weekly_progress.dart';
 import '../../../reading_plan/application/providers/app_providers.dart';
 import '../../domain/growth_engine.dart';
 import '../widgets/mustard_plant_canvas.dart';
@@ -14,80 +19,156 @@ class GrowthHistoryScreen extends ConsumerWidget {
     final appState = ref.watch(mustardSeedProvider);
     final engine = ref.watch(growthEngineProvider);
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final unlockedIds = appState.growthState.unlockedMilestoneIds.toSet();
     final nextMilestone = engine.nextMilestone(
       appState.growthState.lifetimeSessions,
     );
+    final nextMilestoneProgress = nextMilestone != null &&
+            nextMilestone.requiredSessions > 0
+        ? (appState.growthState.lifetimeSessions /
+                nextMilestone.requiredSessions)
+            .clamp(0.0, 1.0)
+        : 1.0;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Growth & Milestones',
-          style: TextStyle(fontWeight: FontWeight.w700),
-        ),
+      appBar: AppHeader(
+        title: 'Growth & Milestones',
+        useEditorialSerif: true,
+        onSettingsTap: () => context.push('/settings'),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+        padding: AppSpacing.screenPadding,
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                children: [
-                  MustardPlantCanvas(
-                    stage: appState.growthStage,
-                    condition: appState.plantCondition,
-                    stageProgress: appState.stageProgress.progress,
-                    lifetimeSessions: appState.growthState.lifetimeSessions,
-                    size: 165,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    appState.growthStage.title,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
+          // Botanical Journey Hero Card
+          Container(
+            decoration: BoxDecoration(
+              borderRadius: AppRadii.heroCard,
+              boxShadow: AppShadows.card(theme.brightness),
+            ),
+            child: Card(
+              shape: RoundedRectangleBorder(
+                borderRadius: AppRadii.heroCard,
+                side: BorderSide(
+                  color: isDark
+                      ? Colors.white.withValues(alpha: 0.08)
+                      : AppColors.deepOlive.withValues(alpha: 0.12),
+                ),
+              ),
+              child: Padding(
+                padding: AppSpacing.cardPadding,
+                child: Column(
+                  children: [
+                    MustardPlantCanvas(
+                      stage: appState.growthStage,
+                      condition: appState.plantCondition,
+                      stageProgress: appState.stageProgress.progress,
+                      lifetimeSessions: appState.growthState.lifetimeSessions,
+                      size: 168,
                     ),
-                  ),
-                  if (nextMilestone != null) ...[
-                    const SizedBox(height: 6),
+                    const SizedBox(height: AppSpacing.xs),
                     Text(
-                      'Next milestone: ${nextMilestone.title} (${appState.growthState.lifetimeSessions}/${nextMilestone.requiredSessions} sessions)',
+                      appState.growthStage.title,
+                      style: AppTypography.editorialHeading(
+                        context,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Lifetime growth is always preserved — even when streaks pause.',
+                      textAlign: TextAlign.center,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
                     ),
-                  ],
-                  const SizedBox(height: 16),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      _MetricColumn(
-                        value: '${appState.growthState.lifetimeSessions}',
-                        label: 'Sessions',
+                    if (nextMilestone != null) ...[
+                      const SizedBox(height: AppSpacing.md),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Next milestone: ${nextMilestone.title}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '${appState.growthState.lifetimeSessions}/${nextMilestone.requiredSessions} sessions',
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                              color: theme.colorScheme.primary,
+                            ),
+                          ),
+                        ],
                       ),
-                      _MetricColumn(
-                        value: '${appState.growthState.lifetimeChapters}',
-                        label: 'Chapters',
-                      ),
-                      _MetricColumn(
-                        value: '${appState.growthState.currentStreak}d',
-                        label: 'Streak',
-                      ),
-                      _MetricColumn(
-                        value: '${appState.growthState.longestStreak}d',
-                        label: 'Longest',
+                      const SizedBox(height: 6),
+                      ClipRRect(
+                        borderRadius: AppRadii.fullPill,
+                        child: LinearProgressIndicator(
+                          value: nextMilestoneProgress,
+                          minHeight: 7,
+                          backgroundColor: theme.colorScheme.primary.withValues(
+                            alpha: 0.14,
+                          ),
+                        ),
                       ),
                     ],
-                  ),
-                ],
+                    const SizedBox(height: AppSpacing.lg),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _MetricColumn(
+                            value: '${appState.growthState.lifetimeSessions}',
+                            label: 'Sessions',
+                          ),
+                        ),
+                        Expanded(
+                          child: _MetricColumn(
+                            value: '${appState.growthState.lifetimeChapters}',
+                            label: 'Chapters',
+                          ),
+                        ),
+                        Expanded(
+                          child: _MetricColumn(
+                            value: '${appState.growthState.currentStreak}d',
+                            label: 'Streak',
+                          ),
+                        ),
+                        Expanded(
+                          child: _MetricColumn(
+                            value: '${appState.growthState.longestStreak}d',
+                            label: 'Longest',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
 
-          const SizedBox(height: 20),
+          const SizedBox(height: AppSpacing.md),
+
+          // Weekly Consistency Card
+          WeeklyProgress(
+            readingHistory: appState.readingHistory,
+            title: 'Reading Consistency',
+          ),
+
+          const SizedBox(height: AppSpacing.xl),
           Text(
             'Growth Timeline',
-            style: theme.textTheme.titleMedium?.copyWith(
+            style: AppTypography.editorialHeading(
+              context,
+              fontSize: 19,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -99,23 +180,60 @@ class GrowthHistoryScreen extends ConsumerWidget {
                 final isCurrent = appState.growthStage == stage;
                 return ListTile(
                   leading: CircleAvatar(
-                    radius: 16,
-                    backgroundColor: reached
-                        ? theme.colorScheme.primary
-                        : theme.colorScheme.surfaceContainerHighest,
+                    radius: 17,
+                    backgroundColor: isCurrent
+                        ? (isDark ? AppColors.darkGold : AppColors.mustardGold)
+                        : (reached
+                              ? theme.colorScheme.primary
+                              : theme.colorScheme.surfaceContainerHighest),
                     child: Icon(
                       reached ? Icons.eco_rounded : Icons.lock_outline_rounded,
                       size: 16,
-                      color: reached
-                          ? theme.colorScheme.onPrimary
-                          : theme.colorScheme.onSurfaceVariant,
+                      color: isCurrent
+                          ? AppColors.charcoal
+                          : (reached
+                                ? theme.colorScheme.onPrimary
+                                : theme.colorScheme.onSurfaceVariant),
                     ),
                   ),
-                  title: Text(
-                    stage.title,
-                    style: TextStyle(
-                      fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w600,
-                    ),
+                  title: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          stage.title,
+                          style: TextStyle(
+                            fontWeight: isCurrent
+                                ? FontWeight.w700
+                                : FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                      if (isCurrent) ...[
+                        const SizedBox(width: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? AppColors.darkOliveAccent.withValues(
+                                    alpha: 0.18,
+                                  )
+                                : AppColors.softSage,
+                            borderRadius: AppRadii.fullPill,
+                          ),
+                          child: Text(
+                            'Current',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: theme.colorScheme.primary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                   subtitle: Text(stage.subtitle),
                   trailing: Text(
@@ -132,48 +250,47 @@ class GrowthHistoryScreen extends ConsumerWidget {
             ),
           ),
 
-          const SizedBox(height: 20),
-          Text(
-            'Milestones & Achievements',
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
+          const SizedBox(height: AppSpacing.xl),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Milestones & Achievements',
+                  style: AppTypography.editorialHeading(
+                    context,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              Text(
+                '${unlockedIds.length}/${engine.milestones.length}',
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: theme.colorScheme.primary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 10),
-          Card(
-            child: Column(
-              children: engine.milestones.map((m) {
-                final unlocked = unlockedIds.contains(m.id);
-                return ListTile(
-                  leading: Icon(
-                    unlocked
-                        ? Icons.workspace_premium_rounded
-                        : Icons.radio_button_unchecked_rounded,
-                    color: unlocked
-                        ? AppColors.mustardGold
-                        : theme.colorScheme.onSurfaceVariant,
-                  ),
-                  title: Text(
-                    m.title,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: Text(m.description),
-                  trailing: Text(
-                    'Day ${m.requiredSessions}',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
+          ...engine.milestones.map((m) {
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: AchievementCard(
+                milestone: m,
+                unlocked: unlockedIds.contains(m.id),
+                lifetimeSessions: appState.growthState.lifetimeSessions,
+              ),
+            );
+          }),
 
           if (appState.readingHistory.isNotEmpty) ...[
-            const SizedBox(height: 20),
+            const SizedBox(height: AppSpacing.md),
             Text(
               'Recent Reading Activity',
-              style: theme.textTheme.titleMedium?.copyWith(
+              style: AppTypography.editorialHeading(
+                context,
+                fontSize: 19,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -183,11 +300,20 @@ class GrowthHistoryScreen extends ConsumerWidget {
                 children: appState.readingHistory.take(14).map((h) {
                   return ListTile(
                     dense: true,
-                    leading: const Icon(Icons.calendar_today_rounded, size: 18),
-                    title: Text(h.localDateKey),
+                    leading: Icon(
+                      Icons.calendar_today_rounded,
+                      size: 18,
+                      color: theme.colorScheme.primary,
+                    ),
+                    title: Text(
+                      h.localDateKey,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
                     trailing: Text(
                       '${h.sessionIds.length} session${h.sessionIds.length == 1 ? '' : 's'} · ${h.totalChapters} ch',
-                      style: theme.textTheme.labelMedium,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   );
                 }).toList(),
@@ -213,13 +339,19 @@ class _MetricColumn extends StatelessWidget {
       children: [
         Text(
           value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: theme.textTheme.titleLarge?.copyWith(
             fontWeight: FontWeight.w700,
             color: theme.colorScheme.primary,
           ),
         ),
+        const SizedBox(height: 2),
         Text(
           label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          textAlign: TextAlign.center,
           style: theme.textTheme.labelSmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),

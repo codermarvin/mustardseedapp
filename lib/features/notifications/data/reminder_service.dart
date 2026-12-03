@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:developer' as developer;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
@@ -11,10 +12,30 @@ class ReminderService {
   ReminderService();
 
   static const int dailyReminderId = 1001;
+  static const int testNotificationId = 1002;
+  static const MethodChannel _systemSettingsChannel = MethodChannel(
+    'com.marvinaquino.mustardseed.app/system_settings',
+  );
   static const String channelId = 'mustard_seed_daily_reminder';
   static const String channelName = 'Daily Reading Reminder';
   static const String channelDescription =
       'Gentle daily reminder to nourish your Mustard Seed through Bible reading.';
+
+  static const NotificationDetails _notificationDetails = NotificationDetails(
+    android: AndroidNotificationDetails(
+      channelId,
+      channelName,
+      channelDescription: channelDescription,
+      importance: Importance.high,
+      priority: Priority.high,
+    ),
+    iOS: DarwinNotificationDetails(
+      presentAlert: true,
+      presentBanner: true,
+      presentList: true,
+      presentSound: true,
+    ),
+  );
 
   final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
@@ -63,8 +84,9 @@ class ReminderService {
     tz.Location? nonEtcOffsetMatch;
     tz.Location? anyOffsetMatch;
 
+    final epochMs = localNow.millisecondsSinceEpoch;
     for (final location in locations.values) {
-      final currentZone = location.currentTimeZone;
+      final currentZone = location.timeZone(epochMs);
       if (currentZone.offset != offsetMs) {
         continue;
       }
@@ -120,6 +142,7 @@ class ReminderService {
     await init();
     if (!_initialized) return false;
     try {
+      tz.setLocalLocation(resolveLocalLocation());
       final now = tz.TZDateTime.now(tz.local);
       var scheduled = tz.TZDateTime(
         tz.local,
@@ -129,27 +152,17 @@ class ReminderService {
         hour.clamp(0, 23),
         minute.clamp(0, 59),
       );
-      if (scheduled.isBefore(now)) {
+      if (!scheduled.isAfter(now)) {
         scheduled = scheduled.add(const Duration(days: 1));
       }
 
-      const details = NotificationDetails(
-        android: AndroidNotificationDetails(
-          channelId,
-          channelName,
-          channelDescription: channelDescription,
-          importance: Importance.defaultImportance,
-          priority: Priority.defaultPriority,
-        ),
-        iOS: DarwinNotificationDetails(),
-      );
-
+      await _plugin.cancel(dailyReminderId);
       await _plugin.zonedSchedule(
         dailyReminderId,
         'Time to tend your Mustard Seed',
         'A calm moment of Bible reading awaits whenever you are ready.',
         scheduled,
-        details,
+        _notificationDetails,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
@@ -166,6 +179,32 @@ class ReminderService {
     }
   }
 
+  /// Displays an immediate test notification so the user can verify delivery.
+  /// Returns `false` if permission is denied or notifications are unavailable.
+  Future<bool> sendTestNotification() async {
+    await init();
+    if (!_initialized) return false;
+    try {
+      final granted = await requestPermission();
+      if (!granted) return false;
+
+      await _plugin.show(
+        testNotificationId,
+        'Mustard Seed Test Reminder',
+        'Your daily reading reminders are working properly.',
+        _notificationDetails,
+      );
+      return true;
+    } catch (error, stackTrace) {
+      _logError(
+        'ReminderService.sendTestNotification failed',
+        error,
+        stackTrace,
+      );
+      return false;
+    }
+  }
+
   Future<void> cancelDailyReminder() async {
     await init();
     if (!_initialized) return;
@@ -173,6 +212,24 @@ class ReminderService {
       await _plugin.cancel(dailyReminderId);
     } catch (error, stackTrace) {
       _logError('ReminderService.cancelDailyReminder failed', error, stackTrace);
+    }
+  }
+
+  /// Opens this app's notification settings screen in the OS Settings app.
+  Future<bool> openNotificationSettings() async {
+    if (kIsWeb) return false;
+    try {
+      final opened = await _systemSettingsChannel.invokeMethod<bool>(
+        'openNotificationSettings',
+      );
+      return opened ?? false;
+    } catch (error, stackTrace) {
+      _logError(
+        'ReminderService.openNotificationSettings failed',
+        error,
+        stackTrace,
+      );
+      return false;
     }
   }
 
