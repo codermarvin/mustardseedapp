@@ -5,6 +5,7 @@ import '../../features/reading_plan/domain/entities/reading_section.dart';
 import '../theme/app_theme.dart';
 import '../theme/book_group_colors.dart';
 import '../theme/design_tokens.dart';
+import 'diamond_marker.dart';
 
 /// Expandable Reading Plan section card preserving SBR_E.pdf book-group colors,
 /// showing completed, current (up-next), and upcoming assignment states.
@@ -75,14 +76,19 @@ class ReadingPlanSection extends StatelessWidget {
                 iconColor: palette.accent,
                 shape: const Border(),
                 collapsedShape: const Border(),
+                childrenPadding: const EdgeInsets.only(bottom: AppSpacing.xs),
                 title: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 9,
-                      height: 9,
-                      decoration: BoxDecoration(
-                        color: palette.accent,
-                        shape: BoxShape.circle,
+                    Padding(
+                      padding: const EdgeInsets.only(top: 7),
+                      child: Container(
+                        width: 9,
+                        height: 9,
+                        decoration: BoxDecoration(
+                          color: palette.accent,
+                          shape: BoxShape.circle,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -166,7 +172,7 @@ class ReadingPlanSection extends StatelessWidget {
                         ? palette.surface.withValues(
                             alpha: isDark ? 0.45 : 0.40,
                           )
-                        : baseCardColor,
+                        : Colors.transparent,
                     leading: CircleAvatar(
                       radius: 15,
                       backgroundColor: done
@@ -212,23 +218,21 @@ class ReadingPlanSection extends StatelessWidget {
                           const SizedBox(width: 6),
                           Container(
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 7,
-                              vertical: 2,
+                              horizontal: 8,
+                              vertical: 3,
                             ),
                             decoration: BoxDecoration(
                               color: isDark
-                                  ? AppColors.darkGold.withValues(alpha: 0.22)
-                                  : AppColors.warmMustardSoft,
+                                  ? AppColors.darkGold
+                                  : AppColors.mustardGold,
                               borderRadius: AppRadii.fullPill,
                             ),
                             child: Text(
                               'Up next',
                               style: theme.textTheme.labelSmall?.copyWith(
-                                fontSize: 10,
+                                fontSize: 11,
                                 fontWeight: FontWeight.w700,
-                                color: isDark
-                                    ? AppColors.darkGold
-                                    : AppColors.earthBrown,
+                                color: AppColors.charcoal,
                               ),
                             ),
                           ),
@@ -239,17 +243,13 @@ class ReadingPlanSection extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (assignment.historicalOverview)
-                          const Icon(
-                            Icons.diamond_rounded,
-                            size: 14,
-                            color: AppColors.historicalRedDiamond,
-                          ),
+                          const DiamondMarker(size: 12),
                         if (assignment.chronologicalOverview)
                           const Padding(
                             padding: EdgeInsets.only(left: 4),
                             child: Icon(
                               Icons.circle,
-                              size: 10,
+                              size: 12,
                               color: AppColors.chronologicalBlueDot,
                             ),
                           ),

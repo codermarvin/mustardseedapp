@@ -92,14 +92,31 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         : AppColors.warmMustardSoft,
                     borderRadius: AppRadii.fullPill,
                   ),
-                  child: Text(
-                    'MUSTARD SEED',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.5,
-                      color: isDark ? AppColors.darkGold : AppColors.earthBrown,
-                    ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(5),
+                        child: Image.asset(
+                          'assets/icon/app_icon.png',
+                          width: 18,
+                          height: 18,
+                          semanticLabel: 'Mustard Seed logo',
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'MUSTARD SEED',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.5,
+                          color: isDark
+                              ? AppColors.darkGold
+                              : AppColors.earthBrown,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),

@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../../../reading_plan/application/providers/app_providers.dart';
+import '../../../reading_plan/domain/entities/reading_assignment.dart';
 import '../../domain/bible_resource_service.dart';
 
 /// Embedded Bible reader restricted strictly to trusted HTTPS hosts (`wol.jw.org`, `jw.org`).
@@ -13,10 +16,16 @@ class TrustedBibleWebViewScreen extends ConsumerStatefulWidget {
     super.key,
     required this.initialUri,
     required this.title,
+    this.assignment,
+    this.book,
+    this.chapter,
   });
 
   final Uri initialUri;
   final String title;
+  final ReadingAssignment? assignment;
+  final String? book;
+  final int? chapter;
 
   @override
   ConsumerState<TrustedBibleWebViewScreen> createState() =>
@@ -29,6 +38,7 @@ class _TrustedBibleWebViewScreenState
   late final Uri _safeUri;
   late Uri _lastRequestedUri;
   bool _isLoading = true;
+  bool _isClosing = false;
   String? _errorMessage;
 
   @override
@@ -44,6 +54,11 @@ class _TrustedBibleWebViewScreenState
       ..setNavigationDelegate(
         NavigationDelegate(
           onNavigationRequest: (request) {
+            if (_isClosing) {
+              return request.url == 'about:blank'
+                  ? NavigationDecision.navigate
+                  : NavigationDecision.prevent;
+            }
             final uri = Uri.tryParse(request.url);
             if (uri != null && BibleResourceService.isTrustedUri(uri)) {
               return NavigationDecision.navigate;
@@ -51,6 +66,7 @@ class _TrustedBibleWebViewScreenState
             return NavigationDecision.prevent;
           },
           onPageStarted: (url) {
+            if (_isClosing) return;
             final uri = Uri.tryParse(url);
             if (uri != null && BibleResourceService.isTrustedUri(uri)) {
               _lastRequestedUri = uri;
@@ -63,9 +79,11 @@ class _TrustedBibleWebViewScreenState
             }
           },
           onPageFinished: (_) {
+            if (_isClosing) return;
             if (mounted) setState(() => _isLoading = false);
           },
           onWebResourceError: (error) {
+            if (_isClosing) return;
             if (error.isForMainFrame == false) return;
             if (mounted) {
               setState(() {
@@ -78,6 +96,44 @@ class _TrustedBibleWebViewScreenState
         ),
       )
       ..loadRequest(_safeUri);
+  }
+
+  void _teardownWebView() {
+    if (_isClosing) return;
+    _isClosing = true;
+    unawaited(_cleanupController());
+  }
+
+  Future<void> _cleanupController() async {
+    try {
+      await _controller.runJavaScript(
+        'document.querySelectorAll("audio, video").forEach(function(el){'
+        'try{el.pause();el.removeAttribute("src");el.load();}catch(e){}});',
+      );
+    } catch (_) {
+      // Ignore if page/JS context is not ready or already torn down.
+    }
+    try {
+      await _controller.loadRequest(Uri.parse('about:blank'));
+    } catch (_) {
+      // Ignore platform errors during WebView disposal.
+    }
+    try {
+      await _controller.setJavaScriptMode(JavaScriptMode.disabled);
+    } catch (_) {
+      // Ignore platform errors during WebView disposal.
+    }
+    try {
+      await _controller.setNavigationDelegate(NavigationDelegate());
+    } catch (_) {
+      // Ignore platform errors during WebView disposal.
+    }
+  }
+
+  @override
+  void dispose() {
+    _teardownWebView();
+    super.dispose();
   }
 
   Future<void> _openInExternalBrowser() async {
@@ -96,10 +152,71 @@ class _TrustedBibleWebViewScreenState
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(
+    final assignment = widget.assignment;
+    final book = widget.book;
+    final chapter = widget.chapter;
+    final canTrackChapter =
+        assignment != null && book != null && chapter != null;
+    final appState = canTrackChapter ? ref.watch(mustardSeedProvider) : null;
+    final isChapterRead =
+        canTrackChapter &&
+        appState!.isChapterRead(assignment.id, book, chapter);
+    final isAssignmentCompleted =
+        canTrackChapter && appState!.isCompleted(assignment.id);
+
+    return PopScope(
+      canPop: true,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) {
+          if (mounted && !_isClosing) {
+            setState(() {
+              _teardownWebView();
+            });
+          } else {
+            _teardownWebView();
+          }
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
         title: Text(widget.title),
         actions: [
+          if (canTrackChapter)
+            IconButton(
+              tooltip: isAssignmentCompleted
+                  ? 'Chapter read'
+                  : (isChapterRead
+                        ? 'Mark chapter unread'
+                        : 'Mark chapter read'),
+              icon: Icon(
+                isChapterRead
+                    ? Icons.check_circle_rounded
+                    : Icons.check_circle_outline_rounded,
+                color: isChapterRead ? theme.colorScheme.primary : null,
+              ),
+              onPressed: isAssignmentCompleted
+                  ? null
+                  : () async {
+                      final nowRead = await ref
+                          .read(mustardSeedProvider.notifier)
+                          .toggleChapterRead(
+                            assignment,
+                            book: book,
+                            chapter: chapter,
+                          );
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            nowRead
+                                ? 'Marked $book $chapter as read.'
+                                : 'Marked $book $chapter as unread.',
+                          ),
+                          duration: const Duration(seconds: 2),
+                        ),
+                      );
+                    },
+            ),
           IconButton(
             tooltip: 'Open in External Browser',
             icon: const Icon(Icons.open_in_new_rounded),
@@ -109,7 +226,7 @@ class _TrustedBibleWebViewScreenState
       ),
       body: Stack(
         children: [
-          WebViewWidget(controller: _controller),
+          if (!_isClosing) WebViewWidget(controller: _controller),
           if (_errorMessage != null)
             ColoredBox(
               color: theme.scaffoldBackgroundColor,
@@ -152,6 +269,7 @@ class _TrustedBibleWebViewScreenState
             ),
           if (_isLoading) const LinearProgressIndicator(minHeight: 3),
         ],
+      ),
       ),
     );
   }

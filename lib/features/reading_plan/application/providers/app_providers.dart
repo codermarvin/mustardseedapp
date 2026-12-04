@@ -10,6 +10,7 @@ import '../../../../core/database/hive_user_data_repository.dart';
 import '../../../bible/domain/bible_resource_service.dart';
 import '../../../garden/domain/growth_engine.dart';
 import '../../../notifications/data/reminder_service.dart';
+import '../../../reading/data/speech_dictation_service.dart';
 import '../../data/repositories/json_reading_plan_repository.dart';
 import '../../domain/entities/reading_assignment.dart';
 import '../../domain/entities/reading_plan.dart';
@@ -43,6 +44,10 @@ final backupFileServiceProvider = Provider<BackupFileService>(
   (ref) => const FilePickerBackupFileService(),
 );
 
+final speechDictationServiceProvider = Provider<SpeechDictationService>(
+  (ref) => PlatformSpeechDictationService(),
+);
+
 /// Immutable snapshot of all local user state synced with Hive.
 class MustardSeedAppState {
   const MustardSeedAppState({
@@ -50,6 +55,7 @@ class MustardSeedAppState {
     required this.settings,
     required this.growthState,
     required this.completedAssignmentIds,
+    this.readChaptersByAssignment = const {},
     required this.milestones,
     required this.readingHistory,
     required this.streakRecords,
@@ -61,6 +67,7 @@ class MustardSeedAppState {
   final UserSettings settings;
   final UserGrowthState growthState;
   final Set<String> completedAssignmentIds;
+  final Map<String, Set<String>> readChaptersByAssignment;
   final List<GrowthMilestone> milestones;
   final List<ReadingHistory> readingHistory;
   final List<StreakRecord> streakRecords;
@@ -75,6 +82,27 @@ class MustardSeedAppState {
 
   bool isCompleted(String assignmentId) =>
       completedAssignmentIds.contains(assignmentId);
+
+  bool isChapterRead(String assignmentId, String book, int chapter) {
+    if (isCompleted(assignmentId)) return true;
+    final key = ReadingProgress.chapterKey(book, chapter);
+    return readChaptersByAssignment[assignmentId]?.contains(key) ?? false;
+  }
+
+  int readChapterCountFor(ReadingAssignment assignment) {
+    if (isCompleted(assignment.id)) return assignment.totalChapters;
+    final readSet = readChaptersByAssignment[assignment.id];
+    if (readSet == null || readSet.isEmpty) return 0;
+    var count = 0;
+    for (final reading in assignment.readings) {
+      for (final ch in reading.chapters) {
+        if (readSet.contains(ReadingProgress.chapterKey(reading.book, ch))) {
+          count++;
+        }
+      }
+    }
+    return count;
+  }
 
   bool isBookmarked(String assignmentId) =>
       bookmarks.any((b) => b.assignmentId == assignmentId);
@@ -168,6 +196,7 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
       settings: repo.getSettings(),
       growthState: evaluatedGrowth,
       completedAssignmentIds: repo.getCompletedAssignmentIds(),
+      readChaptersByAssignment: repo.getReadChaptersByAssignment(),
       milestones: repo.getMilestones(),
       readingHistory: repo.getReadingHistory(),
       streakRecords: repo.getStreakRecords(),
@@ -251,12 +280,19 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
     final now = completedAt ?? DateTime.now();
     final dateKey = MustardSeedGrowthEngine.toLocalDateKey(now);
 
+    final allChapterKeys = <String>[
+      for (final reading in assignment.readings)
+        for (final chapter in reading.chapters)
+          ReadingProgress.chapterKey(reading.book, chapter),
+    ];
+
     final recorded = await _repo.markAssignmentCompleted(
       planId: state.profile.selectedPlanId,
       assignmentId: assignment.id,
       chaptersCount: assignment.totalChapters,
       completedAt: now,
       localDateKey: dateKey,
+      readChapters: allChapterKeys,
     );
 
     if (!recorded) {
@@ -342,6 +378,21 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
     _refreshState();
   }
 
+  Future<bool> toggleChapterRead(
+    ReadingAssignment assignment, {
+    required String book,
+    required int chapter,
+  }) async {
+    final isNowRead = await _repo.toggleChapterRead(
+      planId: state.profile.selectedPlanId,
+      assignmentId: assignment.id,
+      chapterKey: ReadingProgress.chapterKey(book, chapter),
+      totalChapters: assignment.totalChapters,
+    );
+    _refreshState();
+    return isNowRead;
+  }
+
   Future<bool> toggleBookmark(ReadingAssignment assignment) async {
     final bookmarked = await _repo.toggleBookmark(
       assignmentId: assignment.id,
@@ -353,6 +404,7 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
 
   Future<void> saveReflection(String assignmentId, String content) async {
     await _repo.saveReflection(assignmentId: assignmentId, content: content);
+    if (!mounted) return;
     _refreshState();
   }
 

@@ -4,6 +4,7 @@ import '../../features/reading_plan/domain/entities/reading_assignment.dart';
 import '../theme/app_theme.dart';
 import '../theme/book_group_colors.dart';
 import '../theme/design_tokens.dart';
+import 'diamond_marker.dart';
 
 /// Prominent Today's Reading card with SBR_E book-group color coding,
 /// primary Continue Reading CTA, Listen action, and Mark Completed control.
@@ -71,11 +72,7 @@ class DailyReadingCTA extends StatelessWidget {
                     if (assignment.historicalOverview)
                       const Tooltip(
                         message: 'Historical overview (Red Diamond)',
-                        child: Icon(
-                          Icons.diamond_rounded,
-                          size: 16,
-                          color: AppColors.historicalRedDiamond,
-                        ),
+                        child: DiamondMarker(size: 14),
                       ),
                     if (assignment.chronologicalOverview)
                       const Padding(
@@ -84,7 +81,7 @@ class DailyReadingCTA extends StatelessWidget {
                           message: 'Chronological overview (Blue Dot)',
                           child: Icon(
                             Icons.circle,
-                            size: 12,
+                            size: 14,
                             color: AppColors.chronologicalBlueDot,
                           ),
                         ),

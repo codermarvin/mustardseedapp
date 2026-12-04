@@ -184,7 +184,7 @@ class UserSettings {
   }
 }
 
-/// Records completion status of a single schedule assignment referenced by ID.
+/// Records completion status and per-chapter read tracking of a single schedule assignment referenced by ID.
 class ReadingProgress {
   const ReadingProgress({
     required this.planId,
@@ -192,13 +192,35 @@ class ReadingProgress {
     required this.completed,
     required this.completedAt,
     required this.chaptersCount,
+    this.readChapters = const [],
   });
+
+  /// Canonical storage key for a chapter within an assignment (e.g. `Mark:1`).
+  static String chapterKey(String book, int chapter) =>
+      '${book.trim()}:$chapter';
 
   final String planId;
   final String assignmentId;
   final bool completed;
   final DateTime completedAt;
   final int chaptersCount;
+  final List<String> readChapters;
+
+  ReadingProgress copyWith({
+    String? planId,
+    String? assignmentId,
+    bool? completed,
+    DateTime? completedAt,
+    int? chaptersCount,
+    List<String>? readChapters,
+  }) => ReadingProgress(
+    planId: planId ?? this.planId,
+    assignmentId: assignmentId ?? this.assignmentId,
+    completed: completed ?? this.completed,
+    completedAt: completedAt ?? this.completedAt,
+    chaptersCount: chaptersCount ?? this.chaptersCount,
+    readChapters: readChapters ?? this.readChapters,
+  );
 
   Map<String, dynamic> toJson() => {
     'planId': planId,
@@ -206,6 +228,7 @@ class ReadingProgress {
     'completed': completed,
     'completedAt': completedAt.toIso8601String(),
     'chaptersCount': chaptersCount,
+    'readChapters': readChapters,
   };
 
   factory ReadingProgress.fromJson(Map<String, dynamic> json) =>
@@ -237,6 +260,11 @@ class ReadingProgress {
           'chaptersCount',
           'readingProgress.chaptersCount',
           min: 0,
+        ),
+        readChapters: _optionalStringList(
+          json,
+          'readChapters',
+          'readingProgress.readChapters',
         ),
       );
 }
@@ -971,4 +999,15 @@ List<String> _requireStringList(
     result.add(item);
   }
   return result;
+}
+
+List<String> _optionalStringList(
+  Map<String, dynamic> json,
+  String key,
+  String fieldPath,
+) {
+  if (!json.containsKey(key) || json[key] == null) {
+    return const [];
+  }
+  return _requireStringList(json, key, fieldPath);
 }

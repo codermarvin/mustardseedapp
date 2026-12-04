@@ -21,6 +21,7 @@ dependencies:
   timezone: ^0.10.0
   intl: ^0.20.2
   file_picker: ^10.3.10
+  speech_to_text: ^7.5.0
 
 dev_dependencies:
   flutter_test:
@@ -32,3 +33,4 @@ flutter:
 
   assets:
     - assets/data/bible_reading_schedule.json
+    - assets/icon/app_icon.png

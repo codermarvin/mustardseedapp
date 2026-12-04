@@ -26,6 +26,10 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Mustard Seed uses the microphone so you can dictate personal reflections.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Mustard Seed uses speech recognition so you can dictate personal reflections.</string>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
 	<key>UIFileSharingEnabled</key>

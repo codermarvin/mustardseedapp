@@ -2,21 +2,20 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../core/theme/book_group_colors.dart';
-import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_header.dart';
 import '../../../../core/widgets/botanical_states.dart';
+import '../../../../core/widgets/diamond_marker.dart';
 import '../../../../core/widgets/reading_plan_section.dart';
 import '../../application/providers/app_providers.dart';
 import '../../domain/entities/reading_assignment.dart';
-import '../../domain/entities/reading_section.dart';
 
 enum _PlanFilter {
   all('All'),
   unfinished('Unfinished'),
   completed('Completed'),
-  historical('Historical ♦'),
-  chronological('Chronological ●'),
+  historical('Historical'),
+  chronological('Chronological'),
   bookmarked('Bookmarks');
 
   const _PlanFilter(this.label);
@@ -32,7 +31,6 @@ class ReadingPlanScreen extends ConsumerStatefulWidget {
 
 class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
   _PlanFilter _filter = _PlanFilter.all;
-  bool _showByBook = false;
 
   @override
   Widget build(BuildContext context) {
@@ -44,17 +42,6 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
       appBar: AppHeader(
         title: 'Reading Plan',
         useEditorialSerif: true,
-        actions: [
-          IconButton(
-            tooltip: _showByBook ? 'View by Section' : 'Progress by Book',
-            icon: Icon(
-              _showByBook
-                  ? Icons.view_list_rounded
-                  : Icons.library_books_rounded,
-            ),
-            onPressed: () => setState(() => _showByBook = !_showByBook),
-          ),
-        ],
         onSettingsTap: () => context.push('/settings'),
       ),
       body: planAsync.when(
@@ -72,15 +59,6 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
               .map((b) => b.assignmentId)
               .toSet();
           final todayAssignment = plan.nextIncompleteAssignment(completedIds);
-
-          if (_showByBook) {
-            return _BookProgressView(
-              books: plan.orderedBooks,
-              sections: plan.sections,
-              allAssignments: plan.allAssignments,
-              completedIds: completedIds,
-            );
-          }
 
           final matchingSections = plan.sections
               .map(
@@ -113,7 +91,7 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
                   itemBuilder: (context, index) {
                     final f = _PlanFilter.values[index];
                     return ChoiceChip(
-                      label: Text(f.label),
+                      label: _buildFilterLabel(f),
                       selected: _filter == f,
                       onSelected: (_) => setState(() => _filter = f),
                     );
@@ -205,6 +183,35 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
     );
   }
 
+  Widget _buildFilterLabel(_PlanFilter filter) {
+    switch (filter) {
+      case _PlanFilter.historical:
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(filter.label),
+            const SizedBox(width: 6),
+            const DiamondMarker(size: 12),
+          ],
+        );
+      case _PlanFilter.chronological:
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(filter.label),
+            const SizedBox(width: 6),
+            const Icon(
+              Icons.circle,
+              size: 12,
+              color: AppColors.chronologicalBlueDot,
+            ),
+          ],
+        );
+      default:
+        return Text(filter.label);
+    }
+  }
+
   bool _matchesFilter(
     ReadingAssignment a,
     Set<String> completedIds,
@@ -224,161 +231,5 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
       case _PlanFilter.bookmarked:
         return bookmarkedIds.contains(a.id);
     }
-  }
-}
-
-class _BookProgressView extends StatelessWidget {
-  const _BookProgressView({
-    required this.books,
-    required this.sections,
-    required this.allAssignments,
-    required this.completedIds,
-  });
-
-  final List<String> books;
-  final List<ReadingSection> sections;
-  final List<ReadingAssignment> allAssignments;
-  final Set<String> completedIds;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final baseCardColor = theme.cardTheme.color ?? theme.colorScheme.surface;
-    final bookToSection = <String, ReadingSection>{};
-    for (final section in sections) {
-      for (final assignment in section.assignments) {
-        for (final reading in assignment.readings) {
-          bookToSection.putIfAbsent(reading.book, () => section);
-        }
-      }
-    }
-
-    return ListView.separated(
-      padding: const EdgeInsets.all(16),
-      itemCount: books.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 8),
-      itemBuilder: (context, index) {
-        final book = books[index];
-        final section = bookToSection[book];
-        final palette = section != null
-            ? BookGroupColors.forSectionId(section.id, theme.brightness)
-            : BookGroupColors.forBook(book, theme.brightness);
-        final bookAssignments = allAssignments
-            .where((a) => a.readings.any((r) => r.book == book))
-            .toList();
-        final doneCount = bookAssignments
-            .where((a) => completedIds.contains(a.id))
-            .length;
-        final pct = bookAssignments.isEmpty
-            ? 0.0
-            : doneCount / bookAssignments.length;
-
-        return Card(
-          clipBehavior: Clip.antiAlias,
-          color: palette.tintedCardColor(baseCardColor, theme.brightness),
-          shape: RoundedRectangleBorder(
-            borderRadius: AppRadii.card,
-            side: BorderSide(color: palette.border, width: 1.3),
-          ),
-          child: Stack(
-            children: [
-              Positioned(
-                left: 0,
-                top: 0,
-                bottom: 0,
-                width: 4,
-                child: ColoredBox(color: palette.accent),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 16, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: palette.accent,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            book,
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: palette.surface,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: palette.border,
-                              width: 0.8,
-                            ),
-                          ),
-                          child: Text(
-                            '$doneCount / ${bookAssignments.length}',
-                            style: theme.textTheme.labelMedium?.copyWith(
-                              color: palette.onSurface,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    if (section != null) ...[
-                      const SizedBox(height: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: palette.surface,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: palette.border, width: 0.8),
-                        ),
-                        child: Text(
-                          section.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: palette.onSurface,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 8),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: LinearProgressIndicator(
-                        value: pct,
-                        minHeight: 7,
-                        color: palette.accent,
-                        backgroundColor: palette.border.withValues(
-                          alpha: theme.brightness == Brightness.dark
-                              ? 0.65
-                              : 0.45,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
   }
 }

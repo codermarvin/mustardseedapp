@@ -124,6 +124,7 @@ class ReadingProgressAdapter extends TypeAdapter<ReadingProgress> {
         fields[3] as int? ?? DateTime.now().millisecondsSinceEpoch,
       ),
       chaptersCount: fields[4] as int? ?? 0,
+      readChapters: (fields[5] as List?)?.cast<String>() ?? const [],
     );
   }
 
@@ -135,6 +136,7 @@ class ReadingProgressAdapter extends TypeAdapter<ReadingProgress> {
       2: obj.completed,
       3: obj.completedAt.millisecondsSinceEpoch,
       4: obj.chaptersCount,
+      5: obj.readChapters,
     });
   }
 }

@@ -11,6 +11,7 @@ import '../../../../core/widgets/garden_growth_card.dart';
 import '../../../../core/widgets/reading_progress_card.dart';
 import '../../../../core/widgets/scripture_verse_card.dart';
 import '../../../../core/widgets/weekly_progress.dart';
+import '../../../bible/presentation/screens/trusted_bible_webview_screen.dart';
 import '../../../reading_plan/application/providers/app_providers.dart';
 import '../../../reading_plan/domain/entities/reading_assignment.dart';
 
@@ -138,8 +139,6 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
                       ),
                       title: Text(
                         'Resume Day ${resumeAssignment.day}: ${resumeAssignment.displayTitle}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                       subtitle: Text(resumeAssignment.sectionTitle),
@@ -168,7 +167,9 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
                 const SizedBox(height: AppSpacing.md),
 
                 // Quiet optional Scripture reflection
-                const ScriptureVerseCard(),
+                ScriptureVerseCard(
+                  onOpenVerse: _openScriptureReflection,
+                ),
               ],
             ),
           );
@@ -177,12 +178,66 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
     );
   }
 
+  Future<void> _openScriptureReflection(ScriptureVerse verse) async {
+    final service = ref.read(bibleResourceServiceProvider);
+    final preferEmbedded = ref
+        .read(mustardSeedProvider)
+        .settings
+        .preferEmbeddedReader;
+    final uri = service.buildReadingUri(
+      book: verse.book,
+      chapter: verse.chapter,
+    );
+    if (preferEmbedded) {
+      await Navigator.of(context, rootNavigator: true).push(
+        MaterialPageRoute<void>(
+          builder: (_) => TrustedBibleWebViewScreen(
+            initialUri: uri,
+            title: verse.reference,
+            book: verse.book,
+            chapter: verse.chapter,
+          ),
+        ),
+      );
+      return;
+    }
+    final launched = await service.launchTrustedUrl(uri);
+    if (!launched && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Could not open wol.jw.org link. Check your browser settings.',
+          ),
+        ),
+      );
+    }
+  }
+
   Future<void> _openAudioListening(ReadingAssignment assignment) async {
     final service = ref.read(bibleResourceServiceProvider);
+    final preferEmbedded = ref
+        .read(mustardSeedProvider)
+        .settings
+        .preferEmbeddedReader;
     final uri = service.buildListeningUri(
       book: assignment.primaryBook,
       chapter: assignment.primaryStartChapter,
     );
+    if (preferEmbedded) {
+      await Navigator.of(context, rootNavigator: true).push(
+        MaterialPageRoute<void>(
+          builder: (_) => TrustedBibleWebViewScreen(
+            initialUri: uri,
+            title:
+                '${assignment.primaryBook} ${assignment.primaryStartChapter}',
+            assignment: assignment,
+            book: assignment.primaryBook,
+            chapter: assignment.primaryStartChapter,
+          ),
+        ),
+      );
+      return;
+    }
     final launched = await service.launchTrustedUrl(uri);
     if (!launched && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

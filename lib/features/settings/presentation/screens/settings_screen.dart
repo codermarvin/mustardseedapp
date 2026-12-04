@@ -294,10 +294,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
           const SizedBox(height: 18),
           const _SectionHeader(title: 'Privacy & About'),
-          const Card(
+          Card(
             child: Column(
               children: [
-                ListTile(
+                const ListTile(
                   leading: Icon(Icons.lock_outline_rounded),
                   title: Text(
                     'Private & Offline-First',
@@ -307,14 +307,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     'No accounts, no analytics, no cloud tracking. Your reading schedule is bundled offline and your progress stays on your device in Hive.',
                   ),
                 ),
-                Divider(height: 1),
+                const Divider(height: 1),
                 ListTile(
-                  leading: Icon(Icons.eco_rounded),
-                  title: Text(
+                  leading: ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.asset(
+                      'assets/icon/app_icon.png',
+                      width: 40,
+                      height: 40,
+                      semanticLabel: 'Mustard Seed app icon',
+                    ),
+                  ),
+                  title: const Text(
                     'Mustard Seed v1.0.0',
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  subtitle: Text('Start small. Grow steadily. Stay rooted.'),
+                  subtitle: const Text('Start small. Grow steadily. Stay rooted.'),
                 ),
               ],
             ),

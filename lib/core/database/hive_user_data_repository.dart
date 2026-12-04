@@ -76,6 +76,72 @@ class HiveUserDataRepository {
     return record != null && record.completed;
   }
 
+  Map<String, Set<String>> getReadChaptersByAssignment() {
+    final result = <String, Set<String>>{};
+    for (final progress in _progressBox.values) {
+      if (progress.readChapters.isNotEmpty) {
+        result[progress.assignmentId] = Set<String>.unmodifiable(
+          progress.readChapters,
+        );
+      }
+    }
+    return result;
+  }
+
+  Set<String> getReadChapters(String assignmentId) {
+    final record = _progressBox.get(assignmentId);
+    if (record == null || record.readChapters.isEmpty) {
+      return const {};
+    }
+    return Set<String>.unmodifiable(record.readChapters);
+  }
+
+  /// Toggles whether [chapterKey] is marked read for [assignmentId].
+  /// Returns the new read state (`true` if marked read, `false` if unmarked).
+  /// Completed assignments keep all chapters read.
+  Future<bool> toggleChapterRead({
+    required String planId,
+    required String assignmentId,
+    required String chapterKey,
+    required int totalChapters,
+  }) async {
+    if (assignmentId.trim().isEmpty || chapterKey.trim().isEmpty) {
+      return false;
+    }
+
+    final existing = _progressBox.get(assignmentId);
+    if (existing != null && existing.completed) {
+      return true;
+    }
+
+    final updated = <String>{...?existing?.readChapters};
+    final bool isNowRead;
+    if (updated.contains(chapterKey)) {
+      updated.remove(chapterKey);
+      isNowRead = false;
+    } else {
+      updated.add(chapterKey);
+      isNowRead = true;
+    }
+
+    if (updated.isEmpty) {
+      await _progressBox.delete(assignmentId);
+    } else {
+      await _progressBox.put(
+        assignmentId,
+        ReadingProgress(
+          planId: existing?.planId ?? planId,
+          assignmentId: assignmentId,
+          completed: false,
+          completedAt: existing?.completedAt ?? DateTime.now(),
+          chaptersCount: existing?.chaptersCount ?? totalChapters,
+          readChapters: updated.toList(growable: false),
+        ),
+      );
+    }
+    return isNowRead;
+  }
+
   /// Persists completion for [assignmentId]. Returns false if already completed
   /// to enforce duplicate completion prevention.
   Future<bool> markAssignmentCompleted({
@@ -84,6 +150,7 @@ class HiveUserDataRepository {
     required int chaptersCount,
     required DateTime completedAt,
     required String localDateKey,
+    List<String> readChapters = const [],
   }) async {
     if (assignmentId.trim().isEmpty || chaptersCount <= 0) {
       return false;
@@ -92,12 +159,19 @@ class HiveUserDataRepository {
       return false;
     }
 
+    final existing = _progressBox.get(assignmentId);
+    final mergedReadChapters = <String>{
+      ...?existing?.readChapters,
+      ...readChapters,
+    }.toList(growable: false);
+
     final progress = ReadingProgress(
       planId: planId,
       assignmentId: assignmentId,
       completed: true,
       completedAt: completedAt,
       chaptersCount: chaptersCount,
+      readChapters: mergedReadChapters,
     );
     await _progressBox.put(assignmentId, progress);
 
