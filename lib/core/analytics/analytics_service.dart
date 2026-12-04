@@ -31,6 +31,9 @@ abstract class AnalyticsService {
     required String name,
     required String? value,
   });
+
+  /// Clears cached analytics data on the device (e.g. upon user opt-out).
+  Future<void> resetAnalyticsData();
 }
 
 /// Zero-network, zero-side-effect implementation used in unit/widget tests and
@@ -58,6 +61,9 @@ class NoOpAnalyticsService extends AnalyticsService {
     required String name,
     required String? value,
   }) async {}
+
+  @override
+  Future<void> resetAnalyticsData() async {}
 }
 
 /// Structured console logger for local development when Firebase native config
@@ -100,6 +106,10 @@ class DebugAnalyticsService extends AnalyticsService {
   @override
   Future<void> logScreenView(String screenName, {String? screenClass}) async {
     if (!_enabled) return;
+    if (!AnalyticsSanitizer.isValidName(screenName)) {
+      assert(false, 'Invalid analytics screen name "$screenName".');
+      return;
+    }
     developer.log(
       jsonEncode({
         'type': 'screen_view',
@@ -116,8 +126,25 @@ class DebugAnalyticsService extends AnalyticsService {
     required String? value,
   }) async {
     if (!_enabled) return;
+    if (!AnalyticsSanitizer.isValidUserPropertyName(name)) {
+      assert(false, 'Invalid analytics user property name "$name".');
+      return;
+    }
+    final sanitizedValue = AnalyticsSanitizer.sanitizeUserPropertyValue(value);
     developer.log(
-      jsonEncode({'type': 'user_property', 'name': name, 'value': value}),
+      jsonEncode({
+        'type': 'user_property',
+        'name': name,
+        'value': sanitizedValue,
+      }),
+      name: 'Analytics',
+    );
+  }
+
+  @override
+  Future<void> resetAnalyticsData() async {
+    developer.log(
+      jsonEncode({'type': 'analytics_reset'}),
       name: 'Analytics',
     );
   }

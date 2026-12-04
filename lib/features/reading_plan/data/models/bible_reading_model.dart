@@ -14,11 +14,15 @@ class BibleReadingModel {
   factory BibleReadingModel.fromJson(Map<String, dynamic> json) {
     final book = json['book'];
     final rawChapters = json['chapters'];
+    final rawDisplayRange = json['displayRange'];
     if (book is! String || book.trim().isEmpty) {
       throw const FormatException('Invalid or missing "book" field');
     }
     if (rawChapters is! List || rawChapters.isEmpty) {
       throw FormatException('Invalid or empty "chapters" for book "$book"');
+    }
+    if (rawDisplayRange != null && rawDisplayRange is! String) {
+      throw FormatException('Invalid "displayRange" for book "$book"');
     }
     final chapters = rawChapters
         .map((c) {
@@ -34,7 +38,7 @@ class BibleReadingModel {
     return BibleReadingModel(
       book: book.trim(),
       chapters: chapters,
-      displayRange: json['displayRange'] as String?,
+      displayRange: rawDisplayRange as String?,
     );
   }
 

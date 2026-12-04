@@ -55,9 +55,11 @@ final bibleResourceServiceProvider = Provider<BibleResourceService>(
 );
 
 final bibleAudioAvailabilityServiceProvider =
-    Provider<BibleAudioAvailabilityService>(
-      (ref) => BibleAudioAvailabilityService(),
-    );
+    Provider<BibleAudioAvailabilityService>((ref) {
+      final service = BibleAudioAvailabilityService();
+      ref.onDispose(service.close);
+      return service;
+    });
 
 final bibleAudioAvailabilityProvider =
     FutureProvider.family<bool, BibleAudioQuery>((ref, query) async {
@@ -70,9 +72,11 @@ final bibleAudioAvailabilityProvider =
           );
     });
 
-final wolLanguageServiceProvider = Provider<WolLanguageService>(
-  (ref) => WolLanguageService(),
-);
+final wolLanguageServiceProvider = Provider<WolLanguageService>((ref) {
+  final service = WolLanguageService();
+  ref.onDispose(service.close);
+  return service;
+});
 
 final wolLanguagesProvider = FutureProvider<List<WolLanguage>>((ref) async {
   return ref.watch(wolLanguageServiceProvider).loadLanguages();
@@ -115,6 +119,7 @@ class MustardSeedAppState {
     required this.streakRecords,
     required this.bookmarks,
     required this.reflections,
+    this.growthEngine = const MustardSeedGrowthEngine(),
   });
 
   final UserProfile profile;
@@ -127,12 +132,13 @@ class MustardSeedAppState {
   final List<StreakRecord> streakRecords;
   final List<Bookmark> bookmarks;
   final List<Reflection> reflections;
+  final MustardSeedGrowthEngine growthEngine;
 
   GrowthStage get growthStage => GrowthStage.fromIndex(growthState.stageIndex);
   PlantCondition get plantCondition =>
       PlantCondition.fromIndex(growthState.conditionIndex);
-  StageProgressInfo get stageProgress => const MustardSeedGrowthEngine()
-      .stageProgressForSessions(growthState.lifetimeSessions);
+  StageProgressInfo get stageProgress =>
+      growthEngine.stageProgressForSessions(growthState.lifetimeSessions);
 
   bool isCompleted(String assignmentId) =>
       completedAssignmentIds.contains(assignmentId);
@@ -193,24 +199,27 @@ class MustardSeedAppState {
   /// snooze enabled, past today's scheduled time, not completed, not dismissed,
   /// and not currently inside an active snooze window).
   bool isReminderSnoozeActiveAt(DateTime now) {
+    final localNow = now.toLocal();
     if (!settings.remindersEnabled || !settings.reminderSnoozeEnabled) {
       return false;
     }
-    if (hasCompletedReadingOnDate(now) || isReminderDismissedForDate(now)) {
+    if (hasCompletedReadingOnDate(localNow) ||
+        isReminderDismissedForDate(localNow)) {
       return false;
     }
     final snoozedUntil = settings.reminderSnoozedUntil;
-    if (snoozedUntil != null && now.toUtc().isBefore(snoozedUntil.toUtc())) {
+    if (snoozedUntil != null &&
+        localNow.toUtc().isBefore(snoozedUntil.toUtc())) {
       return false;
     }
     final scheduledToday = DateTime(
-      now.year,
-      now.month,
-      now.day,
+      localNow.year,
+      localNow.month,
+      localNow.day,
       settings.reminderHour.clamp(0, 23),
       settings.reminderMinute.clamp(0, 59),
     );
-    return !now.isBefore(scheduledToday);
+    return !localNow.isBefore(scheduledToday);
   }
 
   bool get isReminderSnoozeActiveToday =>
@@ -245,7 +254,7 @@ class ValidatedBackupSelection {
   const ValidatedBackupSelection.cancelled() : this._(isCancelled: true);
 
   const ValidatedBackupSelection.picked({
-    required String fileName,
+    String? fileName,
     required BackupPayload payload,
   }) : this._(isCancelled: false, fileName: fileName, payload: payload);
 
@@ -294,7 +303,27 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
   final InAppReviewService _reviewService;
   final InAppReviewPolicy _reviewPolicy;
   final AnalyticsService _analytics;
-  Future<void>? _activeCompletion;
+  Future<void> _writeTail = Future<void>.value();
+
+  /// Serializes mutating controller operations so concurrent writes cannot
+  /// interleave or clobber Hive settings/progress/growth snapshots.
+  Future<T> _enqueueWrite<T>(Future<T> Function() action) {
+    final completer = Completer<T>();
+    final previous = _writeTail;
+    _writeTail = previous.whenComplete(() async {
+      try {
+        final result = await action();
+        if (!completer.isCompleted) {
+          completer.complete(result);
+        }
+      } catch (error, stackTrace) {
+        if (!completer.isCompleted) {
+          completer.completeError(error, stackTrace);
+        }
+      }
+    });
+    return completer.future;
+  }
 
   @override
   void dispose() {
@@ -340,16 +369,76 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
       streakRecords: repo.getStreakRecords(),
       bookmarks: repo.getBookmarks(),
       reflections: repo.getReflections(),
+      growthEngine: engine,
     );
   }
 
   void _refreshState() {
+    if (!mounted) return;
     state = _loadInitialState(_repo, _engine);
+  }
+
+  static bool _hasCompletedReadingOnDate(
+    UserGrowthState growthState,
+    List<ReadingHistory> readingHistory,
+    DateTime date,
+  ) {
+    final dateKey = MustardSeedGrowthEngine.toLocalDateKey(date);
+    if (growthState.lastCompletedDateKey == dateKey) return true;
+    return readingHistory.any(
+      (entry) => entry.localDateKey == dateKey && entry.sessionIds.isNotEmpty,
+    );
+  }
+
+  static bool _isReminderDismissedForDate(
+    UserSettings settings,
+    DateTime date,
+  ) {
+    final dateKey = MustardSeedGrowthEngine.toLocalDateKey(date);
+    return settings.dismissedReminderDateKey == dateKey;
+  }
+
+  void _syncAnalyticsUserProperties() {
+    final currentSettings = _repo.getSettings();
+    final currentStage = GrowthStage.fromIndex(
+      _repo.getGrowthState().stageIndex,
+    );
+    unawaited(
+      _analytics.setUserProperty(
+        name: AnalyticsUserProperties.themeMode,
+        value: currentSettings.themeMode,
+      ),
+    );
+    unawaited(
+      _analytics.setUserProperty(
+        name: AnalyticsUserProperties.preferEmbeddedReader,
+        value: currentSettings.preferEmbeddedReader.toString(),
+      ),
+    );
+    unawaited(
+      _analytics.setUserProperty(
+        name: AnalyticsUserProperties.bibleLanguage,
+        value: currentSettings.bibleLanguageCode,
+      ),
+    );
+    unawaited(
+      _analytics.setUserProperty(
+        name: AnalyticsUserProperties.remindersEnabled,
+        value: currentSettings.remindersEnabled.toString(),
+      ),
+    );
+    unawaited(
+      _analytics.setUserProperty(
+        name: AnalyticsUserProperties.growthStage,
+        value: currentStage.name,
+      ),
+    );
   }
 
   /// Re-evaluates plant condition and active streak against the current local date,
   /// and refreshes today's reminder/snooze schedule if reminders are enabled.
   void evaluateCurrentDate({bool isAppResume = false}) {
+    if (!mounted) return;
     final previousCondition = state.plantCondition;
     _refreshState();
     final nextCondition = state.plantCondition;
@@ -387,9 +476,7 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
         ),
       );
     }
-    if (state.settings.remindersEnabled) {
-      unawaited(syncDailyReminders());
-    }
+    unawaited(syncDailyReminders());
   }
 
   Future<bool> completeOnboarding({
@@ -398,63 +485,79 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
     required int reminderHour,
     required int reminderMinute,
     String ctaType = 'plant_seed',
-  }) async {
-    final updatedProfile = state.profile.copyWith(
-      onboardingCompleted: true,
-      selectedPlanId: selectedPlanId,
-    );
-    await _repo.saveProfile(updatedProfile);
-
-    var remindersActive = false;
-    if (enableReminders) {
-      final granted = await _reminders.requestPermission();
-      if (granted) {
-        remindersActive = await _reminders.scheduleDailyReminder(
-          hour: reminderHour,
-          minute: reminderMinute,
-          snoozeEnabled: state.settings.reminderSnoozeEnabled,
-          snoozeMinutes: state.settings.reminderSnoozeMinutes,
-          skipToday:
-              state.hasCompletedReadingToday || state.isReminderDismissedToday,
-        );
+  }) {
+    return _enqueueWrite(() async {
+      var remindersActive = false;
+      if (enableReminders) {
+        final granted = await _reminders.requestPermission();
+        if (!mounted) return false;
+        if (granted) {
+          final currentSettings = _repo.getSettings();
+          final now = DateTime.now();
+          final skipToday =
+              _hasCompletedReadingOnDate(
+                _repo.getGrowthState(),
+                _repo.getReadingHistory(),
+                now,
+              ) ||
+              _isReminderDismissedForDate(currentSettings, now);
+          remindersActive = await _reminders.scheduleDailyReminder(
+            hour: reminderHour,
+            minute: reminderMinute,
+            snoozeEnabled: currentSettings.reminderSnoozeEnabled,
+            snoozeMinutes: currentSettings.reminderSnoozeMinutes,
+            skipToday: skipToday,
+          );
+          if (!mounted) return false;
+        }
       }
-    }
 
-    final updatedSettings = state.settings.copyWith(
-      remindersEnabled: remindersActive,
-      reminderHour: reminderHour,
-      reminderMinute: reminderMinute,
-    );
-    await _repo.saveSettings(updatedSettings);
-    _refreshState();
+      await _repo.runAtomic(() async {
+        final currentProfile = _repo.getProfile();
+        final updatedProfile = currentProfile.copyWith(
+          onboardingCompleted: true,
+          selectedPlanId: selectedPlanId,
+        );
+        final freshSettings = _repo.getSettings();
+        final updatedSettings = freshSettings.copyWith(
+          remindersEnabled: remindersActive,
+          reminderHour: reminderHour,
+          reminderMinute: reminderMinute,
+        );
+        await _repo.saveProfile(updatedProfile);
+        await _repo.saveSettings(updatedSettings);
+      });
+      if (!mounted) return remindersActive;
+      _refreshState();
 
-    unawaited(
-      _analytics.setUserProperty(
-        name: AnalyticsUserProperties.remindersEnabled,
-        value: remindersActive.toString(),
-      ),
-    );
-    unawaited(
-      _analytics.logEvent(
-        AnalyticsEventNames.onboardingCompleted,
-        parameters: {
-          'cta_type': ctaType,
-          'reminders_requested': enableReminders,
-          'reminders_active': remindersActive,
-          if (enableReminders) 'reminder_hour': reminderHour,
-          'selected_plan_id': selectedPlanId,
-        },
-      ),
-    );
-    if (enableReminders && !remindersActive) {
       unawaited(
-        _analytics.logEvent(
-          AnalyticsEventNames.notificationPermissionDenied,
-          parameters: {'source': 'onboarding'},
+        _analytics.setUserProperty(
+          name: AnalyticsUserProperties.remindersEnabled,
+          value: remindersActive.toString(),
         ),
       );
-    }
-    return remindersActive;
+      unawaited(
+        _analytics.logEvent(
+          AnalyticsEventNames.onboardingCompleted,
+          parameters: {
+            'cta_type': ctaType,
+            'reminders_requested': enableReminders,
+            'reminders_active': remindersActive,
+            if (enableReminders) 'reminder_hour': reminderHour,
+            'selected_plan_id': selectedPlanId,
+          },
+        ),
+      );
+      if (enableReminders && !remindersActive) {
+        unawaited(
+          _analytics.logEvent(
+            AnalyticsEventNames.notificationPermissionDenied,
+            parameters: {'source': 'onboarding'},
+          ),
+        );
+      }
+      return remindersActive;
+    });
   }
 
   /// Marks [assignment] completed, updates Hive, recalculates streaks & growth,
@@ -463,26 +566,64 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
     ReadingAssignment assignment, {
     DateTime? completedAt,
     ReadingActionSource source = ReadingActionSource.readingDetail,
-  }) async {
-    final previous = _activeCompletion;
-    final completer = Completer<void>();
-    _activeCompletion = completer.future;
-
-    try {
-      if (previous != null) {
-        await previous.catchError((_) {});
-      }
-      return await _completeAssignmentImpl(
+  }) {
+    return _enqueueWrite(
+      () => _completeAssignmentImpl(
         assignment,
         completedAt: completedAt,
         source: source,
-      );
-    } finally {
-      completer.complete();
-      if (identical(_activeCompletion, completer.future)) {
-        _activeCompletion = null;
+      ),
+    );
+  }
+
+  static int _chaptersToCredit(
+    ReadingAssignment assignment, {
+    required Set<String> completedIdsBefore,
+    required Map<String, Set<String>> readChaptersByAssignment,
+  }) {
+    var count = assignment.totalChapters;
+    final isPsalm119Split =
+        assignment.readings.any(
+          (r) =>
+              r.book == 'Psalms' &&
+              r.chapters.contains(119) &&
+              (r.displayRange?.contains('119:') ?? false),
+        ) ||
+        assignment.id == 'sbr_one_year_day_193' ||
+        assignment.id == 'sbr_one_year_day_194';
+
+    if (isPsalm119Split) {
+      final psalm119AlreadyCredited = completedIdsBefore.any((id) {
+        if (id == assignment.id) return false;
+        if (id == 'sbr_one_year_day_193' || id == 'sbr_one_year_day_194') {
+          return true;
+        }
+        return readChaptersByAssignment[id]?.contains('Psalms:119') ?? false;
+      });
+      if (psalm119AlreadyCredited && count > 0) {
+        count -= 1;
       }
     }
+    return count;
+  }
+
+  static int _readChapterCountFromMap(
+    ReadingAssignment assignment,
+    Map<String, Set<String>> readChaptersByAssignment,
+    Set<String> completedIds,
+  ) {
+    if (completedIds.contains(assignment.id)) return assignment.totalChapters;
+    final readSet = readChaptersByAssignment[assignment.id];
+    if (readSet == null || readSet.isEmpty) return 0;
+    var count = 0;
+    for (final reading in assignment.readings) {
+      for (final ch in reading.chapters) {
+        if (readSet.contains(ReadingProgress.chapterKey(reading.book, ch))) {
+          count++;
+        }
+      }
+    }
+    return count;
   }
 
   Future<CompletionFeedback> _completeAssignmentImpl(
@@ -492,9 +633,16 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
   }) async {
     final now = completedAt ?? DateTime.now();
     final dateKey = MustardSeedGrowthEngine.toLocalDateKey(now);
+    final completedIdsBefore = _repo.getCompletedAssignmentIds();
+    final readChaptersBefore = _repo.getReadChaptersByAssignment();
     final allChaptersCheckedPrior =
         assignment.totalChapters > 0 &&
-        state.readChapterCountFor(assignment) >= assignment.totalChapters;
+        _readChapterCountFromMap(
+              assignment,
+              readChaptersBefore,
+              completedIdsBefore,
+            ) >=
+            assignment.totalChapters;
 
     final allChapterKeys = <String>[
       for (final reading in assignment.readings)
@@ -502,44 +650,88 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
           ReadingProgress.chapterKey(reading.book, chapter),
     ];
 
-    final recorded = await _repo.markAssignmentCompleted(
-      planId: state.profile.selectedPlanId,
-      assignmentId: assignment.id,
-      chaptersCount: assignment.totalChapters,
-      completedAt: now,
-      localDateKey: dateKey,
-      readChapters: allChapterKeys,
-    );
-
-    if (!recorded) {
-      return const CompletionFeedback(newlyCompleted: false);
-    }
-
     final previousState = _repo.getGrowthState();
+    final selectedPlanId = _repo.getProfile().selectedPlanId;
+    final chaptersToCredit = _chaptersToCredit(
+      assignment,
+      completedIdsBefore: completedIdsBefore,
+      readChaptersByAssignment: readChaptersBefore,
+    );
     final previousCondition = PlantCondition.fromIndex(
       _engine.evaluateForDate(previousState, now).conditionIndex,
     );
     final growthResult = _engine.recordCompletedSession(
       currentState: previousState,
-      chaptersRead: assignment.totalChapters,
+      chaptersRead: chaptersToCredit,
       completedAt: now,
     );
 
-    await _repo.saveGrowthState(growthResult.updatedState);
+    final bool recorded;
+    try {
+      recorded = await _repo.runAtomic(() async {
+        final marked = await _repo.markAssignmentCompleted(
+          planId: selectedPlanId,
+          assignmentId: assignment.id,
+          chaptersCount: assignment.totalChapters,
+          completedAt: now,
+          localDateKey: dateKey,
+          readChapters: allChapterKeys,
+        );
+        if (!marked) {
+          return false;
+        }
 
-    for (final milestone in growthResult.newlyUnlockedMilestones) {
-      await _repo.saveMilestone(milestone);
+        await _repo.saveGrowthState(growthResult.updatedState);
+
+        for (final milestone in growthResult.newlyUnlockedMilestones) {
+          await _repo.saveMilestone(milestone);
+        }
+
+        // Store one StreakRecord per contiguous streak span by updating the active span.
+        final streakRecord = _buildUpdatedStreakRecord(
+          existingRecords: _repo.getStreakRecords(),
+          previousLastDateKey: previousState.lastCompletedDateKey,
+          currentDateKey: dateKey,
+          effectiveEndDateKey:
+              growthResult.updatedState.lastCompletedDateKey ?? dateKey,
+          newStreakLength: growthResult.updatedState.currentStreak,
+        );
+        await _repo.saveStreakRecord(streakRecord);
+
+        final freshSettings = _repo.getSettings();
+        if (freshSettings.lastOpenedAssignmentId == assignment.id) {
+          await _repo.saveSettings(
+            freshSettings.copyWith(clearLastOpenedAssignment: true),
+          );
+        }
+        return true;
+      });
+    } catch (error, stackTrace) {
+      _logWarn(
+        'Failed to persist assignment completion; rolled back',
+        error,
+        stackTrace,
+      );
+      if (mounted) {
+        _refreshState();
+      }
+      rethrow;
     }
 
-    // Store one StreakRecord per contiguous streak span by updating the active span.
-    final streakRecord = _buildUpdatedStreakRecord(
-      existingRecords: _repo.getStreakRecords(),
-      previousLastDateKey: previousState.lastCompletedDateKey,
-      currentDateKey: dateKey,
-      newStreakLength: growthResult.updatedState.currentStreak,
-    );
-    await _repo.saveStreakRecord(streakRecord);
+    if (!recorded) {
+      return const CompletionFeedback(newlyCompleted: false);
+    }
 
+    final remindersEnabled = _repo.getSettings().remindersEnabled;
+    if (!mounted) {
+      return CompletionFeedback(
+        newlyCompleted: true,
+        wasRestored: growthResult.wasRestored,
+        stageUpgraded: growthResult.stageUpgraded,
+        newStage: GrowthStage.fromIndex(growthResult.updatedState.stageIndex),
+        unlockedMilestones: growthResult.newlyUnlockedMilestones,
+      );
+    }
     _refreshState();
 
     final newStage = GrowthStage.fromIndex(growthResult.updatedState.stageIndex);
@@ -604,9 +796,9 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
 
     // Completing today's scheduled reading automatically stops today's snooze
     // follow-ups while keeping tomorrow's daily reminder intact.
-    if (state.settings.remindersEnabled) {
+    if (remindersEnabled) {
       try {
-        await syncDailyReminders(now: now);
+        await _syncDailyRemindersImpl(now: now);
       } catch (error, stackTrace) {
         _logWarn(
           'Failed to sync reminders after reading completion',
@@ -629,9 +821,13 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
     required List<StreakRecord> existingRecords,
     required String? previousLastDateKey,
     required String currentDateKey,
+    String? effectiveEndDateKey,
     required int newStreakLength,
   }) {
-    final delta = previousLastDateKey == null
+    final hasValidPrev =
+        previousLastDateKey != null &&
+        MustardSeedGrowthEngine.isValidDateKey(previousLastDateKey);
+    final delta = !hasValidPrev
         ? null
         : MustardSeedGrowthEngine.calendarDaysBetween(
             previousLastDateKey,
@@ -641,7 +837,10 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
 
     if (isContinuing) {
       for (final existing in existingRecords) {
-        if (existing.endDateKey == previousLastDateKey) {
+        if (existing.endDateKey == previousLastDateKey ||
+            (delta < 0 &&
+                currentDateKey.compareTo(existing.startDateKey) >= 0 &&
+                currentDateKey.compareTo(existing.endDateKey) <= 0)) {
           final updatedEnd = currentDateKey.compareTo(existing.endDateKey) >= 0
               ? currentDateKey
               : existing.endDateKey;
@@ -655,20 +854,29 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
       }
     }
 
+    final resolvedEnd =
+        (effectiveEndDateKey != null &&
+            effectiveEndDateKey.compareTo(currentDateKey) >= 0)
+        ? effectiveEndDateKey
+        : currentDateKey;
     return StreakRecord(
       id: 'streak_$currentDateKey',
       startDateKey: currentDateKey,
-      endDateKey: currentDateKey,
+      endDateKey: resolvedEnd,
       lengthDays: newStreakLength,
     );
   }
 
-  Future<void> setLastOpenedAssignment(String assignmentId) async {
-    if (state.settings.lastOpenedAssignmentId == assignmentId) return;
-    await _repo.saveSettings(
-      state.settings.copyWith(lastOpenedAssignmentId: assignmentId),
-    );
-    _refreshState();
+  Future<void> setLastOpenedAssignment(String assignmentId) {
+    return _enqueueWrite(() async {
+      final currentSettings = _repo.getSettings();
+      if (currentSettings.lastOpenedAssignmentId == assignmentId) return;
+      await _repo.saveSettings(
+        currentSettings.copyWith(lastOpenedAssignmentId: assignmentId),
+      );
+      if (!mounted) return;
+      _refreshState();
+    });
   }
 
   Future<bool> toggleChapterRead(
@@ -676,196 +884,209 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
     required String book,
     required int chapter,
     ReadingActionSource source = ReadingActionSource.readingDetail,
-  }) async {
-    final isNowRead = await _repo.toggleChapterRead(
-      planId: state.profile.selectedPlanId,
-      assignmentId: assignment.id,
-      chapterKey: ReadingProgress.chapterKey(book, chapter),
-      totalChapters: assignment.totalChapters,
-    );
-    _refreshState();
-    unawaited(
-      _analytics.logEvent(
-        AnalyticsEventNames.chapterReadToggled,
-        parameters: {
-          'assignment_id': assignment.id,
-          'book': book,
-          'chapter': chapter,
-          'is_read': isNowRead,
-          'source': source.value,
-          'chapters_read_count': state.readChapterCountFor(assignment),
-          'total_chapters': assignment.totalChapters,
-        },
-      ),
-    );
-    return isNowRead;
+  }) {
+    return _enqueueWrite(() async {
+      final selectedPlanId = _repo.getProfile().selectedPlanId;
+      final isNowRead = await _repo.toggleChapterRead(
+        planId: selectedPlanId,
+        assignmentId: assignment.id,
+        chapterKey: ReadingProgress.chapterKey(book, chapter),
+        totalChapters: assignment.totalChapters,
+      );
+      if (!mounted) return isNowRead;
+      _refreshState();
+      unawaited(
+        _analytics.logEvent(
+          AnalyticsEventNames.chapterReadToggled,
+          parameters: {
+            'assignment_id': assignment.id,
+            'book': book,
+            'chapter': chapter,
+            'is_read': isNowRead,
+            'source': source.value,
+            'chapters_read_count': state.readChapterCountFor(assignment),
+            'total_chapters': assignment.totalChapters,
+          },
+        ),
+      );
+      return isNowRead;
+    });
   }
 
-  Future<bool> toggleBookmark(ReadingAssignment assignment) async {
-    final bookmarked = await _repo.toggleBookmark(
-      assignmentId: assignment.id,
-      label: assignment.displayTitle,
-    );
-    _refreshState();
-    unawaited(
-      _analytics.logEvent(
-        AnalyticsEventNames.bookmarkToggled,
-        parameters: {
-          'assignment_id': assignment.id,
-          'bookmarked': bookmarked,
-          'total_bookmarks': state.bookmarks.length,
-        },
-      ),
-    );
-    return bookmarked;
+  Future<bool> toggleBookmark(ReadingAssignment assignment) {
+    return _enqueueWrite(() async {
+      final bookmarked = await _repo.toggleBookmark(
+        assignmentId: assignment.id,
+        label: assignment.displayTitle,
+      );
+      if (!mounted) return bookmarked;
+      _refreshState();
+      unawaited(
+        _analytics.logEvent(
+          AnalyticsEventNames.bookmarkToggled,
+          parameters: {
+            'assignment_id': assignment.id,
+            'bookmarked': bookmarked,
+            'total_bookmarks': state.bookmarks.length,
+          },
+        ),
+      );
+      return bookmarked;
+    });
   }
 
   Future<void> saveReflection(
     String assignmentId,
     String content, {
     String inputMethod = 'typed',
-  }) async {
-    await _repo.saveReflection(assignmentId: assignmentId, content: content);
-    if (!mounted) return;
-    _refreshState();
-    final trimmedLen = content.trim().length;
-    unawaited(
-      _analytics.logEvent(
-        AnalyticsEventNames.reflectionSaved,
-        parameters: {
-          'assignment_id': assignmentId,
-          'has_content': trimmedLen > 0,
-          'length_bucket': AnalyticsSanitizer.reflectionLengthBucket(trimmedLen),
-          'input_method': inputMethod,
-        },
-      ),
-    );
+  }) {
+    return _enqueueWrite(() async {
+      await _repo.saveReflection(assignmentId: assignmentId, content: content);
+      if (!mounted) return;
+      _refreshState();
+      final trimmedLen = content.trim().length;
+      unawaited(
+        _analytics.logEvent(
+          AnalyticsEventNames.reflectionSaved,
+          parameters: {
+            'assignment_id': assignmentId,
+            'has_content': trimmedLen > 0,
+            'length_bucket': AnalyticsSanitizer.reflectionLengthBucket(
+              trimmedLen,
+            ),
+            'input_method': inputMethod,
+          },
+        ),
+      );
+    });
   }
 
   Future<void> updateThemeMode(
     String themeMode, {
     String source = 'settings',
-  }) async {
-    await _repo.saveSettings(state.settings.copyWith(themeMode: themeMode));
-    _refreshState();
-    unawaited(
-      _analytics.setUserProperty(
-        name: AnalyticsUserProperties.themeMode,
-        value: themeMode,
-      ),
-    );
-    unawaited(
-      _analytics.logEvent(
-        AnalyticsEventNames.themeModeChanged,
-        parameters: {'theme_mode': themeMode, 'source': source},
-      ),
-    );
+  }) {
+    return _enqueueWrite(() async {
+      final currentSettings = _repo.getSettings();
+      await _repo.saveSettings(
+        currentSettings.copyWith(themeMode: themeMode),
+      );
+      if (!mounted) return;
+      _refreshState();
+      unawaited(
+        _analytics.setUserProperty(
+          name: AnalyticsUserProperties.themeMode,
+          value: themeMode,
+        ),
+      );
+      unawaited(
+        _analytics.logEvent(
+          AnalyticsEventNames.themeModeChanged,
+          parameters: {'theme_mode': themeMode, 'source': source},
+        ),
+      );
+    });
   }
 
-  Future<void> updateReadingFontSize(double fontSize) async {
-    final clamped = fontSize.clamp(14.0, 26.0);
-    await _repo.saveSettings(state.settings.copyWith(readingFontSize: clamped));
-    _refreshState();
+  Future<void> updateReadingFontSize(double fontSize) {
+    return _enqueueWrite(() async {
+      final clamped = fontSize.clamp(14.0, 26.0);
+      final currentSettings = _repo.getSettings();
+      await _repo.saveSettings(
+        currentSettings.copyWith(readingFontSize: clamped),
+      );
+      if (!mounted) return;
+      _refreshState();
+    });
   }
 
-  Future<void> updatePreferEmbeddedReader(bool preferEmbedded) async {
-    await _repo.saveSettings(
-      state.settings.copyWith(preferEmbeddedReader: preferEmbedded),
-    );
-    _refreshState();
-    unawaited(
-      _analytics.setUserProperty(
-        name: AnalyticsUserProperties.preferEmbeddedReader,
-        value: preferEmbedded.toString(),
-      ),
-    );
-    unawaited(
-      _analytics.logEvent(
-        AnalyticsEventNames.readerPreferenceChanged,
-        parameters: {'prefer_embedded': preferEmbedded},
-      ),
-    );
+  Future<void> updatePreferEmbeddedReader(bool preferEmbedded) {
+    return _enqueueWrite(() async {
+      final currentSettings = _repo.getSettings();
+      await _repo.saveSettings(
+        currentSettings.copyWith(preferEmbeddedReader: preferEmbedded),
+      );
+      if (!mounted) return;
+      _refreshState();
+      unawaited(
+        _analytics.setUserProperty(
+          name: AnalyticsUserProperties.preferEmbeddedReader,
+          value: preferEmbedded.toString(),
+        ),
+      );
+      unawaited(
+        _analytics.logEvent(
+          AnalyticsEventNames.readerPreferenceChanged,
+          parameters: {'prefer_embedded': preferEmbedded},
+        ),
+      );
+    });
   }
 
-  Future<void> updateBibleLanguage(WolLanguage language) async {
-    await _repo.saveSettings(
-      state.settings.copyWith(
-        bibleLanguageCode: language.mepsSymbol,
-        bibleLanguageName: language.name,
-        bibleLanguageLocale: language.locale,
-        bibleLanguageRsconf: language.rsconf,
-        bibleLanguageLib: language.lib,
-      ),
-    );
-    _refreshState();
-    unawaited(
-      _analytics.setUserProperty(
-        name: AnalyticsUserProperties.bibleLanguage,
-        value: language.mepsSymbol,
-      ),
-    );
-    unawaited(
-      _analytics.logEvent(
-        AnalyticsEventNames.bibleLanguageChanged,
-        parameters: {
-          'language_code': language.mepsSymbol,
-          'locale': language.locale,
-        },
-      ),
-    );
+  Future<void> updateBibleLanguage(WolLanguage language) {
+    return _enqueueWrite(() async {
+      final currentSettings = _repo.getSettings();
+      await _repo.saveSettings(
+        currentSettings.copyWith(
+          bibleLanguageCode: language.mepsSymbol,
+          bibleLanguageName: language.name,
+          bibleLanguageLocale: language.locale,
+          bibleLanguageRsconf: language.rsconf,
+          bibleLanguageLib: language.lib,
+        ),
+      );
+      if (!mounted) return;
+      _refreshState();
+      unawaited(
+        _analytics.setUserProperty(
+          name: AnalyticsUserProperties.bibleLanguage,
+          value: language.mepsSymbol,
+        ),
+      );
+      unawaited(
+        _analytics.logEvent(
+          AnalyticsEventNames.bibleLanguageChanged,
+          parameters: {
+            'language_code': language.mepsSymbol,
+            'locale': language.locale,
+          },
+        ),
+      );
+    });
   }
 
   Future<void> updateAnalyticsEnabled(
     bool enabled, {
     String source = 'settings',
-  }) async {
-    if (!enabled) {
-      await _analytics.logEvent(
-        AnalyticsEventNames.analyticsPreferenceChanged,
-        parameters: {'enabled': false, 'source': source},
-      );
-      await _analytics.setEnabled(false);
-    }
-
-    await _repo.saveSettings(
-      state.settings.copyWith(analyticsEnabled: enabled),
-    );
-    if (!mounted) return;
-    _refreshState();
-
-    if (enabled) {
-      await _analytics.setEnabled(true);
-      unawaited(
-        _analytics.logEvent(
+  }) {
+    return _enqueueWrite(() async {
+      if (!enabled) {
+        await _analytics.logEvent(
           AnalyticsEventNames.analyticsPreferenceChanged,
-          parameters: {'enabled': true, 'source': source},
-        ),
+          parameters: {'enabled': false, 'source': source},
+        );
+        await _analytics.setEnabled(false);
+        await _analytics.resetAnalyticsData();
+      }
+
+      final currentSettings = _repo.getSettings();
+      await _repo.saveSettings(
+        currentSettings.copyWith(analyticsEnabled: enabled),
       );
-      unawaited(
-        _analytics.setUserProperty(
-          name: AnalyticsUserProperties.themeMode,
-          value: state.settings.themeMode,
-        ),
-      );
-      unawaited(
-        _analytics.setUserProperty(
-          name: AnalyticsUserProperties.preferEmbeddedReader,
-          value: state.settings.preferEmbeddedReader.toString(),
-        ),
-      );
-      unawaited(
-        _analytics.setUserProperty(
-          name: AnalyticsUserProperties.remindersEnabled,
-          value: state.settings.remindersEnabled.toString(),
-        ),
-      );
-      unawaited(
-        _analytics.setUserProperty(
-          name: AnalyticsUserProperties.growthStage,
-          value: state.growthStage.name,
-        ),
-      );
-    }
+      if (!mounted) return;
+      _refreshState();
+
+      if (enabled) {
+        await _analytics.setEnabled(true);
+        if (!mounted) return;
+        unawaited(
+          _analytics.logEvent(
+            AnalyticsEventNames.analyticsPreferenceChanged,
+            parameters: {'enabled': true, 'source': source},
+          ),
+        );
+        _syncAnalyticsUserProperties();
+      }
+    });
   }
 
   Future<bool> updateReminderSettings({
@@ -875,89 +1096,102 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
     bool? snoozeEnabled,
     int? snoozeMinutes,
     String changedField = 'toggle',
-  }) async {
-    final nextSnoozeEnabled =
-        snoozeEnabled ?? state.settings.reminderSnoozeEnabled;
-    final nextSnoozeMinutes =
-        (snoozeMinutes ?? state.settings.reminderSnoozeMinutes).clamp(
-          ReminderService.minSnoozeMinutes,
-          ReminderService.maxSnoozeMinutes,
-        );
-    final timeOrToggleChanged =
-        enabled != state.settings.remindersEnabled ||
-        hour != state.settings.reminderHour ||
-        minute != state.settings.reminderMinute ||
-        nextSnoozeEnabled != state.settings.reminderSnoozeEnabled ||
-        nextSnoozeMinutes != state.settings.reminderSnoozeMinutes;
+  }) {
+    return _enqueueWrite(() async {
+      final initialSettings = _repo.getSettings();
+      final nextSnoozeEnabled =
+          snoozeEnabled ?? initialSettings.reminderSnoozeEnabled;
+      final nextSnoozeMinutes =
+          (snoozeMinutes ?? initialSettings.reminderSnoozeMinutes).clamp(
+            ReminderService.minSnoozeMinutes,
+            ReminderService.maxSnoozeMinutes,
+          );
+      final timeOrToggleChanged =
+          enabled != initialSettings.remindersEnabled ||
+          hour != initialSettings.reminderHour ||
+          minute != initialSettings.reminderMinute ||
+          nextSnoozeEnabled != initialSettings.reminderSnoozeEnabled ||
+          nextSnoozeMinutes != initialSettings.reminderSnoozeMinutes;
 
-    // If the user explicitly updates reminder settings, clear any prior
-    // dismissal for today unless they already completed today's reading.
-    final clearDismissed = enabled && timeOrToggleChanged;
-    final skipToday =
-        state.hasCompletedReadingToday ||
-        (!clearDismissed && state.isReminderDismissedToday);
+      // If the user explicitly updates reminder settings, clear any prior
+      // dismissal for today unless they already completed today's reading.
+      final now = DateTime.now();
+      final clearDismissed = enabled && timeOrToggleChanged;
+      final skipToday =
+          _hasCompletedReadingOnDate(
+            _repo.getGrowthState(),
+            _repo.getReadingHistory(),
+            now,
+          ) ||
+          (!clearDismissed &&
+              _isReminderDismissedForDate(initialSettings, now));
 
-    var active = false;
-    if (enabled) {
-      final granted = await _reminders.requestPermission();
-      if (granted) {
-        active = await _reminders.scheduleDailyReminder(
-          hour: hour,
-          minute: minute,
-          snoozeEnabled: nextSnoozeEnabled,
-          snoozeMinutes: nextSnoozeMinutes,
-          skipToday: skipToday,
-        );
+      var active = false;
+      if (enabled) {
+        final granted = await _reminders.requestPermission();
+        if (!mounted) return false;
+        if (granted) {
+          active = await _reminders.scheduleDailyReminder(
+            hour: hour,
+            minute: minute,
+            snoozeEnabled: nextSnoozeEnabled,
+            snoozeMinutes: nextSnoozeMinutes,
+            skipToday: skipToday,
+          );
+          if (!mounted) return false;
+        }
+      } else {
+        await _reminders.cancelDailyReminder();
+        active = false;
       }
-    } else {
-      await _reminders.cancelDailyReminder();
-      active = false;
-    }
 
-    await _repo.saveSettings(
-      state.settings.copyWith(
-        remindersEnabled: active,
-        reminderHour: hour,
-        reminderMinute: minute,
-        reminderSnoozeEnabled: nextSnoozeEnabled,
-        reminderSnoozeMinutes: nextSnoozeMinutes,
-        clearDismissedReminderDateKey: clearDismissed || !active,
-        clearReminderSnoozedUntil: clearDismissed || !active,
-      ),
-    );
-    _refreshState();
+      final freshSettings = _repo.getSettings();
+      await _repo.saveSettings(
+        freshSettings.copyWith(
+          remindersEnabled: active,
+          reminderHour: hour,
+          reminderMinute: minute,
+          reminderSnoozeEnabled: nextSnoozeEnabled,
+          reminderSnoozeMinutes: nextSnoozeMinutes,
+          clearDismissedReminderDateKey: clearDismissed || !active,
+          clearReminderSnoozedUntil: clearDismissed || !active,
+        ),
+      );
+      if (!mounted) return active;
+      _refreshState();
 
-    unawaited(
-      _analytics.setUserProperty(
-        name: AnalyticsUserProperties.remindersEnabled,
-        value: active.toString(),
-      ),
-    );
-    unawaited(
-      _analytics.logEvent(
-        AnalyticsEventNames.reminderSettingsUpdated,
-        parameters: {
-          'enabled': active,
-          'reminder_hour': hour,
-          'snooze_enabled': nextSnoozeEnabled,
-          'snooze_minutes': nextSnoozeMinutes,
-          'changed_field': changedField,
-        },
-      ),
-    );
-    if (enabled && !active) {
+      unawaited(
+        _analytics.setUserProperty(
+          name: AnalyticsUserProperties.remindersEnabled,
+          value: active.toString(),
+        ),
+      );
       unawaited(
         _analytics.logEvent(
-          AnalyticsEventNames.notificationPermissionDenied,
+          AnalyticsEventNames.reminderSettingsUpdated,
           parameters: {
-            'source': changedField == 'time'
-                ? 'settings_time'
-                : 'settings_toggle',
+            'enabled': active,
+            'reminder_hour': hour,
+            'snooze_enabled': nextSnoozeEnabled,
+            'snooze_minutes': nextSnoozeMinutes,
+            'changed_field': changedField,
           },
         ),
       );
-    }
-    return active;
+      if (enabled && !active) {
+        unawaited(
+          _analytics.logEvent(
+            AnalyticsEventNames.notificationPermissionDenied,
+            parameters: {
+              'source': changedField == 'time'
+                  ? 'settings_time'
+                  : 'settings_toggle',
+            },
+          ),
+        );
+      }
+      return active;
+    });
   }
 
   /// Dismisses today's reminder and cancels all pending snooze follow-ups for
@@ -965,38 +1199,42 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
   Future<void> dismissReminderForToday({
     DateTime? now,
     ReminderActionSource source = ReminderActionSource.inAppBanner,
-  }) async {
-    final effectiveNow = now ?? DateTime.now();
-    final dateKey = MustardSeedGrowthEngine.toLocalDateKey(effectiveNow);
-    await _repo.saveSettings(
-      state.settings.copyWith(
+  }) {
+    return _enqueueWrite(() async {
+      final effectiveNow = now ?? DateTime.now();
+      final dateKey = MustardSeedGrowthEngine.toLocalDateKey(effectiveNow);
+      final currentSettings = _repo.getSettings();
+      final updatedSettings = currentSettings.copyWith(
         dismissedReminderDateKey: dateKey,
         clearReminderSnoozedUntil: true,
-      ),
-    );
-    _refreshState();
-    unawaited(
-      _analytics.logEvent(
-        AnalyticsEventNames.reminderDismissedToday,
-        parameters: {'source': source.value},
-      ),
-    );
-
-    try {
-      if (state.settings.remindersEnabled) {
-        await _reminders.scheduleDailyReminder(
-          hour: state.settings.reminderHour,
-          minute: state.settings.reminderMinute,
-          snoozeEnabled: state.settings.reminderSnoozeEnabled,
-          snoozeMinutes: state.settings.reminderSnoozeMinutes,
-          skipToday: true,
-        );
-      } else {
-        await _reminders.cancelSnoozeReminders();
+      );
+      await _repo.saveSettings(updatedSettings);
+      if (mounted) {
+        _refreshState();
       }
-    } catch (error, stackTrace) {
-      _logWarn('Failed to dismiss reminder for today', error, stackTrace);
-    }
+      unawaited(
+        _analytics.logEvent(
+          AnalyticsEventNames.reminderDismissedToday,
+          parameters: {'source': source.value},
+        ),
+      );
+
+      try {
+        if (updatedSettings.remindersEnabled) {
+          await _reminders.scheduleDailyReminder(
+            hour: updatedSettings.reminderHour,
+            minute: updatedSettings.reminderMinute,
+            snoozeEnabled: updatedSettings.reminderSnoozeEnabled,
+            snoozeMinutes: updatedSettings.reminderSnoozeMinutes,
+            skipToday: true,
+          );
+        } else {
+          await _reminders.cancelSnoozeReminders();
+        }
+      } catch (error, stackTrace) {
+        _logWarn('Failed to dismiss reminder for today', error, stackTrace);
+      }
+    });
   }
 
   /// Snoozes the active reminder by [snoozeMinutes] (defaults to user's setting)
@@ -1005,51 +1243,112 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
     int? snoozeMinutes,
     DateTime? now,
     ReminderActionSource source = ReminderActionSource.inAppBanner,
-  }) async {
-    if (!state.settings.remindersEnabled) return false;
-    final minutes = (snoozeMinutes ?? state.settings.reminderSnoozeMinutes)
-        .clamp(
-          ReminderService.minSnoozeMinutes,
-          ReminderService.maxSnoozeMinutes,
+  }) {
+    return _enqueueWrite(() async {
+      final currentSettings = _repo.getSettings();
+      if (!currentSettings.remindersEnabled) return false;
+      final minutes =
+          (snoozeMinutes ?? currentSettings.reminderSnoozeMinutes).clamp(
+            ReminderService.minSnoozeMinutes,
+            ReminderService.maxSnoozeMinutes,
+          );
+      try {
+        final scheduled = await _reminders.snoozeReminder(
+          snoozeMinutes: minutes,
+          reminderHour: currentSettings.reminderHour,
+          reminderMinute: currentSettings.reminderMinute,
+          snoozeEnabled: currentSettings.reminderSnoozeEnabled,
         );
-    try {
-      final scheduled = await _reminders.snoozeReminder(
-        snoozeMinutes: minutes,
-        reminderHour: state.settings.reminderHour,
-        reminderMinute: state.settings.reminderMinute,
-      );
-      if (!scheduled) return false;
-      final effectiveNow = (now ?? DateTime.now()).toUtc();
-      await _repo.saveSettings(
-        state.settings.copyWith(
-          reminderSnoozedUntil: effectiveNow.add(Duration(minutes: minutes)),
-        ),
-      );
-      if (mounted) {
-        _refreshState();
+        if (!scheduled) return false;
+        final effectiveNow = (now ?? DateTime.now()).toUtc();
+        final freshSettings = _repo.getSettings();
+        await _repo.saveSettings(
+          freshSettings.copyWith(
+            reminderSnoozedUntil: effectiveNow.add(Duration(minutes: minutes)),
+          ),
+        );
+        if (mounted) {
+          _refreshState();
+        }
+        unawaited(
+          _analytics.logEvent(
+            AnalyticsEventNames.reminderSnoozed,
+            parameters: {'snooze_minutes': minutes, 'source': source.value},
+          ),
+        );
+        return true;
+      } catch (error, stackTrace) {
+        _logWarn('Failed to snooze reminder', error, stackTrace);
+        return false;
       }
-      unawaited(
-        _analytics.logEvent(
-          AnalyticsEventNames.reminderSnoozed,
-          parameters: {'snooze_minutes': minutes, 'source': source.value},
-        ),
-      );
-      return true;
-    } catch (error, stackTrace) {
-      _logWarn('Failed to snooze reminder', error, stackTrace);
-      return false;
-    }
+    });
   }
 
-  /// Synchronizes the OS notification schedule with today's completion and
-  /// dismissal state so snooze follow-ups stop once completed or dismissed.
-  Future<void> syncDailyReminders({DateTime? now}) async {
-    final settings = state.settings;
-    if (!settings.remindersEnabled) return;
+  /// Synchronizes the OS notification schedule with any pending background
+  /// notification actions and today's completion/dismissal state.
+  Future<void> syncDailyReminders({DateTime? now}) {
+    return _enqueueWrite(() => _syncDailyRemindersImpl(now: now));
+  }
+
+  Future<void> _syncDailyRemindersImpl({DateTime? now}) async {
     final effectiveNow = now ?? DateTime.now();
+    PendingBackgroundReminderAction? pendingAction;
+    try {
+      pendingAction = await _reminders.consumeBackgroundAction();
+    } catch (error, stackTrace) {
+      _logWarn(
+        'Failed to consume background reminder action',
+        error,
+        stackTrace,
+      );
+    }
+
+    var settings = _repo.getSettings();
+    if (pendingAction != null) {
+      final dismissedKey = pendingAction.dismissedDateKey;
+      final snoozedUntil = pendingAction.snoozedUntil;
+      final hasValidDismiss =
+          dismissedKey != null &&
+          MustardSeedGrowthEngine.isValidDateKey(dismissedKey);
+      if (hasValidDismiss) {
+        settings = settings.copyWith(
+          dismissedReminderDateKey: dismissedKey,
+          clearReminderSnoozedUntil: true,
+        );
+        await _repo.saveSettings(settings);
+        if (mounted) {
+          _refreshState();
+        }
+      } else if (snoozedUntil != null) {
+        settings = settings.copyWith(
+          reminderSnoozedUntil: snoozedUntil.toUtc(),
+        );
+        await _repo.saveSettings(settings);
+        if (mounted) {
+          _refreshState();
+        }
+      }
+    }
+
+    if (!settings.remindersEnabled) return;
+
     final skipToday =
-        state.hasCompletedReadingOnDate(effectiveNow) ||
-        state.isReminderDismissedForDate(effectiveNow);
+        _hasCompletedReadingOnDate(
+          _repo.getGrowthState(),
+          _repo.getReadingHistory(),
+          effectiveNow,
+        ) ||
+        _isReminderDismissedForDate(settings, effectiveNow);
+
+    // Do not overwrite an active manual snooze schedule unless today's reminder
+    // is now skipped (completed or dismissed).
+    final snoozedUntil = settings.reminderSnoozedUntil;
+    if (!skipToday &&
+        snoozedUntil != null &&
+        effectiveNow.toUtc().isBefore(snoozedUntil.toUtc())) {
+      return;
+    }
+
     try {
       await _reminders.scheduleDailyReminder(
         hour: settings.reminderHour,
@@ -1089,49 +1388,53 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
   Future<bool> maybeRequestInAppReview({
     required CompletionFeedback feedback,
     DateTime? now,
-  }) async {
-    final effectiveNow = now ?? DateTime.now();
-    final eligible = _reviewPolicy.shouldPrompt(
-      newlyCompleted: feedback.newlyCompleted,
-      wasRestored: feedback.wasRestored,
-      profile: state.profile,
-      growthState: state.growthState,
-      settings: state.settings,
-      now: effectiveNow,
-    );
-    if (!eligible) return false;
-
-    try {
-      final available = await _reviewService.isAvailable();
-      if (!available) return false;
-
-      final requested = await _reviewService.requestReview();
-      if (!requested || !mounted) return false;
-
-      final nextPromptCount = state.settings.reviewPromptCount + 1;
-      await _repo.saveSettings(
-        state.settings.copyWith(
-          reviewPromptCount: nextPromptCount,
-          lastReviewPromptAt: effectiveNow.toUtc(),
-        ),
+  }) {
+    return _enqueueWrite(() async {
+      final effectiveNow = now ?? DateTime.now();
+      final eligible = _reviewPolicy.shouldPrompt(
+        newlyCompleted: feedback.newlyCompleted,
+        wasRestored: feedback.wasRestored,
+        profile: _repo.getProfile(),
+        growthState: _repo.getGrowthState(),
+        settings: _repo.getSettings(),
+        now: effectiveNow,
       );
-      if (!mounted) return true;
-      _refreshState();
-      unawaited(
-        _analytics.logEvent(
-          AnalyticsEventNames.inAppReviewPrompted,
-          parameters: {
-            'prompt_count': nextPromptCount,
-            'lifetime_sessions': state.growthState.lifetimeSessions,
-            'current_streak': state.growthState.currentStreak,
-          },
-        ),
-      );
-      return true;
-    } catch (error, stackTrace) {
-      _logWarn('Failed to trigger in-app review prompt', error, stackTrace);
-      return false;
-    }
+      if (!eligible) return false;
+
+      try {
+        final available = await _reviewService.isAvailable();
+        if (!available || !mounted) return false;
+
+        final requested = await _reviewService.requestReview();
+        if (!requested || !mounted) return false;
+
+        final freshSettings = _repo.getSettings();
+        final nextPromptCount = freshSettings.reviewPromptCount + 1;
+        await _repo.saveSettings(
+          freshSettings.copyWith(
+            reviewPromptCount: nextPromptCount,
+            lastReviewPromptAt: effectiveNow.toUtc(),
+          ),
+        );
+        if (!mounted) return true;
+        _refreshState();
+        final growthState = _repo.getGrowthState();
+        unawaited(
+          _analytics.logEvent(
+            AnalyticsEventNames.inAppReviewPrompted,
+            parameters: {
+              'prompt_count': nextPromptCount,
+              'lifetime_sessions': growthState.lifetimeSessions,
+              'current_streak': growthState.currentStreak,
+            },
+          ),
+        );
+        return true;
+      } catch (error, stackTrace) {
+        _logWarn('Failed to trigger in-app review prompt', error, stackTrace);
+        return false;
+      }
+    });
   }
 
   /// Opens the platform store listing from Settings and suppresses future
@@ -1139,48 +1442,54 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
   Future<bool> openStoreReviewListing({
     String? iosAppStoreId,
     String source = 'settings',
-  }) async {
-    if (!state.settings.hasTappedStoreReview) {
-      await _repo.saveSettings(
-        state.settings.copyWith(hasTappedStoreReview: true),
-      );
-      if (mounted) {
-        _refreshState();
+  }) {
+    return _enqueueWrite(() async {
+      final currentSettings = _repo.getSettings();
+      if (!currentSettings.hasTappedStoreReview) {
+        await _repo.saveSettings(
+          currentSettings.copyWith(hasTappedStoreReview: true),
+        );
+        if (mounted) {
+          _refreshState();
+        }
       }
-    }
 
-    var opened = false;
-    try {
-      opened = await _reviewService.openStoreListing(
-        appStoreId: iosAppStoreId ?? StoreConfig.iosAppStoreId,
+      var opened = false;
+      try {
+        opened = await _reviewService.openStoreListing(
+          appStoreId: iosAppStoreId ?? StoreConfig.iosAppStoreId,
+        );
+      } catch (error, stackTrace) {
+        _logWarn('Failed to open store review listing', error, stackTrace);
+        opened = false;
+      }
+      unawaited(
+        _analytics.logEvent(
+          AnalyticsEventNames.storeReviewOpened,
+          parameters: {'opened': opened, 'source': source},
+        ),
       );
-    } catch (error, stackTrace) {
-      _logWarn('Failed to open store review listing', error, stackTrace);
-      opened = false;
-    }
-    unawaited(
-      _analytics.logEvent(
-        AnalyticsEventNames.storeReviewOpened,
-        parameters: {'opened': opened, 'source': source},
-      ),
-    );
-    return opened;
+      return opened;
+    });
   }
 
-  Future<void> resetReadingPlan() async {
-    final completedBeforeReset = state.completedAssignmentIds.length;
-    final lifetimeSessions = state.growthState.lifetimeSessions;
-    await _repo.resetReadingPlanProgress();
-    _refreshState();
-    unawaited(
-      _analytics.logEvent(
-        AnalyticsEventNames.readingPlanReset,
-        parameters: {
-          'completed_count_before_reset': completedBeforeReset,
-          'lifetime_sessions': lifetimeSessions,
-        },
-      ),
-    );
+  Future<void> resetReadingPlan() {
+    return _enqueueWrite(() async {
+      final completedBeforeReset = _repo.getCompletedAssignmentIds().length;
+      final lifetimeSessions = _repo.getGrowthState().lifetimeSessions;
+      await _repo.resetReadingPlanProgress();
+      if (!mounted) return;
+      _refreshState();
+      unawaited(
+        _analytics.logEvent(
+          AnalyticsEventNames.readingPlanReset,
+          parameters: {
+            'completed_count_before_reset': completedBeforeReset,
+            'lifetime_sessions': lifetimeSessions,
+          },
+        ),
+      );
+    });
   }
 
   String exportUserDataJson() => _repo.exportAllUserDataJson();
@@ -1205,8 +1514,11 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
       return const ValidatedBackupSelection.cancelled();
     }
     final payload = _repo.parseBackupJson(jsonContent);
+    final trimmedName = pickResult.fileName?.trim();
     return ValidatedBackupSelection.picked(
-      fileName: pickResult.fileName ?? 'backup.json',
+      fileName: (trimmedName != null && trimmedName.isNotEmpty)
+          ? trimmedName
+          : null,
       payload: payload,
     );
   }
@@ -1220,22 +1532,36 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
 
   /// Replaces all local Hive user data from a validated [payload],
   /// then refreshes app state and re-syncs daily reminder notifications.
-  Future<RestoreBackupResult> restoreBackupPayload(
-    BackupPayload payload,
-  ) async {
-    await _repo.restoreAllUserData(payload);
-    _refreshState();
-    await _analytics.setEnabled(state.settings.analyticsEnabled);
-    final result = await _syncRemindersAfterRestore();
-    if (result.remindersPermissionDenied) {
-      unawaited(
-        _analytics.logEvent(
-          AnalyticsEventNames.notificationPermissionDenied,
-          parameters: {'source': 'backup_restore'},
-        ),
-      );
-    }
-    return result;
+  Future<RestoreBackupResult> restoreBackupPayload(BackupPayload payload) {
+    return _enqueueWrite(() async {
+      await _repo.restoreAllUserData(payload);
+      if (mounted) {
+        _refreshState();
+      }
+      try {
+        await _reminders.consumeBackgroundAction();
+      } catch (_) {
+        // Ignore stale background action errors during restore.
+      }
+      final restoredAnalyticsEnabled = _repo.getSettings().analyticsEnabled;
+      await _analytics.setEnabled(restoredAnalyticsEnabled);
+      if (!restoredAnalyticsEnabled) {
+        await _analytics.resetAnalyticsData();
+      }
+      final result = await _syncRemindersAfterRestore();
+      if (restoredAnalyticsEnabled) {
+        _syncAnalyticsUserProperties();
+      }
+      if (result.remindersPermissionDenied) {
+        unawaited(
+          _analytics.logEvent(
+            AnalyticsEventNames.notificationPermissionDenied,
+            parameters: {'source': 'backup_restore'},
+          ),
+        );
+      }
+      return result;
+    });
   }
 
   Future<RestoreBackupResult> _syncRemindersAfterRestore() async {
@@ -1253,13 +1579,20 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
     try {
       final granted = await _reminders.requestPermission();
       if (granted) {
+        final now = DateTime.now();
+        final skipToday =
+            _hasCompletedReadingOnDate(
+              _repo.getGrowthState(),
+              _repo.getReadingHistory(),
+              now,
+            ) ||
+            _isReminderDismissedForDate(restoredSettings, now);
         active = await _reminders.scheduleDailyReminder(
           hour: restoredSettings.reminderHour,
           minute: restoredSettings.reminderMinute,
           snoozeEnabled: restoredSettings.reminderSnoozeEnabled,
           snoozeMinutes: restoredSettings.reminderSnoozeMinutes,
-          skipToday:
-              state.hasCompletedReadingToday || state.isReminderDismissedToday,
+          skipToday: skipToday,
         );
       }
     } catch (error, stackTrace) {
@@ -1268,10 +1601,13 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
     }
 
     if (!active) {
+      final latestSettings = _repo.getSettings();
       await _repo.saveSettings(
-        restoredSettings.copyWith(remindersEnabled: false),
+        latestSettings.copyWith(remindersEnabled: false),
       );
-      _refreshState();
+      if (mounted) {
+        _refreshState();
+      }
       return const RestoreBackupResult(
         remindersEnabled: false,
         remindersPermissionDenied: true,

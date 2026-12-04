@@ -203,6 +203,8 @@ class MustardSeedGrowthEngine {
     ),
   ];
 
+  static final RegExp _dateKeyPattern = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+
   /// Formats a local [DateTime] into a canonical `YYYY-MM-DD` key.
   static String toLocalDateKey(DateTime dateTime) {
     final local = dateTime.toLocal();
@@ -211,6 +213,18 @@ class MustardSeedGrowthEngine {
     final d = local.day.toString().padLeft(2, '0');
     return '$y-$m-$d';
   }
+
+  /// Parses a canonical `YYYY-MM-DD` [key] into a local calendar [DateTime],
+  /// returning `null` if malformed or an invalid calendar date (e.g. `2026-02-31`).
+  static DateTime? parseDateKey(String key) {
+    final utc = _parseDateKeyToUtcMidnight(key);
+    if (utc == null) return null;
+    return DateTime(utc.year, utc.month, utc.day);
+  }
+
+  /// Whether [key] is a valid canonical `YYYY-MM-DD` calendar date.
+  static bool isValidDateKey(String key) =>
+      _parseDateKeyToUtcMidnight(key) != null;
 
   /// Computes exact calendar days between two `YYYY-MM-DD` date keys (DST-safe).
   static int calendarDaysBetween(String earlierKey, String laterKey) {
@@ -221,13 +235,18 @@ class MustardSeedGrowthEngine {
   }
 
   static DateTime? _parseDateKeyToUtcMidnight(String key) {
+    if (!_dateKeyPattern.hasMatch(key)) return null;
     final parts = key.split('-');
-    if (parts.length != 3) return null;
     final y = int.tryParse(parts[0]);
     final m = int.tryParse(parts[1]);
     final d = int.tryParse(parts[2]);
     if (y == null || m == null || d == null) return null;
-    return DateTime.utc(y, m, d);
+    if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+    final parsed = DateTime.utc(y, m, d);
+    if (parsed.year != y || parsed.month != m || parsed.day != d) {
+      return null;
+    }
+    return parsed;
   }
 
   /// Calculates the growth stage from lifetime completed reading sessions.
@@ -296,7 +315,9 @@ class MustardSeedGrowthEngine {
   /// Does not mutate lifetime progress or award growth for simply opening the app.
   UserGrowthState evaluateForDate(UserGrowthState state, DateTime now) {
     final lastKey = state.lastCompletedDateKey;
-    if (lastKey == null || state.lifetimeSessions == 0) {
+    final lastDate =
+        lastKey == null ? null : _parseDateKeyToUtcMidnight(lastKey);
+    if (lastDate == null || state.lifetimeSessions == 0) {
       return state.copyWith(
         conditionIndex: PlantCondition.healthy.index,
         currentStreak: 0,
@@ -304,10 +325,11 @@ class MustardSeedGrowthEngine {
     }
 
     final todayKey = toLocalDateKey(now);
-    final daysSinceLast = calendarDaysBetween(lastKey, todayKey);
+    final todayDate = _parseDateKeyToUtcMidnight(todayKey)!;
+    final daysSinceLast = todayDate.difference(lastDate).inDays;
 
     if (daysSinceLast <= 1) {
-      // Read today (0) or yesterday (1): streak stays intact, plant is healthy.
+      // Read today (0), yesterday (1), or backward clock shift (< 0): streak stays intact.
       return state.copyWith(conditionIndex: PlantCondition.healthy.index);
     }
 
@@ -331,29 +353,54 @@ class MustardSeedGrowthEngine {
     required int chaptersRead,
     required DateTime completedAt,
   }) {
+    final safeChaptersRead = chaptersRead < 0 ? 0 : chaptersRead;
     final evaluated = evaluateForDate(currentState, completedAt);
     final wasRestored =
         evaluated.conditionIndex != PlantCondition.healthy.index;
 
     final todayKey = toLocalDateKey(completedAt);
+    final todayDate = _parseDateKeyToUtcMidnight(todayKey)!;
     final lastKey = currentState.lastCompletedDateKey;
+    final lastDate =
+        lastKey == null ? null : _parseDateKeyToUtcMidnight(lastKey);
 
     final int newStreak;
-    if (lastKey == null) {
+    final String effectiveLastDateKey;
+    final DateTime effectiveLastAt;
+    if (lastDate == null) {
       newStreak = 1;
+      effectiveLastDateKey = todayKey;
+      effectiveLastAt = completedAt;
     } else {
-      final delta = calendarDaysBetween(lastKey, todayKey);
-      if (delta <= 0) {
+      final delta = todayDate.difference(lastDate).inDays;
+      if (delta < 0) {
+        // Backward clock or westward date-line travel: preserve later date key and streak.
+        newStreak = currentState.currentStreak > 0
+            ? currentState.currentStreak
+            : 1;
+        effectiveLastDateKey = lastKey!;
+        final existingLastAt = currentState.lastCompletedAt;
+        effectiveLastAt =
+            (existingLastAt != null && existingLastAt.isAfter(completedAt))
+            ? existingLastAt
+            : completedAt;
+      } else if (delta == 0) {
         // Additional reading completed on the same calendar day.
         newStreak = currentState.currentStreak > 0
             ? currentState.currentStreak
             : 1;
+        effectiveLastDateKey = todayKey;
+        effectiveLastAt = completedAt;
       } else if (delta == 1) {
         // Consecutive calendar day.
         newStreak = currentState.currentStreak + 1;
+        effectiveLastDateKey = todayKey;
+        effectiveLastAt = completedAt;
       } else {
         // Returning after missed days: restoration begins immediately!
         newStreak = 1;
+        effectiveLastDateKey = todayKey;
+        effectiveLastAt = completedAt;
       }
     }
 
@@ -361,7 +408,8 @@ class MustardSeedGrowthEngine {
         ? newStreak
         : currentState.longestStreak;
     final newLifetimeSessions = currentState.lifetimeSessions + 1;
-    final newLifetimeChapters = currentState.lifetimeChapters + chaptersRead;
+    final newLifetimeChapters =
+        currentState.lifetimeChapters + safeChaptersRead;
 
     final previousStage = GrowthStage.fromIndex(currentState.stageIndex);
     final newStage = stageForSessions(newLifetimeSessions);
@@ -396,8 +444,8 @@ class MustardSeedGrowthEngine {
       longestStreak: newLongestStreak,
       lifetimeSessions: newLifetimeSessions,
       lifetimeChapters: newLifetimeChapters,
-      lastCompletedDateKey: todayKey,
-      lastCompletedAt: completedAt,
+      lastCompletedDateKey: effectiveLastDateKey,
+      lastCompletedAt: effectiveLastAt,
       unlockedMilestoneIds: updatedUnlockedIds,
     );
 

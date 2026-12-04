@@ -218,6 +218,18 @@ class FilePickerBackupFileService implements BackupFileService {
       throw const BackupFileException(
         'Could not open the selected backup file. Please try again.',
       );
+    } finally {
+      if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
+        try {
+          await FilePicker.platform.clearTemporaryFiles();
+        } catch (error, stackTrace) {
+          _logError(
+            'Failed to clear temporary backup picker files',
+            error,
+            stackTrace,
+          );
+        }
+      }
     }
   }
 

@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:developer' as developer;
+
 import 'package:url_launcher/url_launcher.dart';
 
 import 'wol_language.dart';
@@ -136,21 +139,11 @@ class BibleResourceService {
       );
     }
 
-    if (bookNum == null || chapter <= 0) {
-      return Uri.https('www.jw.org', '/finder', {
-        'wtlocale': safeLanguage.mepsSymbol,
-        'prefer': 'lang',
-        'pub': 'nwt',
-      });
-    }
-
-    final bibleCode =
-        '${bookNum.toString().padLeft(2, '0')}${chapter.toString().padLeft(3, '0')}001';
-    return Uri.https('www.jw.org', '/finder', {
-      'wtlocale': safeLanguage.mepsSymbol,
-      'prefer': 'lang',
-      'bible': bibleCode,
-    });
+    return _buildFinderUri(
+      bookNum: bookNum,
+      chapter: chapter,
+      language: safeLanguage,
+    );
   }
 
   /// Returns a validated HTTPS [Uri] for watching a sign-language Bible
@@ -162,9 +155,21 @@ class BibleResourceService {
   }) {
     final safeLanguage = _sanitizeLanguage(language);
     final bookNum = bookNumbers[book];
+    return _buildFinderUri(
+      bookNum: bookNum,
+      chapter: chapter,
+      language: safeLanguage,
+    );
+  }
+
+  static Uri _buildFinderUri({
+    required int? bookNum,
+    required int chapter,
+    required WolLanguage language,
+  }) {
     if (bookNum == null || chapter <= 0) {
       return Uri.https('www.jw.org', '/finder', {
-        'wtlocale': safeLanguage.mepsSymbol,
+        'wtlocale': language.mepsSymbol,
         'prefer': 'lang',
         'pub': 'nwt',
       });
@@ -173,19 +178,28 @@ class BibleResourceService {
     final bibleCode =
         '${bookNum.toString().padLeft(2, '0')}${chapter.toString().padLeft(3, '0')}001';
     return Uri.https('www.jw.org', '/finder', {
-      'wtlocale': safeLanguage.mepsSymbol,
+      'wtlocale': language.mepsSymbol,
       'prefer': 'lang',
       'bible': bibleCode,
     });
   }
 
-  static final RegExp _safeTokenPattern = RegExp(r'^[A-Za-z0-9._-]+$');
+  static const int maxTokenLength = 32;
+  static final RegExp _safeTokenPattern = RegExp(
+    r'^[A-Za-z0-9][A-Za-z0-9_-]*$',
+  );
+
+  /// Returns whether [value] is a bounded single path/query token without dot segments.
+  static bool isSafeToken(String value) =>
+      value.isNotEmpty &&
+      value.length <= maxTokenLength &&
+      _safeTokenPattern.hasMatch(value);
 
   static WolLanguage _sanitizeLanguage(WolLanguage language) {
-    if (!_safeTokenPattern.hasMatch(language.mepsSymbol) ||
-        !_safeTokenPattern.hasMatch(language.locale) ||
-        !_safeTokenPattern.hasMatch(language.rsconf) ||
-        !_safeTokenPattern.hasMatch(language.lib)) {
+    if (!isSafeToken(language.mepsSymbol) ||
+        !isSafeToken(language.locale) ||
+        !isSafeToken(language.rsconf) ||
+        !isSafeToken(language.lib)) {
       return WolLanguage.english;
     }
     return language;
@@ -205,7 +219,24 @@ class BibleResourceService {
     if (!isTrustedUri(uri)) {
       return false;
     }
-    return launchUrl(uri, mode: LaunchMode.externalApplication);
+    try {
+      return await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (error, stackTrace) {
+      developer.log(
+        jsonEncode({
+          'timestamp': DateTime.now().toUtc().toIso8601String(),
+          'level': 'warn',
+          'message': 'BibleResourceService.launchTrustedUrl failed',
+          'errorType': error.runtimeType.toString(),
+          'errorMessage': error.toString(),
+          'host': uri.host,
+        }),
+        name: 'BibleResourceService',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      return false;
+    }
   }
 
   static String? _toJwSlug(String book) {

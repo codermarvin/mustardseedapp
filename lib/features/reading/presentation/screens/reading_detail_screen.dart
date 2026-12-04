@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -49,6 +51,7 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
   void didUpdateWidget(covariant ReadingDetailScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.assignmentId != widget.assignmentId) {
+      _isCompleting = false;
       _syncLastOpened();
     }
   }
@@ -59,7 +62,8 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
       try {
         final plan = await ref.read(readingPlanProvider.future);
         if (!mounted) return;
-        if (plan.assignmentById(widget.assignmentId) != null) {
+        if (plan.assignmentById(widget.assignmentId) != null &&
+            !ref.read(mustardSeedProvider).isCompleted(widget.assignmentId)) {
           await ref
               .read(mustardSeedProvider.notifier)
               .setLastOpenedAssignment(widget.assignmentId);
@@ -149,6 +153,7 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
 
   Future<void> _markCompleted(ReadingAssignment assignment) async {
     if (_isCompleting) return;
+    final completingAssignmentId = assignment.id;
     setState(() => _isCompleting = true);
     try {
       final feedback = await ref
@@ -192,11 +197,32 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
       await ref
           .read(mustardSeedProvider.notifier)
           .maybeRequestInAppReview(feedback: feedback);
+    } catch (error, stackTrace) {
+      _logError('Failed to complete reading assignment', error, stackTrace);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.readingCompleteError)),
+      );
     } finally {
-      if (mounted) {
+      if (mounted && widget.assignmentId == completingAssignmentId) {
         setState(() => _isCompleting = false);
       }
     }
+  }
+
+  static void _logError(String message, Object error, StackTrace stackTrace) {
+    developer.log(
+      jsonEncode({
+        'timestamp': DateTime.now().toUtc().toIso8601String(),
+        'level': 'error',
+        'message': message,
+        'errorType': error.runtimeType.toString(),
+        'errorMessage': error.toString(),
+      }),
+      name: 'ReadingDetailScreen',
+      error: error,
+      stackTrace: stackTrace,
+    );
   }
 
   void _navigateToAssignment(
@@ -220,7 +246,13 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
       ),
     );
     if (widget.isPrimaryTab) {
-      ref.read(mustardSeedProvider.notifier).setLastOpenedAssignment(target.id);
+      if (isCompleted) {
+        context.push('/reading/${target.id}');
+      } else {
+        ref
+            .read(mustardSeedProvider.notifier)
+            .setLastOpenedAssignment(target.id);
+      }
     } else {
       context.pushReplacement('/reading/${target.id}');
     }
@@ -238,14 +270,19 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
       loading: () => Scaffold(
         body: LoadingState(label: l10n.readingDetailLoadingLabel),
       ),
-      error: (err, _) => Scaffold(
-        appBar: AppBar(title: Text(l10n.readingDetailAppBarFallback)),
-        body: EmptyState(
-          icon: Icons.menu_book_outlined,
-          title: l10n.readTabLoadErrorTitle,
-          message: l10n.commonErrorMessage('$err'),
-        ),
-      ),
+      error: (err, stackTrace) {
+        _logError('Failed to load reading schedule', err, stackTrace);
+        return Scaffold(
+          appBar: AppBar(title: Text(l10n.readingDetailAppBarFallback)),
+          body: EmptyState(
+            icon: Icons.menu_book_outlined,
+            title: l10n.readTabLoadErrorTitle,
+            message: l10n.planLoadErrorMessage,
+            actionLabel: l10n.commonRetry,
+            onAction: () => ref.invalidate(readingPlanProvider),
+          ),
+        );
+      },
       data: (plan) {
         final assignment = plan.assignmentById(widget.assignmentId);
         if (assignment == null) {
@@ -691,7 +728,9 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                                       assignment: assignment,
                                       book: reading.book,
                                       chapter: ch,
-                                      mode: _ChapterOpenMode.read,
+                                      mode: isSignLanguage
+                                          ? _ChapterOpenMode.watch
+                                          : _ChapterOpenMode.read,
                                       source: 'chapter_chip',
                                     ),
                                   );

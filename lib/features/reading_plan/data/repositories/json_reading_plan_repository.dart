@@ -32,13 +32,22 @@ class JsonReadingPlanRepository implements ReadingPlanRepository {
     }
     final rawJson = await _assetBundle.loadString(assetPath);
     final decoded = jsonDecode(rawJson);
-    if (decoded is! Map<String, dynamic>) {
+    if (decoded is! Map) {
       throw const FormatException(
         'Bible reading schedule root must be an object',
       );
     }
+    final rootMap = <String, dynamic>{};
+    for (final entry in decoded.entries) {
+      if (entry.key is! String) {
+        throw const FormatException(
+          'Bible reading schedule root keys must be strings',
+        );
+      }
+      rootMap[entry.key as String] = entry.value;
+    }
 
-    final model = ReadingPlanModel.fromJson(decoded);
+    final model = ReadingPlanModel.fromJson(rootMap);
     final plan = model.toEntity();
     _validatePlan(plan);
     _cachedPlan = plan;
@@ -57,8 +66,15 @@ class JsonReadingPlanRepository implements ReadingPlanRepository {
     return plan.assignmentByDay(day);
   }
 
-  /// Validates schedule integrity: unique IDs, contiguous day numbers, non-empty readings.
+  /// Validates schedule integrity: unique section/assignment IDs, contiguous day numbers, non-empty readings.
   void _validatePlan(ReadingPlan plan) {
+    final seenSectionIds = <String>{};
+    for (final section in plan.sections) {
+      if (!seenSectionIds.add(section.id)) {
+        throw FormatException('Duplicate section id: ${section.id}');
+      }
+    }
+
     final seenIds = <String>{};
     final seenDays = <int>{};
     for (final assignment in plan.allAssignments) {
@@ -70,6 +86,12 @@ class JsonReadingPlanRepository implements ReadingPlanRepository {
       }
       if (assignment.readings.isEmpty) {
         throw FormatException('Assignment ${assignment.id} has no readings');
+      }
+    }
+
+    for (var day = 1; day <= plan.allAssignments.length; day++) {
+      if (!seenDays.contains(day)) {
+        throw FormatException('Missing assignment day: $day');
       }
     }
   }

@@ -7,6 +7,7 @@ import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.util.TimeZone
 
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -17,6 +18,16 @@ class MainActivity : FlutterActivity() {
         ).setMethodCallHandler { call, result ->
             if (call.method == "openNotificationSettings") {
                 result.success(openNotificationSettings())
+            } else {
+                result.notImplemented()
+            }
+        }
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            TIMEZONE_CHANNEL
+        ).setMethodCallHandler { call, result ->
+            if (call.method == "getLocalTimezone") {
+                result.success(TimeZone.getDefault().id)
             } else {
                 result.notImplemented()
             }
@@ -54,5 +65,6 @@ class MainActivity : FlutterActivity() {
     companion object {
         private const val SYSTEM_SETTINGS_CHANNEL =
             "com.marvinaquino.mustardseed.app/system_settings"
+        private const val TIMEZONE_CHANNEL = "mustard_seed/timezone"
     }
 }

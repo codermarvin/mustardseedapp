@@ -7,9 +7,13 @@ import 'analytics_service.dart';
 /// [NavigatorObserver] that emits normalized `screen_view` events to
 /// [AnalyticsService] without leaking raw route arguments or dynamic IDs.
 class AnalyticsRouteObserver extends NavigatorObserver {
-  AnalyticsRouteObserver(this._analytics);
+  AnalyticsRouteObserver(
+    this._analytics, {
+    this.activeShellScreenProvider,
+  });
 
   final AnalyticsService _analytics;
+  final String? Function()? activeShellScreenProvider;
   String? _lastLoggedScreen;
 
   /// Maps raw GoRouter / Material route names to clean canonical screen names.
@@ -26,12 +30,31 @@ class AnalyticsRouteObserver extends NavigatorObserver {
     return null;
   }
 
-  void _recordRoute(Route<dynamic>? route) {
+  /// Records a canonical screen view (such as a shell branch switch) while
+  /// keeping deduplication state synchronized with navigator transitions.
+  void recordScreen(String screenName) {
+    if (screenName.isEmpty || screenName == _lastLoggedScreen) return;
+    _lastLoggedScreen = screenName;
+    unawaited(_analytics.logScreenView(screenName));
+  }
+
+  void _recordRoute(Route<dynamic>? route, {bool isPop = false}) {
     if (route is! PageRoute) return;
-    final normalized = normalizeRouteName(route.settings.name);
-    if (normalized == null || normalized == _lastLoggedScreen) return;
-    _lastLoggedScreen = normalized;
-    unawaited(_analytics.logScreenView(normalized));
+    final rawName = route.settings.name;
+    final String? normalized;
+    if (rawName == null || rawName.isEmpty) {
+      normalized = activeShellScreenProvider?.call();
+      if (normalized == null || normalized.isEmpty) {
+        if (isPop) {
+          _lastLoggedScreen = null;
+        }
+        return;
+      }
+    } else {
+      normalized = normalizeRouteName(rawName);
+      if (normalized == null) return;
+    }
+    recordScreen(normalized);
   }
 
   @override
@@ -49,6 +72,6 @@ class AnalyticsRouteObserver extends NavigatorObserver {
   @override
   void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
     super.didPop(route, previousRoute);
-    _recordRoute(previousRoute);
+    _recordRoute(previousRoute, isPop: true);
   }
 }

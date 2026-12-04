@@ -110,10 +110,20 @@ enum ReadingActionSource {
 /// Analytics naming/value constraints.
 abstract final class AnalyticsSanitizer {
   static const int maxNameLength = 40;
+  static const int maxUserPropertyNameLength = 24;
+  static const int maxUserPropertyValueLength = 36;
   static const int maxStringValueLength = 100;
   static const int maxParameterCount = 25;
 
   static final RegExp _validNamePattern = RegExp(r'^[a-z][a-z0-9_]{0,39}$');
+  static final RegExp _validUserPropertyPattern = RegExp(
+    r'^[a-zA-Z][a-zA-Z0-9_]{0,23}$',
+  );
+  static const List<String> _reservedPrefixes = [
+    'firebase_',
+    'google_',
+    'ga_',
+  ];
 
   /// Keys that must never leave the device in analytics payloads.
   static const Set<String> forbiddenKeys = {
@@ -136,8 +146,28 @@ abstract final class AnalyticsSanitizer {
     'stack_trace',
   };
 
+  static bool _hasReservedPrefix(String name) {
+    final lower = name.toLowerCase();
+    return _reservedPrefixes.any(lower.startsWith);
+  }
+
   /// Returns whether [name] is a valid Firebase Analytics event or param name.
-  static bool isValidName(String name) => _validNamePattern.hasMatch(name);
+  static bool isValidName(String name) =>
+      _validNamePattern.hasMatch(name) && !_hasReservedPrefix(name);
+
+  /// Returns whether [name] is a valid Firebase Analytics user property name.
+  static bool isValidUserPropertyName(String name) =>
+      _validUserPropertyPattern.hasMatch(name) &&
+      !_hasReservedPrefix(name) &&
+      !forbiddenKeys.contains(name.toLowerCase());
+
+  /// Sanitizes a Firebase Analytics user property value (max 36 characters).
+  static String? sanitizeUserPropertyValue(String? value) {
+    if (value == null) return null;
+    final trimmed = value.trim();
+    if (trimmed.length <= maxUserPropertyValueLength) return trimmed;
+    return trimmed.substring(0, maxUserPropertyValueLength);
+  }
 
   /// Buckets reflection text length so raw text or exact character counts are
   /// never logged.

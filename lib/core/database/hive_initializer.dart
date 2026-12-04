@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:developer' as developer;
+
+import 'package:flutter/foundation.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 
 import 'database_boxes.dart';
@@ -43,7 +47,31 @@ class HiveInitializer {
     if (Hive.isBoxOpen(name)) {
       return Hive.box<T>(name);
     }
-    return Hive.openBox<T>(name);
+    try {
+      return await Hive.openBox<T>(name);
+    } catch (error, stackTrace) {
+      if (error is! HiveError &&
+          error is! RangeError &&
+          error is! FormatException) {
+        rethrow;
+      }
+      if (kDebugMode) {
+        developer.log(
+          jsonEncode({
+            'timestamp': DateTime.now().toUtc().toIso8601String(),
+            'level': 'warn',
+            'message': 'Corrupted Hive box detected; deleting and re-opening',
+            'box': name,
+            'errorType': error.runtimeType.toString(),
+          }),
+          name: 'HiveInitializer',
+          error: error,
+          stackTrace: stackTrace,
+        );
+      }
+      await Hive.deleteBoxFromDisk(name);
+      return Hive.openBox<T>(name);
+    }
   }
 
   /// Closes all open boxes (primarily used in tests to simulate app restart).

@@ -40,15 +40,12 @@ class _TrustedBibleWebViewScreenState
   late final Uri _safeUri;
   late Uri _lastRequestedUri;
   bool _isLoading = true;
-  bool _isClosing = false;
+  bool _isTearingDown = false;
   String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
-    unawaited(
-      ref.read(analyticsServiceProvider).logScreenView('bible_webview'),
-    );
     _safeUri = BibleResourceService.isTrustedUri(widget.initialUri)
         ? widget.initialUri
         : Uri.parse(BibleResourceService.primaryBibleBaseUrl);
@@ -59,7 +56,7 @@ class _TrustedBibleWebViewScreenState
       ..setNavigationDelegate(
         NavigationDelegate(
           onNavigationRequest: (request) {
-            if (_isClosing) {
+            if (_isTearingDown) {
               return request.url == 'about:blank'
                   ? NavigationDecision.navigate
                   : NavigationDecision.prevent;
@@ -71,7 +68,7 @@ class _TrustedBibleWebViewScreenState
             return NavigationDecision.prevent;
           },
           onPageStarted: (url) {
-            if (_isClosing) return;
+            if (_isTearingDown) return;
             final uri = Uri.tryParse(url);
             if (uri != null && BibleResourceService.isTrustedUri(uri)) {
               _lastRequestedUri = uri;
@@ -84,11 +81,11 @@ class _TrustedBibleWebViewScreenState
             }
           },
           onPageFinished: (_) {
-            if (_isClosing) return;
+            if (_isTearingDown) return;
             if (mounted) setState(() => _isLoading = false);
           },
           onWebResourceError: (error) {
-            if (_isClosing) return;
+            if (_isTearingDown) return;
             if (error.isForMainFrame == false) return;
             unawaited(
               ref.read(analyticsServiceProvider).logEvent(
@@ -113,13 +110,7 @@ class _TrustedBibleWebViewScreenState
       ..loadRequest(_safeUri);
   }
 
-  void _teardownWebView() {
-    if (_isClosing) return;
-    _isClosing = true;
-    unawaited(_cleanupController());
-  }
-
-  Future<void> _cleanupController() async {
+  Future<void> _pauseWebViewMedia() async {
     try {
       await _controller.runJavaScript(
         'document.querySelectorAll("audio, video").forEach(function(el){'
@@ -128,6 +119,16 @@ class _TrustedBibleWebViewScreenState
     } catch (_) {
       // Ignore if page/JS context is not ready or already torn down.
     }
+  }
+
+  void _teardownWebView() {
+    if (_isTearingDown) return;
+    _isTearingDown = true;
+    unawaited(_cleanupController());
+  }
+
+  Future<void> _cleanupController() async {
+    await _pauseWebViewMedia();
     try {
       await _controller.loadRequest(Uri.parse('about:blank'));
     } catch (_) {
@@ -139,7 +140,11 @@ class _TrustedBibleWebViewScreenState
       // Ignore platform errors during WebView disposal.
     }
     try {
-      await _controller.setNavigationDelegate(NavigationDelegate());
+      await _controller.setNavigationDelegate(
+        NavigationDelegate(
+          onNavigationRequest: (_) => NavigationDecision.prevent,
+        ),
+      );
     } catch (_) {
       // Ignore platform errors during WebView disposal.
     }
@@ -159,9 +164,12 @@ class _TrustedBibleWebViewScreenState
         parameters: {'from_error_state': fromErrorState},
       ),
     );
+    final targetUri = BibleResourceService.isTrustedUri(_lastRequestedUri)
+        ? _lastRequestedUri
+        : _safeUri;
     final launched = await ref
         .read(bibleResourceServiceProvider)
-        .launchTrustedUrl(_safeUri);
+        .launchTrustedUrl(targetUri);
     if (!launched) {
       unawaited(
         analytics.logEvent(
@@ -197,13 +205,7 @@ class _TrustedBibleWebViewScreenState
       canPop: true,
       onPopInvokedWithResult: (didPop, _) {
         if (didPop) {
-          if (mounted && !_isClosing) {
-            setState(() {
-              _teardownWebView();
-            });
-          } else {
-            _teardownWebView();
-          }
+          unawaited(_pauseWebViewMedia());
         }
       },
       child: Scaffold(
@@ -259,7 +261,7 @@ class _TrustedBibleWebViewScreenState
       ),
       body: Stack(
         children: [
-          if (!_isClosing) WebViewWidget(controller: _controller),
+          WebViewWidget(controller: _controller),
           if (_errorMessage != null)
             ColoredBox(
               color: theme.scaffoldBackgroundColor,

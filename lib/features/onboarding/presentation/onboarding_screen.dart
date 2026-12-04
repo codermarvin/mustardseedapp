@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -74,11 +76,32 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         );
       }
       context.go('/garden');
+    } catch (error, stackTrace) {
+      _logError('Failed to complete onboarding', error, stackTrace);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.onboardingSaveError)),
+      );
     } finally {
       if (mounted) {
         setState(() => _submitting = false);
       }
     }
+  }
+
+  static void _logError(String message, Object error, StackTrace stackTrace) {
+    developer.log(
+      jsonEncode({
+        'timestamp': DateTime.now().toUtc().toIso8601String(),
+        'level': 'error',
+        'message': message,
+        'errorType': error.runtimeType.toString(),
+        'errorMessage': error.toString(),
+      }),
+      name: 'OnboardingScreen',
+      error: error,
+      stackTrace: stackTrace,
+    );
   }
 
   @override
@@ -210,7 +233,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         ),
                         subtitle: Text(l10n.onboardingReminderSubtitle),
                         value: _enableReminders,
-                        onChanged: (v) => setState(() => _enableReminders = v),
+                        onChanged: _submitting
+                            ? null
+                            : (v) => setState(() => _enableReminders = v),
                       ),
                       if (_enableReminders) ...[
                         const Divider(height: 16),
@@ -222,7 +247,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           ),
                           title: Text(l10n.onboardingReminderTime),
                           trailing: TextButton(
-                            onPressed: _pickTime,
+                            onPressed: _submitting ? null : _pickTime,
                             child: Text(
                               _reminderTime.format(context),
                               style: const TextStyle(

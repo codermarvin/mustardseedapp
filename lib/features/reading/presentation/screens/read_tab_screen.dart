@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:developer' as developer;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -21,17 +24,26 @@ class ReadTabScreen extends ConsumerWidget {
       loading: () => Scaffold(
         body: LoadingState(label: l10n.readTabLoadingLabel),
       ),
-      error: (err, _) => Scaffold(
-        body: EmptyState(
-          icon: Icons.menu_book_outlined,
-          title: l10n.readTabLoadErrorTitle,
-          message: l10n.commonErrorMessage('$err'),
-        ),
-      ),
+      error: (err, stackTrace) {
+        _logError('Failed to load reading schedule', err, stackTrace);
+        return Scaffold(
+          body: EmptyState(
+            icon: Icons.menu_book_outlined,
+            title: l10n.readTabLoadErrorTitle,
+            message: l10n.planLoadErrorMessage,
+            actionLabel: l10n.commonRetry,
+            onAction: () => ref.invalidate(readingPlanProvider),
+          ),
+        );
+      },
       data: (plan) {
         final lastOpenedId = appState.settings.lastOpenedAssignmentId;
+        final lastOpenedAssignment =
+            (lastOpenedId != null && !appState.isCompleted(lastOpenedId))
+                ? plan.assignmentById(lastOpenedId)
+                : null;
         final resolved =
-            (lastOpenedId != null ? plan.assignmentById(lastOpenedId) : null) ??
+            lastOpenedAssignment ??
             plan.nextIncompleteAssignment(appState.completedAssignmentIds);
 
         if (resolved == null) {
@@ -45,11 +57,25 @@ class ReadTabScreen extends ConsumerWidget {
         }
 
         return ReadingDetailScreen(
-          key: ValueKey('read_tab_${resolved.id}'),
           assignmentId: resolved.id,
           isPrimaryTab: true,
         );
       },
+    );
+  }
+
+  static void _logError(String message, Object error, StackTrace stackTrace) {
+    developer.log(
+      jsonEncode({
+        'timestamp': DateTime.now().toUtc().toIso8601String(),
+        'level': 'error',
+        'message': message,
+        'errorType': error.runtimeType.toString(),
+        'errorMessage': error.toString(),
+      }),
+      name: 'ReadTabScreen',
+      error: error,
+      stackTrace: stackTrace,
     );
   }
 }

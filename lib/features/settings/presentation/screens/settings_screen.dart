@@ -25,6 +25,7 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _isBackupInFlight = false;
+  bool _isResetInFlight = false;
   bool _isOpeningReview = false;
 
   @override
@@ -194,7 +195,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     subtitle: Text(l10n.settingsSnoozeSubtitle),
                     value: settings.reminderSnoozeEnabled,
                     onChanged: (snoozeEnabled) async {
-                      await ref
+                      final active = await ref
                           .read(mustardSeedProvider.notifier)
                           .updateReminderSettings(
                             enabled: true,
@@ -204,6 +205,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             snoozeMinutes: settings.reminderSnoozeMinutes,
                             changedField: 'snooze_toggle',
                           );
+                      if (!context.mounted) return;
+                      if (!active) {
+                        _showPermissionDeniedSnackBar(
+                          context,
+                          ref,
+                          message: l10n.settingsPermissionDenied,
+                        );
+                      }
                     },
                   ),
                   if (settings.reminderSnoozeEnabled) ...[
@@ -237,7 +246,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               .toList(),
                           onChanged: (minutes) async {
                             if (minutes == null) return;
-                            await ref
+                            final active = await ref
                                 .read(mustardSeedProvider.notifier)
                                 .updateReminderSettings(
                                   enabled: true,
@@ -247,6 +256,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                   snoozeMinutes: minutes,
                                   changedField: 'snooze_interval',
                                 );
+                            if (!context.mounted) return;
+                            if (!active) {
+                              _showPermissionDeniedSnackBar(
+                                context,
+                                ref,
+                                message: l10n.settingsPermissionDenied,
+                              );
+                            }
                           },
                         ),
                       ),
@@ -358,8 +375,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(l10n.settingsCreateBackupSubtitle),
-                  enabled: !_isBackupInFlight,
-                  onTap: _isBackupInFlight ? null : _exportBackupToFile,
+                  enabled: !_isBackupInFlight && !_isResetInFlight,
+                  onTap: (_isBackupInFlight || _isResetInFlight)
+                      ? null
+                      : _exportBackupToFile,
                 ),
                 const Divider(height: 1),
                 ListTile(
@@ -372,8 +391,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(l10n.settingsRestoreBackupSubtitle),
-                  enabled: !_isBackupInFlight,
-                  onTap: _isBackupInFlight ? null : _restoreBackupFromFile,
+                  enabled: !_isBackupInFlight && !_isResetInFlight,
+                  onTap: (_isBackupInFlight || _isResetInFlight)
+                      ? null
+                      : _restoreBackupFromFile,
                 ),
                 const Divider(height: 1),
                 ListTile(
@@ -389,7 +410,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                   ),
                   subtitle: Text(l10n.settingsResetPlanSubtitle),
-                  onTap: () => _confirmReset(context, ref),
+                  enabled: !_isBackupInFlight && !_isResetInFlight,
+                  onTap: (_isBackupInFlight || _isResetInFlight)
+                      ? null
+                      : () => _confirmReset(context, ref),
                 ),
               ],
             ),
@@ -504,15 +528,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
         );
       }
-    } on BackupFileException catch (error) {
+    } on BackupFileException catch (error, stackTrace) {
       unawaited(
         analytics.logEvent(
           AnalyticsEventNames.backupExported,
           parameters: {'outcome': 'error', 'error_category': 'file_io'},
         ),
       );
+      _logError('Backup file export error', error, stackTrace);
       if (!mounted) return;
-      _showErrorSnackBar(error.message);
+      _showErrorSnackBar(context.l10n.settingsBackupExportError);
     } catch (error, stackTrace) {
       unawaited(
         analytics.logEvent(
@@ -534,6 +559,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (_isBackupInFlight) return;
     setState(() => _isBackupInFlight = true);
     final analytics = ref.read(analyticsServiceProvider);
+    final l10n = context.l10n;
     try {
       final ValidatedBackupSelection selection;
       try {
@@ -547,8 +573,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             parameters: {'outcome': 'validation_error'},
           ),
         );
-        if (!context.mounted) return;
-        _showErrorSnackBar(error.message);
+        if (!mounted) return;
+        _showErrorSnackBar(
+          _localizedBackupValidationError(l10n, error),
+        );
         return;
       } on FormatException catch (error) {
         unawaited(
@@ -557,18 +585,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             parameters: {'outcome': 'validation_error'},
           ),
         );
-        if (!context.mounted) return;
-        _showErrorSnackBar(error.message);
+        if (!mounted) return;
+        _showErrorSnackBar(
+          _localizedBackupValidationError(l10n, error),
+        );
         return;
-      } on BackupFileException catch (error) {
+      } on BackupFileException catch (error, stackTrace) {
         unawaited(
           analytics.logEvent(
             AnalyticsEventNames.backupRestored,
             parameters: {'outcome': 'file_error'},
           ),
         );
-        if (!context.mounted) return;
-        _showErrorSnackBar(error.message);
+        _logError('Backup file open error', error, stackTrace);
+        if (!mounted) return;
+        _showErrorSnackBar(l10n.settingsBackupOpenError);
         return;
       } catch (error, stackTrace) {
         unawaited(
@@ -579,7 +610,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         );
         _logError('Unexpected error picking backup file', error, stackTrace);
         if (!mounted) return;
-        _showErrorSnackBar(context.l10n.settingsBackupOpenError);
+        _showErrorSnackBar(l10n.settingsBackupOpenError);
         return;
       }
 
@@ -595,7 +626,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         return;
       }
 
-      final l10n = context.l10n;
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
@@ -683,6 +713,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       if (!opened) {
         _showErrorSnackBar(context.l10n.settingsStoreListingError);
       }
+    } catch (error, stackTrace) {
+      _logError('Failed to open store review listing', error, stackTrace);
+      if (!mounted) return;
+      _showErrorSnackBar(context.l10n.settingsStoreListingError);
     } finally {
       if (mounted) {
         setState(() => _isOpeningReview = false);
@@ -703,6 +737,27 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  static String _localizedBackupValidationError(
+    AppLocalizations l10n,
+    FormatException error,
+  ) {
+    final msg = error.message;
+    if (msg.contains('Backup file is empty')) {
+      return l10n.settingsBackupErrorEmpty;
+    }
+    if (msg.contains('10 MB')) {
+      return l10n.settingsBackupErrorTooLarge;
+    }
+    if (msg.contains('not valid JSON') || msg.contains('not valid UTF-8')) {
+      return l10n.settingsBackupErrorInvalidJson;
+    }
+    if (msg.contains('not a Mustard Seed backup') ||
+        msg.contains('bundle identifier')) {
+      return l10n.settingsBackupErrorWrongApp;
+    }
+    return l10n.settingsBackupErrorInvalidFormat;
   }
 
   static String _formatSnoozeInterval(AppLocalizations l10n, int minutes) {
@@ -740,46 +795,89 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         selectedMepsSymbol: settings.bibleLanguageCode,
       ),
     );
-    if (!context.mounted || selected == null) return;
+    if (!mounted || selected == null) return;
     if (selected.mepsSymbol == settings.bibleLanguageCode) return;
 
-    await ref.read(mustardSeedProvider.notifier).updateBibleLanguage(selected);
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(context.l10n.settingsBibleLanguageUpdated(selected.name)),
-      ),
-    );
+    try {
+      await ref
+          .read(mustardSeedProvider.notifier)
+          .updateBibleLanguage(selected);
+      if (!mounted) return;
+      ScaffoldMessenger.of(this.context).showSnackBar(
+        SnackBar(
+          content: Text(
+            this.context.l10n.settingsBibleLanguageUpdated(selected.name),
+          ),
+        ),
+      );
+    } catch (error, stackTrace) {
+      _logError('Failed to save Bible language', error, stackTrace);
+      if (!mounted) return;
+      _showErrorSnackBar(this.context.l10n.settingsBibleLanguageSaveError);
+    }
   }
 
   void _confirmReset(BuildContext context, WidgetRef ref) {
+    if (_isBackupInFlight || _isResetInFlight) return;
     final l10n = context.l10n;
     showDialog<void>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(l10n.settingsResetDialogTitle),
-        content: Text(l10n.settingsResetDialogContent),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(l10n.commonCancel),
+      builder: (ctx) {
+        var isSubmitting = false;
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) => AlertDialog(
+            title: Text(l10n.settingsResetDialogTitle),
+            content: Text(l10n.settingsResetDialogContent),
+            actions: [
+              TextButton(
+                onPressed: isSubmitting ? null : () => Navigator.of(ctx).pop(),
+                child: Text(l10n.commonCancel),
+              ),
+              FilledButton(
+                onPressed: isSubmitting
+                    ? null
+                    : () async {
+                        if (_isResetInFlight) return;
+                        setDialogState(() => isSubmitting = true);
+                        if (mounted) {
+                          setState(() => _isResetInFlight = true);
+                        }
+                        try {
+                          await ref
+                              .read(mustardSeedProvider.notifier)
+                              .resetReadingPlan();
+                          if (ctx.mounted) {
+                            Navigator.of(ctx).pop();
+                          }
+                          if (mounted) {
+                            ScaffoldMessenger.of(this.context).showSnackBar(
+                              SnackBar(content: Text(l10n.settingsResetSuccess)),
+                            );
+                          }
+                        } catch (error, stackTrace) {
+                          _logError(
+                            'Failed to reset reading plan',
+                            error,
+                            stackTrace,
+                          );
+                          if (ctx.mounted) {
+                            Navigator.of(ctx).pop();
+                          }
+                          if (mounted) {
+                            _showErrorSnackBar(l10n.settingsResetError);
+                          }
+                        } finally {
+                          if (mounted) {
+                            setState(() => _isResetInFlight = false);
+                          }
+                        }
+                      },
+                child: Text(l10n.settingsResetDialogConfirm),
+              ),
+            ],
           ),
-          FilledButton(
-            onPressed: () async {
-              await ref.read(mustardSeedProvider.notifier).resetReadingPlan();
-              if (ctx.mounted) {
-                Navigator.of(ctx).pop();
-              }
-              if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(l10n.settingsResetSuccess)),
-                );
-              }
-            },
-            child: Text(l10n.settingsResetDialogConfirm),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 }
@@ -811,78 +909,119 @@ class _BibleLanguagePickerSheetState
     final theme = Theme.of(context);
     final languagesAsync = ref.watch(wolLanguagesProvider);
 
-    return FractionallySizedBox(
-      heightFactor: 0.85,
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.settingsBibleLanguagePickerTitle,
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: FractionallySizedBox(
+        heightFactor: 0.85,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.settingsBibleLanguagePickerTitle,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
-                ),
-                IconButton(
-                  tooltip: l10n.commonCancel,
-                  icon: const Icon(Icons.close_rounded),
-                  onPressed: () => Navigator.of(context).pop(),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-            child: TextField(
-              controller: _searchController,
-              decoration: InputDecoration(
-                hintText: l10n.settingsBibleLanguageSearchHint,
-                prefixIcon: const Icon(Icons.search_rounded),
-                suffixIcon: _query.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.clear_rounded),
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() => _query = '');
-                        },
-                      )
-                    : null,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                isDense: true,
+                  IconButton(
+                    tooltip: l10n.commonCancel,
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () => Navigator.of(context).pop(),
+                  ),
+                ],
               ),
-              onChanged: (value) => setState(() => _query = value),
             ),
-          ),
-          const Divider(height: 1),
-          Expanded(
-            child: languagesAsync.when(
-              loading: () => Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: TextField(
+                controller: _searchController,
+                decoration: InputDecoration(
+                  hintText: l10n.settingsBibleLanguageSearchHint,
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffixIcon: _query.isNotEmpty
+                      ? IconButton(
+                          icon: const Icon(Icons.clear_rounded),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _query = '');
+                          },
+                        )
+                      : null,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  isDense: true,
+                ),
+                onChanged: (value) => setState(() => _query = value),
+              ),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: languagesAsync.when(
+                loading: () => Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const CircularProgressIndicator(),
+                      const SizedBox(height: 12),
+                      Text(l10n.settingsBibleLanguageLoading),
+                    ],
+                  ),
+                ),
+                error: (_, _) => Column(
                   children: [
-                    const CircularProgressIndicator(),
-                    const SizedBox(height: 12),
-                    Text(l10n.settingsBibleLanguageLoading),
+                    Material(
+                      color: theme.colorScheme.errorContainer,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 10,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.wifi_off_rounded,
+                              size: 18,
+                              color: theme.colorScheme.onErrorContainer,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                l10n.settingsBibleLanguageLoadError,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onErrorContainer,
+                                ),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () =>
+                                  ref.invalidate(wolLanguagesProvider),
+                              child: Text(l10n.commonRetry),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: _buildLanguageList(
+                        context,
+                        const [WolLanguage.english],
+                        theme,
+                        l10n,
+                      ),
+                    ),
                   ],
                 ),
+                data: (languages) =>
+                    _buildLanguageList(context, languages, theme, l10n),
               ),
-              error: (_, _) => _buildLanguageList(
-                context,
-                const [WolLanguage.english],
-                theme,
-                l10n,
-              ),
-              data: (languages) =>
-                  _buildLanguageList(context, languages, theme, l10n),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

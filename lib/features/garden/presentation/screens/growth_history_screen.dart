@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/design_tokens.dart';
@@ -23,6 +24,9 @@ class GrowthHistoryScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final unlockedIds = appState.growthState.unlockedMilestoneIds.toSet();
+    final unlockedCount = engine.milestones
+        .where((m) => unlockedIds.contains(m.id))
+        .length;
     final nextMilestone = engine.nextMilestone(
       appState.growthState.lifetimeSessions,
     );
@@ -275,7 +279,7 @@ class GrowthHistoryScreen extends ConsumerWidget {
                 ),
               ),
               Text(
-                '${unlockedIds.length}/${engine.milestones.length}',
+                '$unlockedCount/${engine.milestones.length}',
                 style: theme.textTheme.labelLarge?.copyWith(
                   color: theme.colorScheme.primary,
                   fontWeight: FontWeight.w700,
@@ -317,7 +321,7 @@ class GrowthHistoryScreen extends ConsumerWidget {
                       color: theme.colorScheme.primary,
                     ),
                     title: Text(
-                      h.localDateKey,
+                      _formatHistoryDate(context, h.localDateKey),
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     trailing: Text(
@@ -337,6 +341,13 @@ class GrowthHistoryScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  static String _formatHistoryDate(BuildContext context, String localDateKey) {
+    final parsed = MustardSeedGrowthEngine.parseDateKey(localDateKey);
+    if (parsed == null) return localDateKey;
+    final locale = Localizations.localeOf(context).toLanguageTag();
+    return DateFormat.yMMMd(locale).format(parsed);
   }
 }
 

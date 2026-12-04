@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -81,25 +83,31 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
       ),
       body: planAsync.when(
         loading: () => LoadingState(label: l10n.homeLoadingLabel),
-        error: (err, _) => EmptyState(
-          icon: Icons.eco_outlined,
-          title: l10n.homeLoadErrorTitle,
-          message: '$err',
-          actionLabel: l10n.commonRetry,
-          onAction: () => ref.invalidate(readingPlanProvider),
-        ),
+        error: (err, stackTrace) {
+          _logError('Failed to load reading schedule', err, stackTrace);
+          return EmptyState(
+            icon: Icons.eco_outlined,
+            title: l10n.homeLoadErrorTitle,
+            message: l10n.planLoadErrorMessage,
+            actionLabel: l10n.commonRetry,
+            onAction: () => ref.invalidate(readingPlanProvider),
+          );
+        },
         data: (plan) {
           final todayAssignment = plan.nextIncompleteAssignment(
             appState.completedAssignmentIds,
           );
           final totalAssignments = plan.totalAssignments;
-          final completedCount = appState.completedAssignmentIds.length;
+          final completedCount = appState.completedAssignmentIds
+              .where((id) => plan.assignmentById(id) != null)
+              .length;
 
           final lastOpenedId = appState.settings.lastOpenedAssignmentId;
           final resumeAssignment =
               (lastOpenedId != null &&
                   todayAssignment != null &&
-                  lastOpenedId != todayAssignment.id)
+                  lastOpenedId != todayAssignment.id &&
+                  !appState.isCompleted(lastOpenedId))
               ? plan.assignmentById(lastOpenedId)
               : null;
 
@@ -123,9 +131,18 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
           return RefreshIndicator(
             onRefresh: () async {
               ref.read(mustardSeedProvider.notifier).evaluateCurrentDate();
-              ref.invalidate(readingPlanProvider);
+              try {
+                final _ = await ref.refresh(readingPlanProvider.future);
+              } catch (error, stackTrace) {
+                _logError(
+                  'Failed to refresh reading schedule',
+                  error,
+                  stackTrace,
+                );
+              }
             },
             child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
               padding: AppSpacing.screenPadding,
               children: [
                 // Visual centerpiece: The evolving Mustard Plant
@@ -442,11 +459,32 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
       await ref
           .read(mustardSeedProvider.notifier)
           .maybeRequestInAppReview(feedback: feedback);
+    } catch (error, stackTrace) {
+      _logError('Failed to complete reading assignment', error, stackTrace);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.readingCompleteError)),
+      );
     } finally {
       if (mounted) {
         setState(() => _isCompleting = false);
       }
     }
+  }
+
+  static void _logError(String message, Object error, StackTrace stackTrace) {
+    developer.log(
+      jsonEncode({
+        'timestamp': DateTime.now().toUtc().toIso8601String(),
+        'level': 'error',
+        'message': message,
+        'errorType': error.runtimeType.toString(),
+        'errorMessage': error.toString(),
+      }),
+      name: 'HomeGardenScreen',
+      error: error,
+      stackTrace: stackTrace,
+    );
   }
 }
 

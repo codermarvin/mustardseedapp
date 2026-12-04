@@ -54,12 +54,13 @@ class UserProfileAdapter extends TypeAdapter<UserProfile> {
   @override
   UserProfile read(BinaryReader reader) {
     final fields = reader.readMap().cast<int, dynamic>();
+    final createdAtMs = fields[2] as int?;
     return UserProfile(
       id: fields[0] as String? ?? 'default',
       displayName: fields[1] as String? ?? 'Reader',
-      createdAt: DateTime.fromMillisecondsSinceEpoch(
-        fields[2] as int? ?? DateTime.now().millisecondsSinceEpoch,
-      ),
+      createdAt: createdAtMs != null
+          ? DateTime.fromMillisecondsSinceEpoch(createdAtMs)
+          : DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
       onboardingCompleted: fields[3] as bool? ?? false,
       selectedPlanId: fields[4] as String? ?? 'sbr_one_year',
     );
@@ -156,7 +157,9 @@ class ReadingProgressAdapter extends TypeAdapter<ReadingProgress> {
         fields[3] as int? ?? DateTime.now().millisecondsSinceEpoch,
       ),
       chaptersCount: fields[4] as int? ?? 0,
-      readChapters: (fields[5] as List?)?.cast<String>() ?? const [],
+      readChapters:
+          (fields[5] as List?)?.whereType<String>().toList(growable: false) ??
+          const [],
     );
   }
 
@@ -182,7 +185,9 @@ class ReadingHistoryAdapter extends TypeAdapter<ReadingHistory> {
     final fields = reader.readMap().cast<int, dynamic>();
     return ReadingHistory(
       localDateKey: fields[0] as String? ?? '',
-      sessionIds: (fields[1] as List?)?.cast<String>() ?? const [],
+      sessionIds:
+          (fields[1] as List?)?.whereType<String>().toList(growable: false) ??
+          const [],
       totalChapters: fields[2] as int? ?? 0,
     );
   }
@@ -216,7 +221,9 @@ class UserGrowthStateAdapter extends TypeAdapter<UserGrowthState> {
       lastCompletedAt: lastAtMs != null
           ? DateTime.fromMillisecondsSinceEpoch(lastAtMs)
           : null,
-      unlockedMilestoneIds: (fields[8] as List?)?.cast<String>() ?? const [],
+      unlockedMilestoneIds:
+          (fields[8] as List?)?.whereType<String>().toList(growable: false) ??
+          const [],
     );
   }
 

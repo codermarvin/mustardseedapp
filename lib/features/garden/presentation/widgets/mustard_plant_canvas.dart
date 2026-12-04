@@ -39,6 +39,7 @@ class _MustardPlantCanvasState extends State<MustardPlantCanvas>
   late final AnimationController _swayController;
   late final AnimationController _growthController;
   late final AnimationController _nourishController;
+  late final Listenable _mergedAnimation;
 
   late double _fromProgress;
   late double _toProgress;
@@ -63,6 +64,11 @@ class _MustardPlantCanvasState extends State<MustardPlantCanvas>
       vsync: this,
       duration: const Duration(milliseconds: 900),
     );
+    _mergedAnimation = Listenable.merge([
+      _swayController,
+      _growthController,
+      _nourishController,
+    ]);
   }
 
   @override
@@ -133,11 +139,6 @@ class _MustardPlantCanvasState extends State<MustardPlantCanvas>
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final mergedAnimation = Listenable.merge([
-      _swayController,
-      _growthController,
-      _nourishController,
-    ]);
     final pct = (widget.stageProgress.clamp(0.0, 1.0) * 100).round();
 
     return Semantics(
@@ -151,7 +152,7 @@ class _MustardPlantCanvasState extends State<MustardPlantCanvas>
         height: widget.size,
         child: RepaintBoundary(
           child: AnimatedBuilder(
-            animation: mergedAnimation,
+            animation: _mergedAnimation,
             builder: (context, _) {
               final sway =
                   math.sin((_swayController.value - 0.5) * math.pi) * 0.035;
@@ -192,6 +193,11 @@ class _MustardPlantPainter extends CustomPainter {
   final double nourishPulse;
   final double sway;
   final bool isDark;
+
+  final Paint _fillPaint = Paint();
+  final Paint _strokePaint = Paint()
+    ..style = PaintingStyle.stroke
+    ..strokeCap = StrokeCap.round;
 
   Color get _leafPrimary {
     switch (condition) {
@@ -255,7 +261,7 @@ class _MustardPlantPainter extends CustomPainter {
     canvas.drawCircle(
       Offset(cx, h * 0.46),
       w * (0.37 + p * 0.03 + pulseWave * 0.04),
-      Paint()..color = haloColor,
+      _fillPaint..color = haloColor,
     );
 
     // Expanding nourishment ring & gentle sunlit particles during a completion pulse
@@ -264,23 +270,22 @@ class _MustardPlantPainter extends CustomPainter {
     }
 
     // 2. Soil mound
-    final soilPaint = Paint()
-      ..color = isDark ? const Color(0xFF5A3F32) : AppColors.earthBrown;
+    _fillPaint.color = isDark ? const Color(0xFF5A3F32) : AppColors.earthBrown;
     final soilRect = Rect.fromCenter(
       center: Offset(cx, groundY + h * 0.05),
       width: w * 0.64,
       height: h * 0.18,
     );
-    canvas.drawArc(soilRect, math.pi, math.pi, true, soilPaint);
+    canvas.drawArc(soilRect, math.pi, math.pi, true, _fillPaint);
 
     // Subtle darker soil base line
+    _strokePaint
+      ..color = AppColors.soilDark.withValues(alpha: 0.4)
+      ..strokeWidth = 2.5;
     canvas.drawLine(
       Offset(cx - w * 0.34, groundY + h * 0.05),
       Offset(cx + w * 0.34, groundY + h * 0.05),
-      Paint()
-        ..color = AppColors.soilDark.withValues(alpha: 0.4)
-        ..strokeWidth = 2.5
-        ..strokeCap = StrokeCap.round,
+      _strokePaint,
     );
 
     // 3. Draw stage-specific plant with gentle sway and subtle nourishment bloom bounce
@@ -694,34 +699,32 @@ class _MustardPlantPainter extends CustomPainter {
   }
 
   void _drawMatureTree(Canvas canvas, double w, double h, double p) {
-    final trunkHeight = h * (0.43 + p * 0.025);
-    final trunkPaint = Paint()
+    final trunkHeight = h * (0.39 + p * 0.02);
+    _strokePaint
       ..color = AppColors.earthBrown
-      ..strokeWidth = 13.5 + p * 2.0
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
+      ..strokeWidth = 13.5 + p * 2.0;
 
-    canvas.drawLine(Offset.zero, Offset(0, -trunkHeight), trunkPaint);
+    canvas.drawLine(Offset.zero, Offset(0, -trunkHeight), _strokePaint);
 
     // Sweeping branches
     _drawBranch(
       canvas,
       Offset(0, -trunkHeight * 0.65),
-      Offset(-w * 0.22, -trunkHeight * 1.02),
+      Offset(-w * 0.22, -trunkHeight * 1.00),
       7,
       color: AppColors.earthBrown,
     );
     _drawBranch(
       canvas,
       Offset(0, -trunkHeight * 0.70),
-      Offset(w * 0.22, -trunkHeight * 1.05),
+      Offset(w * 0.22, -trunkHeight * 1.03),
       7,
       color: AppColors.earthBrown,
     );
     _drawBranch(
       canvas,
       Offset(0, -trunkHeight * 0.85),
-      Offset(0, -trunkHeight * 1.18),
+      Offset(0, -trunkHeight * 1.14),
       6,
       color: AppColors.earthBrown,
     );
@@ -729,46 +732,47 @@ class _MustardPlantPainter extends CustomPainter {
     // Lush layered botanical canopy expands gently from session 180 -> 364
     final canopyScale = 0.96 + p * 0.10;
     final droopOffset = _droopFactor * h * 0.08;
-    final canopyDark = Paint()..color = _leafPrimary;
-    final canopyLight = Paint()..color = _leafHighlight;
 
+    _fillPaint.color = _leafPrimary;
     canvas.drawCircle(
-      Offset(-w * 0.20, -trunkHeight * 1.05 + droopOffset),
+      Offset(-w * 0.20, -trunkHeight * 1.02 + droopOffset),
       w * 0.16 * canopyScale,
-      canopyDark,
+      _fillPaint,
     );
     canvas.drawCircle(
-      Offset(w * 0.20, -trunkHeight * 1.05 + droopOffset),
+      Offset(w * 0.20, -trunkHeight * 1.02 + droopOffset),
       w * 0.16 * canopyScale,
-      canopyDark,
+      _fillPaint,
     );
     canvas.drawCircle(
-      Offset(0, -trunkHeight * 1.24 + droopOffset),
-      w * 0.20 * canopyScale,
-      canopyDark,
+      Offset(0, -trunkHeight * 1.20 + droopOffset),
+      w * 0.195 * canopyScale,
+      _fillPaint,
     );
+
+    _fillPaint.color = _leafHighlight;
     canvas.drawCircle(
-      Offset(-w * 0.09, -trunkHeight * 1.16 + droopOffset),
+      Offset(-w * 0.09, -trunkHeight * 1.13 + droopOffset),
       w * 0.14 * canopyScale,
-      canopyLight,
+      _fillPaint,
     );
     canvas.drawCircle(
-      Offset(w * 0.10, -trunkHeight * 1.14 + droopOffset),
+      Offset(w * 0.10, -trunkHeight * 1.11 + droopOffset),
       w * 0.13 * canopyScale,
-      canopyLight,
+      _fillPaint,
     );
 
     // Progressive golden mustard blossoms across canopy (4 -> 8 blossoms)
     if (condition != PlantCondition.dormant) {
       final canopyBlossoms = <(Offset, double, double)>[
-        (Offset(-w * 0.22, -trunkHeight * 1.10 + droopOffset), w * 0.032, 0.0),
-        (Offset(w * 0.21, -trunkHeight * 1.08 + droopOffset), w * 0.032, 0.0),
-        (Offset(-w * 0.05, -trunkHeight * 1.32 + droopOffset), w * 0.036, 0.0),
-        (Offset(w * 0.08, -trunkHeight * 1.22 + droopOffset), w * 0.030, 0.0),
-        (Offset(-w * 0.13, -trunkHeight * 1.20 + droopOffset), w * 0.028, 0.22),
-        (Offset(w * 0.14, -trunkHeight * 1.18 + droopOffset), w * 0.028, 0.45),
-        (Offset(0, -trunkHeight * 1.10 + droopOffset), w * 0.030, 0.68),
-        (Offset(w * 0.04, -trunkHeight * 1.36 + droopOffset), w * 0.032, 0.88),
+        (Offset(-w * 0.22, -trunkHeight * 1.07 + droopOffset), w * 0.032, 0.0),
+        (Offset(w * 0.21, -trunkHeight * 1.05 + droopOffset), w * 0.032, 0.0),
+        (Offset(-w * 0.05, -trunkHeight * 1.28 + droopOffset), w * 0.036, 0.0),
+        (Offset(w * 0.08, -trunkHeight * 1.18 + droopOffset), w * 0.030, 0.0),
+        (Offset(-w * 0.13, -trunkHeight * 1.16 + droopOffset), w * 0.028, 0.22),
+        (Offset(w * 0.14, -trunkHeight * 1.14 + droopOffset), w * 0.028, 0.45),
+        (Offset(0, -trunkHeight * 1.07 + droopOffset), w * 0.030, 0.68),
+        (Offset(w * 0.04, -trunkHeight * 1.32 + droopOffset), w * 0.032, 0.88),
       ];
       for (final (offset, radius, threshold) in canopyBlossoms) {
         if (p >= threshold) {
@@ -782,11 +786,9 @@ class _MustardPlantPainter extends CustomPainter {
   }
 
   void _drawStem(Canvas canvas, double height, double width) {
-    final paint = Paint()
+    _strokePaint
       ..color = _leafPrimary
-      ..strokeWidth = width
-      ..strokeCap = StrokeCap.round
-      ..style = PaintingStyle.stroke;
+      ..strokeWidth = width;
 
     final path = Path()
       ..moveTo(0, 0)
@@ -796,7 +798,7 @@ class _MustardPlantPainter extends CustomPainter {
         _droopFactor * 22,
         -height,
       );
-    canvas.drawPath(path, paint);
+    canvas.drawPath(path, _strokePaint);
   }
 
   void _drawBranch(
@@ -806,11 +808,10 @@ class _MustardPlantPainter extends CustomPainter {
     double width, {
     Color? color,
   }) {
-    final paint = Paint()
+    _strokePaint
       ..color = color ?? _leafPrimary
-      ..strokeWidth = width
-      ..strokeCap = StrokeCap.round;
-    canvas.drawLine(start, end, paint);
+      ..strokeWidth = width;
+    canvas.drawLine(start, end, _strokePaint);
   }
 
   void _drawLeaf(
@@ -829,12 +830,12 @@ class _MustardPlantPainter extends CustomPainter {
       ..quadraticBezierTo(length * 0.45, -length * 0.42, length, 0)
       ..quadraticBezierTo(length * 0.45, length * 0.42, 0, 0)
       ..close();
-    canvas.drawPath(path, Paint()..color = color);
+    canvas.drawPath(path, _fillPaint..color = color);
     canvas.restore();
   }
 
   void _drawBlossom(Canvas canvas, Offset center, double radius) {
-    final petalPaint = Paint()..color = AppColors.mustardGold;
+    _fillPaint.color = AppColors.mustardGold;
     for (var i = 0; i < 4; i++) {
       final a = (i * math.pi / 2) + math.pi / 4;
       canvas.drawCircle(
@@ -843,13 +844,13 @@ class _MustardPlantPainter extends CustomPainter {
           center.dy + math.sin(a) * radius * 0.65,
         ),
         radius * 0.55,
-        petalPaint,
+        _fillPaint,
       );
     }
     canvas.drawCircle(
       center,
       radius * 0.38,
-      Paint()..color = const Color(0xFFFFF2B2),
+      _fillPaint..color = const Color(0xFFFFF2B2),
     );
   }
 

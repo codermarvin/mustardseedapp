@@ -1843,6 +1843,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your daily reading reminders are working properly.'**
   String get notificationTestBody;
+
+  /// No description provided for @onboardingSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save your onboarding preferences. Please try again.'**
+  String get onboardingSaveError;
+
+  /// No description provided for @readingCompleteError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save reading completion. Please try again.'**
+  String get readingCompleteError;
+
+  /// No description provided for @planLoadErrorMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load the reading schedule right now. Please try again.'**
+  String get planLoadErrorMessage;
+
+  /// No description provided for @reflectionSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save your reflection locally. Please try again.'**
+  String get reflectionSaveError;
+
+  /// No description provided for @settingsResetError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not reset the reading plan. Please try again.'**
+  String get settingsResetError;
+
+  /// No description provided for @settingsBibleLanguageLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load the full language list. Showing English only.'**
+  String get settingsBibleLanguageLoadError;
+
+  /// No description provided for @settingsBibleLanguageSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update Bible language. Please try again.'**
+  String get settingsBibleLanguageSaveError;
+
+  /// No description provided for @settingsBackupErrorEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected backup file is empty.'**
+  String get settingsBackupErrorEmpty;
+
+  /// No description provided for @settingsBackupErrorTooLarge.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected backup file exceeds the 10 MB size limit.'**
+  String get settingsBackupErrorTooLarge;
+
+  /// No description provided for @settingsBackupErrorInvalidJson.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected file is not valid JSON.'**
+  String get settingsBackupErrorInvalidJson;
+
+  /// No description provided for @settingsBackupErrorWrongApp.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected file is not a Mustard Seed backup.'**
+  String get settingsBackupErrorWrongApp;
+
+  /// No description provided for @settingsBackupErrorInvalidFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected backup file is invalid or uses an unsupported format.'**
+  String get settingsBackupErrorInvalidFormat;
 }
 
 class _AppLocalizationsDelegate

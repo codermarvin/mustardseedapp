@@ -29,12 +29,21 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
   );
 
-  final analytics = ref.watch(analyticsServiceProvider);
+  final analytics = ref.read(analyticsServiceProvider);
+  late final GoRouter router;
+  final routeObserver = AnalyticsRouteObserver(
+    analytics,
+    activeShellScreenProvider: () =>
+        AnalyticsRouteObserver.normalizeRouteName(
+          router.routerDelegate.currentConfiguration.uri.path,
+        ) ??
+        'garden',
+  );
 
-  final router = GoRouter(
+  router = GoRouter(
     initialLocation: onboardingNotifier.value ? '/garden' : '/onboarding',
     refreshListenable: onboardingNotifier,
-    observers: [AnalyticsRouteObserver(analytics)],
+    observers: [routeObserver],
     redirect: (context, state) {
       final onboardingDone = onboardingNotifier.value;
       final onOnboarding = state.matchedLocation == '/onboarding';
@@ -56,6 +65,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           return _AppShellScaffold(
             navigationShell: navigationShell,
             analytics: analytics,
+            routeObserver: routeObserver,
           );
         },
         branches: [
@@ -115,43 +125,71 @@ final routerProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-class _AppShellScaffold extends StatelessWidget {
+class _AppShellScaffold extends StatefulWidget {
   const _AppShellScaffold({
     required this.navigationShell,
     required this.analytics,
+    required this.routeObserver,
   });
 
   static const List<String> _tabNames = ['garden', 'read', 'plan', 'growth'];
 
   final StatefulNavigationShell navigationShell;
   final AnalyticsService analytics;
+  final AnalyticsRouteObserver routeObserver;
+
+  @override
+  State<_AppShellScaffold> createState() => _AppShellScaffoldState();
+}
+
+class _AppShellScaffoldState extends State<_AppShellScaffold> {
+  late int _lastBranchIndex;
+
+  @override
+  void initState() {
+    super.initState();
+    _lastBranchIndex = widget.navigationShell.currentIndex;
+  }
+
+  @override
+  void didUpdateWidget(covariant _AppShellScaffold oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final index = widget.navigationShell.currentIndex;
+    if (index != _lastBranchIndex &&
+        index >= 0 &&
+        index < _AppShellScaffold._tabNames.length) {
+      _lastBranchIndex = index;
+      widget.routeObserver.recordScreen(_AppShellScaffold._tabNames[index]);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: navigationShell,
+      body: widget.navigationShell,
       bottomNavigationBar: AppBottomNavigation(
-        selectedIndex: navigationShell.currentIndex,
+        selectedIndex: widget.navigationShell.currentIndex,
         onDestinationSelected: (index) {
-          final previousIndex = navigationShell.currentIndex;
+          final previousIndex = widget.navigationShell.currentIndex;
           if (index != previousIndex &&
               index >= 0 &&
-              index < _tabNames.length &&
+              index < _AppShellScaffold._tabNames.length &&
               previousIndex >= 0 &&
-              previousIndex < _tabNames.length) {
-            final nextTab = _tabNames[index];
-            final prevTab = _tabNames[previousIndex];
+              previousIndex < _AppShellScaffold._tabNames.length) {
+            final nextTab = _AppShellScaffold._tabNames[index];
+            final prevTab = _AppShellScaffold._tabNames[previousIndex];
+            _lastBranchIndex = index;
             unawaited(
-              analytics.logEvent(
+              widget.analytics.logEvent(
                 AnalyticsEventNames.tabSelected,
                 parameters: {'tab_name': nextTab, 'previous_tab': prevTab},
               ),
             );
-            unawaited(analytics.logScreenView(nextTab));
+            widget.routeObserver.recordScreen(nextTab);
           }
-          navigationShell.goBranch(
+          widget.navigationShell.goBranch(
             index,
-            initialLocation: index == navigationShell.currentIndex,
+            initialLocation: index == widget.navigationShell.currentIndex,
           );
         },
       ),

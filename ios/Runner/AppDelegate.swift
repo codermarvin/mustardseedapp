@@ -42,5 +42,17 @@ import UserNotifications
         }
       }
     }
+
+    let timezoneChannel = FlutterMethodChannel(
+      name: "mustard_seed/timezone",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
+    timezoneChannel.setMethodCallHandler { call, result in
+      guard call.method == "getLocalTimezone" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      result(TimeZone.autoupdatingCurrent.identifier)
+    }
   }
 }

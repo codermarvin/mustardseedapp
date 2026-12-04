@@ -1079,4 +1079,51 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get notificationTestBody =>
       'Your daily reading reminders are working properly.';
+
+  @override
+  String get onboardingSaveError =>
+      'Could not save your onboarding preferences. Please try again.';
+
+  @override
+  String get readingCompleteError =>
+      'Could not save reading completion. Please try again.';
+
+  @override
+  String get planLoadErrorMessage =>
+      'Unable to load the reading schedule right now. Please try again.';
+
+  @override
+  String get reflectionSaveError =>
+      'Could not save your reflection locally. Please try again.';
+
+  @override
+  String get settingsResetError =>
+      'Could not reset the reading plan. Please try again.';
+
+  @override
+  String get settingsBibleLanguageLoadError =>
+      'Could not load the full language list. Showing English only.';
+
+  @override
+  String get settingsBibleLanguageSaveError =>
+      'Could not update Bible language. Please try again.';
+
+  @override
+  String get settingsBackupErrorEmpty => 'The selected backup file is empty.';
+
+  @override
+  String get settingsBackupErrorTooLarge =>
+      'The selected backup file exceeds the 10 MB size limit.';
+
+  @override
+  String get settingsBackupErrorInvalidJson =>
+      'The selected file is not valid JSON.';
+
+  @override
+  String get settingsBackupErrorWrongApp =>
+      'The selected file is not a Mustard Seed backup.';
+
+  @override
+  String get settingsBackupErrorInvalidFormat =>
+      'The selected backup file is invalid or uses an unsupported format.';
 }

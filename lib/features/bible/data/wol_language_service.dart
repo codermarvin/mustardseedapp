@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 
@@ -32,29 +34,64 @@ class WolLanguageService {
     r'<li\s+class="language"[^>]*>\s*<span[^>]*lang="en"[^>]*>\s*<span>(.*?)</span>',
     dotAll: true,
   );
-  static final RegExp _validSegmentPattern = RegExp(r'^[A-Za-z0-9._-]+$');
+  static const int _maxTokenLength = 32;
+  static const int _maxRedirects = 3;
+  static const int maxResponseBytes = 2 * 1024 * 1024;
+  static final RegExp _validSegmentPattern = RegExp(
+    r'^[A-Za-z0-9][A-Za-z0-9_-]*$',
+  );
+  static final RegExp _htmlEntityPattern = RegExp(
+    r'&(?:amp|quot|apos|lt|gt|nbsp|#\d+|#[xX][0-9A-Fa-f]+);',
+  );
 
   final Future<String> Function(Uri uri)? httpGet;
   final Future<String> Function(String key) _loadAsset;
   final Duration requestTimeout;
 
+  HttpClient? _httpClient;
   List<WolLanguage>? _cachedLanguages;
+  List<WolLanguage>? _bundledLanguages;
+  Future<List<WolLanguage>>? _inFlightLoad;
+
+  /// Closes the underlying HTTP client if one was created.
+  void close({bool force = false}) {
+    _httpClient?.close(force: force);
+    _httpClient = null;
+  }
 
   /// Loads languages from JW WOL (live when available, otherwise bundled snapshot).
-  Future<List<WolLanguage>> loadLanguages({bool forceRefresh = false}) async {
+  ///
+  /// Only live results are cached in [_cachedLanguages] so subsequent calls
+  /// retry the live fetch when previously offline.
+  Future<List<WolLanguage>> loadLanguages({bool forceRefresh = false}) {
     if (!forceRefresh && _cachedLanguages != null) {
-      return _cachedLanguages!;
+      return Future<List<WolLanguage>>.value(_cachedLanguages!);
     }
 
+    if (!forceRefresh && _inFlightLoad != null) {
+      return _inFlightLoad!;
+    }
+
+    late final Future<List<WolLanguage>> future;
+    future = _performLoadLanguages().whenComplete(() {
+      if (identical(_inFlightLoad, future)) {
+        _inFlightLoad = null;
+      }
+    });
+    _inFlightLoad = future;
+    return future;
+  }
+
+  Future<List<WolLanguage>> _performLoadLanguages() async {
     final live = await _tryFetchLiveLanguages();
     if (live.isNotEmpty) {
       _cachedLanguages = live;
       return live;
     }
 
-    final bundled = await _tryLoadBundledLanguages();
+    final bundled = _bundledLanguages ?? await _tryLoadBundledLanguages();
     if (bundled.isNotEmpty) {
-      _cachedLanguages = bundled;
+      _bundledLanguages = bundled;
       return bundled;
     }
 
@@ -147,7 +184,7 @@ class WolLanguageService {
     }
     try {
       final html = httpGet != null
-          ? await httpGet!(uri)
+          ? await httpGet!(uri).timeout(requestTimeout)
           : await _defaultHttpGet(uri);
       return parseLanguageIndexHtml(html);
     } catch (_) {
@@ -164,26 +201,137 @@ class WolLanguageService {
     }
   }
 
+  HttpClient _getOrCreateClient() {
+    return _httpClient ??= HttpClient()
+      ..connectionTimeout = requestTimeout
+      ..idleTimeout = const Duration(seconds: 15);
+  }
+
   Future<String> _defaultHttpGet(Uri uri) async {
-    final client = HttpClient()..connectionTimeout = requestTimeout;
-    try {
-      final request = await client.getUrl(uri).timeout(requestTimeout);
-      request.headers.set(HttpHeaders.userAgentHeader, 'Mozilla/5.0');
-      request.headers.set(HttpHeaders.acceptHeader, 'text/html');
-      final response = await request.close().timeout(requestTimeout);
-      if (response.statusCode != HttpStatus.ok) {
-        await response.drain<void>();
-        throw HttpException(
-          'Unexpected status code ${response.statusCode}',
-          uri: uri,
+    final client = _getOrCreateClient();
+    var currentUri = uri;
+
+    for (var redirects = 0; ; redirects++) {
+      if (!BibleResourceService.isTrustedUri(currentUri)) {
+        throw HttpException('Untrusted request URI', uri: currentUri);
+      }
+
+      final request = await client.getUrl(currentUri).timeout(requestTimeout);
+      var responseConsumed = false;
+      try {
+        request.followRedirects = false;
+        request.headers.set(HttpHeaders.userAgentHeader, 'Mozilla/5.0');
+        request.headers.set(HttpHeaders.acceptHeader, 'text/html');
+        final response = await request.close().timeout(requestTimeout);
+
+        if (response.statusCode >= 300 && response.statusCode < 400) {
+          final location = response.headers.value(HttpHeaders.locationHeader);
+          await response.drain<void>().timeout(requestTimeout);
+          responseConsumed = true;
+          if (redirects >= _maxRedirects ||
+              location == null ||
+              location.isEmpty) {
+            throw HttpException(
+              'Too many or invalid redirects (${response.statusCode})',
+              uri: currentUri,
+            );
+          }
+          final nextUri = currentUri.resolve(location);
+          if (!BibleResourceService.isTrustedUri(nextUri)) {
+            throw HttpException('Untrusted redirect target', uri: nextUri);
+          }
+          currentUri = nextUri;
+          continue;
+        }
+
+        if (response.statusCode != HttpStatus.ok) {
+          await response.drain<void>().timeout(requestTimeout);
+          responseConsumed = true;
+          throw HttpException(
+            'Unexpected status code ${response.statusCode}',
+            uri: currentUri,
+          );
+        }
+
+        final body = await _readBoundedBody(response, currentUri);
+        responseConsumed = true;
+        return body;
+      } finally {
+        if (!responseConsumed) {
+          request.abort();
+        }
+      }
+    }
+  }
+
+  Future<String> _readBoundedBody(
+    HttpClientResponse response,
+    Uri uri,
+  ) async {
+    final declaredLength = response.contentLength;
+    if (declaredLength > maxResponseBytes) {
+      await response.listen((_) {}).cancel();
+      throw HttpException(
+        'Response exceeded $maxResponseBytes byte limit',
+        uri: uri,
+      );
+    }
+
+    final builder = BytesBuilder(copy: false);
+    final completer = Completer<Uint8List>();
+    StreamSubscription<List<int>>? subscription;
+    final timeoutTimer = Timer(requestTimeout, () {
+      final sub = subscription;
+      if (sub != null) {
+        unawaited(sub.cancel());
+      }
+      if (!completer.isCompleted) {
+        completer.completeError(
+          TimeoutException('Response body read timed out', requestTimeout),
         );
       }
-      return await response
-          .transform(utf8.decoder)
-          .join()
-          .timeout(requestTimeout);
+    });
+
+    subscription = response.listen(
+      (chunk) {
+        if (builder.length + chunk.length > maxResponseBytes) {
+          timeoutTimer.cancel();
+          final sub = subscription;
+          if (sub != null) {
+            unawaited(sub.cancel());
+          }
+          if (!completer.isCompleted) {
+            completer.completeError(
+              HttpException(
+                'Response exceeded $maxResponseBytes byte limit',
+                uri: uri,
+              ),
+            );
+          }
+          return;
+        }
+        builder.add(chunk);
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        timeoutTimer.cancel();
+        if (!completer.isCompleted) {
+          completer.completeError(error, stackTrace);
+        }
+      },
+      onDone: () {
+        timeoutTimer.cancel();
+        if (!completer.isCompleted) {
+          completer.complete(builder.takeBytes());
+        }
+      },
+      cancelOnError: true,
+    );
+
+    try {
+      final bytes = await completer.future;
+      return utf8.decode(bytes);
     } finally {
-      client.close(force: true);
+      timeoutTimer.cancel();
     }
   }
 
@@ -198,16 +346,49 @@ class WolLanguageService {
   }
 
   static bool _isValidPathToken(String value) =>
-      value.isNotEmpty && _validSegmentPattern.hasMatch(value);
+      value.isNotEmpty &&
+      value.length <= _maxTokenLength &&
+      _validSegmentPattern.hasMatch(value);
 
   static String _unescapeHtml(String value) {
-    return value
-        .replaceAll('&amp;', '&')
-        .replaceAll('&quot;', '"')
-        .replaceAll('&#39;', "'")
-        .replaceAll('&apos;', "'")
-        .replaceAll('&lt;', '<')
-        .replaceAll('&gt;', '>')
-        .replaceAll('&nbsp;', ' ');
+    return value.replaceAllMapped(_htmlEntityPattern, (match) {
+      final token = match.group(0)!;
+      switch (token) {
+        case '&quot;':
+          return '"';
+        case '&apos;':
+          return "'";
+        case '&lt;':
+          return '<';
+        case '&gt;':
+          return '>';
+        case '&nbsp;':
+          return ' ';
+        case '&amp;':
+          return '&';
+      }
+      if (token.startsWith('&#x') || token.startsWith('&#X')) {
+        final codePoint = int.tryParse(
+          token.substring(3, token.length - 1),
+          radix: 16,
+        );
+        return _decodeCodePoint(codePoint) ?? token;
+      }
+      if (token.startsWith('&#')) {
+        final codePoint = int.tryParse(token.substring(2, token.length - 1));
+        return _decodeCodePoint(codePoint) ?? token;
+      }
+      return token;
+    });
+  }
+
+  static String? _decodeCodePoint(int? codePoint) {
+    if (codePoint == null ||
+        codePoint <= 0 ||
+        codePoint > 0x10FFFF ||
+        (codePoint >= 0xD800 && codePoint <= 0xDFFF)) {
+      return null;
+    }
+    return String.fromCharCode(codePoint);
   }
 }

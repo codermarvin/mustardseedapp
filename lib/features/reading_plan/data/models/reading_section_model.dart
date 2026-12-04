@@ -26,14 +26,30 @@ class ReadingSectionModel {
       throw FormatException('Section "$id" has no assignments');
     }
 
+    final assignments = <ReadingAssignmentModel>[];
+    for (var i = 0; i < rawAssignments.length; i++) {
+      final rawAssignment = rawAssignments[i];
+      if (rawAssignment is! Map) {
+        throw FormatException(
+          'Section "$id" assignment[$i] must be an object',
+        );
+      }
+      final assignmentMap = <String, dynamic>{};
+      for (final entry in rawAssignment.entries) {
+        if (entry.key is! String) {
+          throw FormatException(
+            'Section "$id" assignment[$i] has non-string key',
+          );
+        }
+        assignmentMap[entry.key as String] = entry.value;
+      }
+      assignments.add(ReadingAssignmentModel.fromJson(assignmentMap));
+    }
+
     return ReadingSectionModel(
       id: id.trim(),
       title: title.trim(),
-      assignments: rawAssignments
-          .map(
-            (e) => ReadingAssignmentModel.fromJson(e as Map<String, dynamic>),
-          )
-          .toList(growable: false),
+      assignments: List<ReadingAssignmentModel>.unmodifiable(assignments),
     );
   }
 

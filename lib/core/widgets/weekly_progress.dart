@@ -43,7 +43,7 @@ class WeeklyProgress extends StatelessWidget {
     };
 
     final days = List.generate(7, (index) {
-      final date = today.subtract(Duration(days: 6 - index));
+      final date = DateTime(today.year, today.month, today.day - (6 - index));
       final key = MustardSeedGrowthEngine.toLocalDateKey(date);
       return (
         date: date,

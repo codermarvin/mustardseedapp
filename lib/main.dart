@@ -20,6 +20,29 @@ Future<void> main() async {
   final reminderService = ReminderService();
   await reminderService.init();
   final repo = HiveUserDataRepository();
+  final pendingAction = await reminderService.consumeBackgroundAction();
+  if (pendingAction != null) {
+    final currentSettings = repo.getSettings();
+    final dismissedKey = pendingAction.dismissedDateKey;
+    final snoozedUntil = pendingAction.snoozedUntil;
+    final hasValidDismiss =
+        dismissedKey != null &&
+        MustardSeedGrowthEngine.isValidDateKey(dismissedKey);
+    if (hasValidDismiss) {
+      await repo.saveSettings(
+        currentSettings.copyWith(
+          dismissedReminderDateKey: dismissedKey,
+          clearReminderSnoozedUntil: true,
+        ),
+      );
+    } else if (snoozedUntil != null) {
+      await repo.saveSettings(
+        currentSettings.copyWith(
+          reminderSnoozedUntil: snoozedUntil.toUtc(),
+        ),
+      );
+    }
+  }
   final savedSettings = repo.getSettings();
   final savedProfile = repo.getProfile();
   final evaluatedGrowth = const MustardSeedGrowthEngine().evaluateForDate(
@@ -29,7 +52,7 @@ Future<void> main() async {
 
   final analyticsService = await FirebaseAnalyticsService.create(
     initialEnabled: savedSettings.analyticsEnabled,
-    options: DefaultFirebaseOptions.currentPlatform,
+    optionsBuilder: () => DefaultFirebaseOptions.currentPlatform,
   );
   unawaited(
     analyticsService.setUserProperty(
@@ -56,6 +79,12 @@ Future<void> main() async {
     ),
   );
   unawaited(
+    analyticsService.setUserProperty(
+      name: AnalyticsUserProperties.bibleLanguage,
+      value: savedSettings.bibleLanguageCode,
+    ),
+  );
+  unawaited(
     analyticsService.logEvent(
       AnalyticsEventNames.appOpened,
       parameters: {
@@ -69,7 +98,8 @@ Future<void> main() async {
   );
 
   if (savedSettings.remindersEnabled) {
-    final todayKey = MustardSeedGrowthEngine.toLocalDateKey(DateTime.now());
+    final now = DateTime.now();
+    final todayKey = MustardSeedGrowthEngine.toLocalDateKey(now);
     final completedToday =
         repo.getGrowthState().lastCompletedDateKey == todayKey ||
         repo.getReadingHistory().any(
@@ -77,13 +107,19 @@ Future<void> main() async {
               entry.localDateKey == todayKey && entry.sessionIds.isNotEmpty,
         );
     final dismissedToday = savedSettings.dismissedReminderDateKey == todayKey;
-    await reminderService.scheduleDailyReminder(
-      hour: savedSettings.reminderHour,
-      minute: savedSettings.reminderMinute,
-      snoozeEnabled: savedSettings.reminderSnoozeEnabled,
-      snoozeMinutes: savedSettings.reminderSnoozeMinutes,
-      skipToday: completedToday || dismissedToday,
-    );
+    final skipToday = completedToday || dismissedToday;
+    final snoozedUntil = savedSettings.reminderSnoozedUntil;
+    final snoozeActive =
+        snoozedUntil != null && snoozedUntil.toUtc().isAfter(now.toUtc());
+    if (skipToday || !snoozeActive) {
+      await reminderService.scheduleDailyReminder(
+        hour: savedSettings.reminderHour,
+        minute: savedSettings.reminderMinute,
+        snoozeEnabled: savedSettings.reminderSnoozeEnabled,
+        snoozeMinutes: savedSettings.reminderSnoozeMinutes,
+        skipToday: skipToday,
+      );
+    }
   }
 
   runApp(

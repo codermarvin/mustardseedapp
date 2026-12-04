@@ -29,11 +29,13 @@ class FirebaseAnalyticsService extends AnalyticsService {
   static Future<AnalyticsService> create({
     required bool initialEnabled,
     FirebaseOptions? options,
+    FirebaseOptions Function()? optionsBuilder,
   }) async {
     try {
+      final resolvedOptions = options ?? optionsBuilder?.call();
       if (Firebase.apps.isEmpty) {
-        if (options != null) {
-          await Firebase.initializeApp(options: options);
+        if (resolvedOptions != null) {
+          await Firebase.initializeApp(options: resolvedOptions);
         } else {
           await Firebase.initializeApp();
         }
@@ -94,6 +96,10 @@ class FirebaseAnalyticsService extends AnalyticsService {
   @override
   Future<void> logScreenView(String screenName, {String? screenClass}) async {
     if (!_enabled) return;
+    if (!AnalyticsSanitizer.isValidName(screenName)) {
+      assert(false, 'Invalid analytics screen name "$screenName".');
+      return;
+    }
     try {
       await _analytics.logScreenView(
         screenName: screenName,
@@ -114,15 +120,29 @@ class FirebaseAnalyticsService extends AnalyticsService {
     required String? value,
   }) async {
     if (!_enabled) return;
-    if (!AnalyticsSanitizer.isValidName(name)) {
+    if (!AnalyticsSanitizer.isValidUserPropertyName(name)) {
       assert(false, 'Invalid analytics user property name "$name".');
       return;
     }
+    final sanitizedValue = AnalyticsSanitizer.sanitizeUserPropertyValue(value);
     try {
-      await _analytics.setUserProperty(name: name, value: value);
+      await _analytics.setUserProperty(name: name, value: sanitizedValue);
     } catch (error, stackTrace) {
       _logWarn(
         'Failed to set Firebase user property "$name"',
+        error,
+        stackTrace,
+      );
+    }
+  }
+
+  @override
+  Future<void> resetAnalyticsData() async {
+    try {
+      await _analytics.resetAnalyticsData();
+    } catch (error, stackTrace) {
+      _logWarn(
+        'Failed to reset Firebase analytics data',
         error,
         stackTrace,
       );

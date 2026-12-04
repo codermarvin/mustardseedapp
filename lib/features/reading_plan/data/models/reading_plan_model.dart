@@ -23,6 +23,7 @@ class ReadingPlanModel {
     final title = json['title'];
     final description = json['description'];
     final version = json['version'];
+    final source = json['source'];
     final rawSections = json['sections'];
 
     if (planId is! String || planId.trim().isEmpty) {
@@ -31,8 +32,35 @@ class ReadingPlanModel {
     if (title is! String || title.trim().isEmpty) {
       throw const FormatException('ReadingPlan missing valid "title"');
     }
+    if (description != null && description is! String) {
+      throw const FormatException('ReadingPlan "description" must be a string');
+    }
+    if (version != null && version is! int) {
+      throw const FormatException('ReadingPlan "version" must be an int');
+    }
+    if (source != null && source is! String) {
+      throw const FormatException('ReadingPlan "source" must be a string');
+    }
     if (rawSections is! List || rawSections.isEmpty) {
       throw const FormatException('ReadingPlan has no sections');
+    }
+
+    final sections = <ReadingSectionModel>[];
+    for (var i = 0; i < rawSections.length; i++) {
+      final rawSection = rawSections[i];
+      if (rawSection is! Map) {
+        throw FormatException('ReadingPlan section[$i] must be an object');
+      }
+      final sectionMap = <String, dynamic>{};
+      for (final entry in rawSection.entries) {
+        if (entry.key is! String) {
+          throw FormatException(
+            'ReadingPlan section[$i] has non-string key',
+          );
+        }
+        sectionMap[entry.key as String] = entry.value;
+      }
+      sections.add(ReadingSectionModel.fromJson(sectionMap));
     }
 
     return ReadingPlanModel(
@@ -40,10 +68,8 @@ class ReadingPlanModel {
       title: title.trim(),
       description: description is String ? description.trim() : '',
       version: version is int ? version : 1,
-      source: json['source'] is String ? (json['source'] as String).trim() : '',
-      sections: rawSections
-          .map((e) => ReadingSectionModel.fromJson(e as Map<String, dynamic>))
-          .toList(growable: false),
+      source: source is String ? source.trim() : '',
+      sections: List<ReadingSectionModel>.unmodifiable(sections),
     );
   }
 

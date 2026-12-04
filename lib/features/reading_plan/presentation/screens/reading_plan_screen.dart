@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -59,15 +61,20 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
       ),
       body: planAsync.when(
         loading: () => LoadingState(label: l10n.planLoadingLabel),
-        error: (err, _) => EmptyState(
-          icon: Icons.menu_book_outlined,
-          title: l10n.planLoadErrorTitle,
-          message: '$err',
-          actionLabel: l10n.commonRetry,
-          onAction: () => ref.invalidate(readingPlanProvider),
-        ),
+        error: (err, stackTrace) {
+          _logError('Failed to load reading schedule', err, stackTrace);
+          return EmptyState(
+            icon: Icons.menu_book_outlined,
+            title: l10n.planLoadErrorTitle,
+            message: l10n.planLoadErrorMessage,
+            actionLabel: l10n.commonRetry,
+            onAction: () => ref.invalidate(readingPlanProvider),
+          );
+        },
         data: (plan) {
-          final completedIds = appState.completedAssignmentIds;
+          final completedIds = appState.completedAssignmentIds
+              .where((id) => plan.assignmentById(id) != null)
+              .toSet();
           final bookmarkedIds = appState.bookmarks
               .map((b) => b.assignmentId)
               .toSet();
@@ -90,6 +97,14 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
           final total = plan.totalAssignments;
           final done = completedIds.length;
           final pct = total > 0 ? (done / total).clamp(0.0, 1.0) : 0.0;
+          final percentText = (total > 0 && done < total)
+              ? (pct * 100).clamp(0.0, 99.9).toStringAsFixed(1)
+              : (pct * 100).toStringAsFixed(1);
+          final hasTodaySection =
+              todayAssignment != null &&
+              matchingSections.any(
+                (entry) => entry.section.id == todayAssignment.sectionId,
+              );
 
           return Column(
             children: [
@@ -143,7 +158,7 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
                     Expanded(
                       child: Text(
                         l10n.planProgressBarSummary(
-                          (pct * 100).toStringAsFixed(0),
+                          percentText,
                           done,
                           total,
                         ),
@@ -222,10 +237,11 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
                             filteredAssignments: entry.assignments,
                             completedIds: completedIds,
                             currentAssignmentId: todayAssignment?.id,
-                            initiallyExpanded:
-                                sIndex == 0 ||
-                                containsToday ||
-                                _filter != _PlanFilter.all,
+                            initiallyExpanded: _filter == _PlanFilter.all
+                                ? (sIndex == 0 || containsToday)
+                                : (hasTodaySection
+                                      ? containsToday
+                                      : sIndex == 0),
                             filterKey: _filter.name,
                             onTapAssignment: (assignment) {
                               unawaited(
@@ -304,5 +320,20 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
       case _PlanFilter.bookmarked:
         return bookmarkedIds.contains(a.id);
     }
+  }
+
+  static void _logError(String message, Object error, StackTrace stackTrace) {
+    developer.log(
+      jsonEncode({
+        'timestamp': DateTime.now().toUtc().toIso8601String(),
+        'level': 'error',
+        'message': message,
+        'errorType': error.runtimeType.toString(),
+        'errorMessage': error.toString(),
+      }),
+      name: 'ReadingPlanScreen',
+      error: error,
+      stackTrace: stackTrace,
+    );
   }
 }

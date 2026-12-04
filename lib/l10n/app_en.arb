@@ -594,5 +594,18 @@
   "notificationSnoozeTitle": "Still time to tend your Mustard Seed",
   "notificationSnoozeBody": "Your scheduled Bible reading is waiting. Snooze or dismiss anytime.",
   "notificationTestTitle": "Mustard Seed Test Reminder",
-  "notificationTestBody": "Your daily reading reminders are working properly."
+  "notificationTestBody": "Your daily reading reminders are working properly.",
+
+  "onboardingSaveError": "Could not save your onboarding preferences. Please try again.",
+  "readingCompleteError": "Could not save reading completion. Please try again.",
+  "planLoadErrorMessage": "Unable to load the reading schedule right now. Please try again.",
+  "reflectionSaveError": "Could not save your reflection locally. Please try again.",
+  "settingsResetError": "Could not reset the reading plan. Please try again.",
+  "settingsBibleLanguageLoadError": "Could not load the full language list. Showing English only.",
+  "settingsBibleLanguageSaveError": "Could not update Bible language. Please try again.",
+  "settingsBackupErrorEmpty": "The selected backup file is empty.",
+  "settingsBackupErrorTooLarge": "The selected backup file exceeds the 10 MB size limit.",
+  "settingsBackupErrorInvalidJson": "The selected file is not valid JSON.",
+  "settingsBackupErrorWrongApp": "The selected file is not a Mustard Seed backup.",
+  "settingsBackupErrorInvalidFormat": "The selected backup file is invalid or uses an unsupported format."
 }

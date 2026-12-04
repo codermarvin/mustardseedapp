@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,6 +35,7 @@ class ReflectionEditorCard extends ConsumerStatefulWidget {
 
 class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
   static const int _maxHistoryDepth = 50;
+  static const int _maxReflectionLength = 20000;
   static const Duration _typingBurstThreshold = Duration(milliseconds: 800);
 
   late final TextEditingController _textController;
@@ -48,9 +51,13 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
 
   Timer? _debounceTimer;
   late String _lastSavedText;
+  late String _lastQueuedText;
+  Future<void> _saveChain = Future<void>.value();
   _ReflectionSaveStatus _saveStatus = _ReflectionSaveStatus.idle;
 
   bool _isListening = false;
+  bool _isStartingDictation = false;
+  int _dictationGeneration = 0;
   bool _isApplyingProgrammaticChange = false;
   bool _usedTypingSinceSave = false;
   bool _usedDictationSinceSave = false;
@@ -73,6 +80,7 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
     _textController = TextEditingController.fromValue(initialValue);
     _lastTrackedValue = initialValue;
     _lastSavedText = widget.initialContent;
+    _lastQueuedText = widget.initialContent;
     _saveStatus = widget.initialContent.trim().isNotEmpty
         ? _ReflectionSaveStatus.saved
         : _ReflectionSaveStatus.idle;
@@ -86,8 +94,25 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
   void didUpdateWidget(covariant ReflectionEditorCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.assignmentId != widget.assignmentId) {
-      _finishDictationIfActive(commit: true, cancelPlatform: true);
+      _finishDictationIfActive(
+        commit: true,
+        cancelPlatform: true,
+        assignmentId: oldWidget.assignmentId,
+        flushSave: false,
+      );
       _flushSaveSync(oldWidget.assignmentId);
+      _resetForContent(widget.initialContent);
+    } else if (widget.initialContent != oldWidget.initialContent &&
+        _textController.text == _lastSavedText &&
+        widget.initialContent != _textController.text.trim()) {
+      if (_isListening || _isStartingDictation) {
+        _finishDictationIfActive(
+          commit: false,
+          cancelPlatform: true,
+          assignmentId: widget.assignmentId,
+          flushSave: false,
+        );
+      }
       _resetForContent(widget.initialContent);
     }
   }
@@ -98,8 +123,10 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
     _undoStack.clear();
     _redoStack.clear();
     _lastTypingEditAt = null;
+    _dictationGeneration++;
     _dictationBaseValue = null;
     _isListening = false;
+    _isStartingDictation = false;
     _usedTypingSinceSave = false;
     _usedDictationSinceSave = false;
 
@@ -113,6 +140,7 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
 
     _lastTrackedValue = nextValue;
     _lastSavedText = content;
+    _lastQueuedText = content;
     _saveStatus = content.trim().isNotEmpty
         ? _ReflectionSaveStatus.saved
         : _ReflectionSaveStatus.idle;
@@ -121,8 +149,13 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
   @override
   void dispose() {
     _debounceTimer?.cancel();
-    if (_isListening) {
-      _finishDictationIfActive(commit: true, cancelPlatform: true);
+    if (_isListening || _isStartingDictation) {
+      _finishDictationIfActive(
+        commit: _isListening,
+        cancelPlatform: true,
+        assignmentId: widget.assignmentId,
+        flushSave: false,
+      );
     }
     _flushSaveSync(widget.assignmentId);
     _focusNode.removeListener(_onFocusChanged);
@@ -191,7 +224,7 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
   void _scheduleAutoSave() {
     _debounceTimer?.cancel();
     final currentText = _textController.text;
-    if (currentText == _lastSavedText) {
+    if (currentText == _lastSavedText && currentText == _lastQueuedText) {
       _saveStatus = currentText.trim().isNotEmpty
           ? _ReflectionSaveStatus.saved
           : _ReflectionSaveStatus.idle;
@@ -210,11 +243,14 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
     return method;
   }
 
-  Future<void> _flushSave() async {
+  Future<void> _flushSave({String? assignmentId}) async {
     _debounceTimer?.cancel();
     _debounceTimer = null;
+    final targetAssignmentId = assignmentId ?? widget.assignmentId;
     final textToSave = _textController.text;
-    if (textToSave == _lastSavedText) {
+    if (targetAssignmentId == widget.assignmentId &&
+        textToSave == _lastSavedText &&
+        textToSave == _lastQueuedText) {
       if (mounted && _saveStatus == _ReflectionSaveStatus.saving) {
         setState(() {
           _saveStatus = textToSave.trim().isNotEmpty
@@ -225,37 +261,99 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
       return;
     }
 
-    _lastSavedText = textToSave;
-    final inputMethod = _consumeInputMethod();
-    await _appController.saveReflection(
-      widget.assignmentId,
-      textToSave,
-      inputMethod: inputMethod,
-    );
-
-    if (!mounted) return;
-    if (_textController.text == textToSave) {
-      setState(() {
-        _saveStatus = textToSave.trim().isNotEmpty
-            ? _ReflectionSaveStatus.saved
-            : _ReflectionSaveStatus.idle;
-      });
+    if (targetAssignmentId == widget.assignmentId) {
+      _lastQueuedText = textToSave;
     }
+    final inputMethod = _consumeInputMethod();
+    await _enqueueSave(
+      targetAssignmentId,
+      textToSave,
+      inputMethod,
+      notifyUiOnStart: true,
+    );
   }
 
   void _flushSaveSync(String assignmentId) {
     _debounceTimer?.cancel();
     _debounceTimer = null;
     final textToSave = _textController.text;
-    if (textToSave == _lastSavedText) return;
-    _lastSavedText = textToSave;
+    if (textToSave == _lastSavedText && textToSave == _lastQueuedText) return;
+    if (assignmentId == widget.assignmentId) {
+      _lastQueuedText = textToSave;
+    }
     final inputMethod = _consumeInputMethod();
     unawaited(
-      _appController.saveReflection(
+      _enqueueSave(
         assignmentId,
         textToSave,
-        inputMethod: inputMethod,
+        inputMethod,
+        notifyUiOnStart: false,
       ),
+    );
+  }
+
+  Future<void> _enqueueSave(
+    String assignmentId,
+    String textToSave,
+    String inputMethod, {
+    required bool notifyUiOnStart,
+  }) {
+    if (notifyUiOnStart && mounted && assignmentId == widget.assignmentId) {
+      setState(() {
+        _saveStatus = _ReflectionSaveStatus.saving;
+      });
+    }
+    final future = _saveChain.catchError((_) {}).then((_) async {
+      try {
+        await _appController.saveReflection(
+          assignmentId,
+          textToSave,
+          inputMethod: inputMethod,
+        );
+        if (assignmentId == widget.assignmentId) {
+          _lastSavedText = textToSave;
+        }
+        if (mounted &&
+            assignmentId == widget.assignmentId &&
+            _textController.text == textToSave) {
+          setState(() {
+            _saveStatus = textToSave.trim().isNotEmpty
+                ? _ReflectionSaveStatus.saved
+                : _ReflectionSaveStatus.idle;
+          });
+        }
+      } catch (error, stackTrace) {
+        _logWarn('Failed to save reflection', error, stackTrace);
+        if (assignmentId == widget.assignmentId &&
+            _lastQueuedText == textToSave) {
+          _lastQueuedText = _lastSavedText;
+        }
+        if (mounted && assignmentId == widget.assignmentId) {
+          setState(() {
+            _saveStatus = _ReflectionSaveStatus.idle;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(context.l10n.reflectionSaveError)),
+          );
+        }
+      }
+    });
+    _saveChain = future;
+    return future;
+  }
+
+  static void _logWarn(String message, Object error, StackTrace stackTrace) {
+    developer.log(
+      jsonEncode({
+        'timestamp': DateTime.now().toUtc().toIso8601String(),
+        'level': 'warn',
+        'message': message,
+        'errorType': error.runtimeType.toString(),
+        'errorMessage': error.toString(),
+      }),
+      name: 'ReflectionEditorCard',
+      error: error,
+      stackTrace: stackTrace,
     );
   }
 
@@ -296,48 +394,81 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
   }
 
   Future<void> _toggleDictation() async {
+    if (_isStartingDictation) return;
     if (_isListening) {
       await _stopDictation();
       return;
     }
 
+    final generation = ++_dictationGeneration;
+    _isStartingDictation = true;
+    final startAssignmentId = widget.assignmentId;
     _dictationBaseValue = _textController.value;
-    final started = await _dictationService.startListening(
-      onResult: _onDictationResult,
-      onDone: _onDictationDone,
-      onError: _onDictationError,
-    );
-
-    if (!mounted) return;
-    if (!started) {
-      _dictationBaseValue = null;
-      unawaited(
-        _analytics.logEvent(
-          AnalyticsEventNames.dictationFailed,
-          parameters: {'reason': 'permission_or_unavailable'},
-        ),
-      );
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.reflectionDictationUnavailable)),
-      );
-      return;
+    if (mounted) {
+      setState(() {});
     }
 
-    unawaited(
-      _analytics.logEvent(
-        AnalyticsEventNames.dictationStarted,
-        parameters: {'assignment_id': widget.assignmentId},
-      ),
-    );
-    setState(() {
-      _isListening = true;
-    });
+    try {
+      final started = await _dictationService.startListening(
+        onResult: _onDictationResult,
+        onDone: _onDictationDone,
+        onError: _onDictationError,
+      );
+
+      if (!mounted ||
+          generation != _dictationGeneration ||
+          widget.assignmentId != startAssignmentId) {
+        if (started && !_isStartingDictation && !_isListening) {
+          await _dictationService.cancelListening();
+        }
+        return;
+      }
+      if (!started) {
+        _dictationBaseValue = null;
+        unawaited(
+          _analytics.logEvent(
+            AnalyticsEventNames.dictationFailed,
+            parameters: {'reason': 'permission_or_unavailable'},
+          ),
+        );
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.reflectionDictationUnavailable)),
+        );
+        return;
+      }
+
+      unawaited(
+        _analytics.logEvent(
+          AnalyticsEventNames.dictationStarted,
+          parameters: {'assignment_id': startAssignmentId},
+        ),
+      );
+      setState(() {
+        _isListening = true;
+      });
+    } finally {
+      if (generation == _dictationGeneration) {
+        _isStartingDictation = false;
+        if (mounted) {
+          setState(() {});
+        }
+      }
+    }
   }
 
   void _onDictationResult(String recognizedWords, bool isFinal) {
     if (!mounted || !_isListening) return;
     final base = _dictationBaseValue ?? _textController.value;
-    final updated = composeDictatedText(base, recognizedWords);
+    var updated = composeDictatedText(base, recognizedWords);
+    if (updated.text.length > _maxReflectionLength) {
+      final truncated = updated.text.substring(0, _maxReflectionLength);
+      updated = TextEditingValue(
+        text: truncated,
+        selection: TextSelection.collapsed(
+          offset: updated.selection.baseOffset.clamp(0, truncated.length),
+        ),
+      );
+    }
     _applyProgrammaticValue(updated);
 
     if (isFinal) {
@@ -349,13 +480,13 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
   }
 
   void _onDictationDone() {
-    if (!mounted || !_isListening) return;
+    if (!mounted || (!_isListening && !_isStartingDictation)) return;
     _finishDictationIfActive(commit: true, cancelPlatform: false);
     setState(() {});
   }
 
   void _onDictationError(String message) {
-    if (!mounted) return;
+    if (!mounted || (!_isListening && !_isStartingDictation)) return;
     unawaited(
       _analytics.logEvent(
         AnalyticsEventNames.dictationFailed,
@@ -370,8 +501,11 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
   }
 
   Future<void> _stopDictation() async {
+    final generation = _dictationGeneration;
     await _dictationService.stopListening();
-    _finishDictationIfActive(commit: true, cancelPlatform: false);
+    if (generation == _dictationGeneration) {
+      _finishDictationIfActive(commit: true, cancelPlatform: false);
+    }
     if (mounted) {
       setState(() {});
     }
@@ -380,14 +514,21 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
   void _finishDictationIfActive({
     required bool commit,
     required bool cancelPlatform,
+    String? assignmentId,
+    bool flushSave = true,
   }) {
+    final targetAssignmentId = assignmentId ?? widget.assignmentId;
+    _dictationGeneration++;
     if (cancelPlatform) {
       unawaited(_dictationService.cancelListening());
     }
-    if (!_isListening && _dictationBaseValue == null) return;
+    if (!_isListening && !_isStartingDictation && _dictationBaseValue == null) {
+      return;
+    }
 
     final base = _dictationBaseValue;
     _isListening = false;
+    _isStartingDictation = false;
     _dictationBaseValue = null;
 
     final hadTextInserted =
@@ -396,7 +537,7 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
       _analytics.logEvent(
         AnalyticsEventNames.dictationCompleted,
         parameters: {
-          'assignment_id': widget.assignmentId,
+          'assignment_id': targetAssignmentId,
           'had_text_inserted': hadTextInserted,
         },
       ),
@@ -408,7 +549,9 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
       _redoStack.clear();
       _lastTrackedValue = _textController.value;
       _lastTypingEditAt = null;
-      unawaited(_flushSave());
+      if (flushSave) {
+        unawaited(_flushSave(assignmentId: targetAssignmentId));
+      }
     }
   }
 
@@ -482,6 +625,22 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
             TextField(
               controller: _textController,
               focusNode: _focusNode,
+              readOnly: _isListening,
+              maxLength: _maxReflectionLength,
+              buildCounter: (
+                _, {
+                required currentLength,
+                required isFocused,
+                required maxLength,
+              }) {
+                if (currentLength < 18000 || maxLength == null) return null;
+                return Text(
+                  '$currentLength / $maxLength',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                );
+              },
               minLines: 4,
               maxLines: 6,
               style: AppTypography.scriptureText(
@@ -513,7 +672,9 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
                       : l10n.reflectionStartDictationTooltip,
                   child: _isListening
                       ? FilledButton.tonalIcon(
-                          onPressed: _toggleDictation,
+                          onPressed: _isStartingDictation
+                              ? null
+                              : _toggleDictation,
                           style: FilledButton.styleFrom(
                             backgroundColor: theme.colorScheme.errorContainer,
                             foregroundColor: theme.colorScheme.onErrorContainer,
@@ -523,7 +684,9 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
                           label: Text(l10n.reflectionStopButton),
                         )
                       : TextButton.icon(
-                          onPressed: _toggleDictation,
+                          onPressed: _isStartingDictation
+                              ? null
+                              : _toggleDictation,
                           style: TextButton.styleFrom(
                             visualDensity: VisualDensity.compact,
                           ),

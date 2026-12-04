@@ -88,7 +88,11 @@ class ScriptureVerseCard extends StatelessWidget {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final date = (referenceDate ?? DateTime.now()).toLocal();
-    final dayOfYear = date.difference(DateTime(date.year, 1, 1)).inDays;
+    final dayOfYear = DateTime.utc(
+      date.year,
+      date.month,
+      date.day,
+    ).difference(DateTime.utc(date.year, 1, 1)).inDays;
     final verse = _verses[dayOfYear % _verses.length];
 
     return Card(
