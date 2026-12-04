@@ -104,7 +104,8 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
               : null;
 
           final bibleLanguage = appState.settings.bibleLanguage;
-          final hasTodayAudio = todayAssignment == null
+          final isSignLanguage = bibleLanguage.isSignLanguage;
+          final hasTodayAudio = todayAssignment == null || isSignLanguage
               ? false
               : (ref
                         .watch(
@@ -199,8 +200,11 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
                       );
                       context.push('/reading/${todayAssignment.id}');
                     },
-                    onListen: hasTodayAudio
-                        ? () => _openAudioListening(todayAssignment)
+                    onListen: (!isSignLanguage && hasTodayAudio)
+                        ? () => _openBibleMedia(todayAssignment, watch: false)
+                        : null,
+                    onWatch: isSignLanguage
+                        ? () => _openBibleMedia(todayAssignment, watch: true)
                         : null,
                     onComplete: () => _completeReading(todayAssignment),
                   ),
@@ -332,12 +336,16 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
     }
   }
 
-  Future<void> _openAudioListening(ReadingAssignment assignment) async {
+  Future<void> _openBibleMedia(
+    ReadingAssignment assignment, {
+    required bool watch,
+  }) async {
     final service = ref.read(bibleResourceServiceProvider);
     final settings = ref.read(mustardSeedProvider).settings;
     final preferEmbedded = settings.preferEmbeddedReader;
     final bibleLanguage = settings.bibleLanguage;
     final analytics = ref.read(analyticsServiceProvider);
+    final mode = watch ? 'watch' : 'listen';
     unawaited(
       analytics.logEvent(
         AnalyticsEventNames.bibleChapterOpened,
@@ -345,7 +353,7 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
           'assignment_id': assignment.id,
           'book': assignment.primaryBook,
           'chapter': assignment.primaryStartChapter,
-          'mode': 'listen',
+          'mode': mode,
           'reader_type': preferEmbedded
               ? 'embedded_webview'
               : 'external_browser',
@@ -353,11 +361,17 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
         },
       ),
     );
-    final uri = service.buildListeningUri(
-      book: assignment.primaryBook,
-      chapter: assignment.primaryStartChapter,
-      language: bibleLanguage,
-    );
+    final uri = watch
+        ? service.buildWatchingUri(
+            book: assignment.primaryBook,
+            chapter: assignment.primaryStartChapter,
+            language: bibleLanguage,
+          )
+        : service.buildListeningUri(
+            book: assignment.primaryBook,
+            chapter: assignment.primaryStartChapter,
+            language: bibleLanguage,
+          );
     if (preferEmbedded) {
       await Navigator.of(context, rootNavigator: true).push(
         MaterialPageRoute<void>(
@@ -379,13 +393,19 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
       unawaited(
         analytics.logEvent(
           AnalyticsEventNames.bibleLinkLaunchFailed,
-          parameters: {'mode': 'listen', 'source': 'garden_cta'},
+          parameters: {'mode': mode, 'source': 'garden_cta'},
         ),
       );
     }
     if (!launched && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.homeAudioLinkError)),
+        SnackBar(
+          content: Text(
+            watch
+                ? context.l10n.homeVideoLinkError
+                : context.l10n.homeAudioLinkError,
+          ),
+        ),
       );
     }
   }

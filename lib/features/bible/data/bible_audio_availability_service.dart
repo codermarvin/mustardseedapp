@@ -59,6 +59,9 @@ class BibleAudioAvailabilityService {
     required int chapter,
     required WolLanguage language,
   }) {
+    if (language.isSignLanguage) {
+      return Future<bool>.value(false);
+    }
     final bookNum = BibleResourceService.bookNumbers[book];
     if (bookNum == null || chapter <= 0) {
       return Future<bool>.value(false);

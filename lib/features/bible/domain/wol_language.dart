@@ -48,6 +48,14 @@ class WolLanguage {
       rsconf.toLowerCase() == english.rsconf &&
       lib.toLowerCase() == english.lib;
 
+  /// Whether this language is a sign language (video-based Bible on jw.org).
+  bool get isSignLanguage {
+    final lowerName = name.toLowerCase();
+    final lowerLocale = locale.toLowerCase();
+    return lowerName.contains('sign language') ||
+        lowerLocale.startsWith('sgn-');
+  }
+
   /// Human-readable label combining English and native names when they differ.
   String get displayLabel {
     final trimmedVernacular = vernacularName.trim();

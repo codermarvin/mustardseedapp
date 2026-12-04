@@ -153,6 +153,32 @@ class BibleResourceService {
     });
   }
 
+  /// Returns a validated HTTPS [Uri] for watching a sign-language Bible
+  /// [book] chapter [chapter] on jw.org in the selected [language].
+  Uri buildWatchingUri({
+    required String book,
+    required int chapter,
+    WolLanguage language = WolLanguage.english,
+  }) {
+    final safeLanguage = _sanitizeLanguage(language);
+    final bookNum = bookNumbers[book];
+    if (bookNum == null || chapter <= 0) {
+      return Uri.https('www.jw.org', '/finder', {
+        'wtlocale': safeLanguage.mepsSymbol,
+        'prefer': 'lang',
+        'pub': 'nwt',
+      });
+    }
+
+    final bibleCode =
+        '${bookNum.toString().padLeft(2, '0')}${chapter.toString().padLeft(3, '0')}001';
+    return Uri.https('www.jw.org', '/finder', {
+      'wtlocale': safeLanguage.mepsSymbol,
+      'prefer': 'lang',
+      'bible': bibleCode,
+    });
+  }
+
   static final RegExp _safeTokenPattern = RegExp(r'^[A-Za-z0-9._-]+$');
 
   static WolLanguage _sanitizeLanguage(WolLanguage language) {

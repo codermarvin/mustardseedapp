@@ -30,6 +30,7 @@
   "commonCompleting": "Completing...",
   "commonRead": "Read",
   "commonListen": "Listen",
+  "commonWatch": "Watch",
   "commonDayNumber": "Day {day}",
   "@commonDayNumber": {
     "placeholders": {
@@ -91,6 +92,7 @@
   },
   "homeVerseLinkError": "Could not open wol.jw.org link. Check your browser settings.",
   "homeAudioLinkError": "Could not open external audio Bible link. Check your browser settings.",
+  "homeVideoLinkError": "Could not open external sign-language Bible link. Check your browser settings.",
   "homeReadingAlreadyCompleted": "This reading is already completed.",
   "homeReminderSnoozed": "Reminder snoozed for {duration}.",
   "@homeReminderSnoozed": {

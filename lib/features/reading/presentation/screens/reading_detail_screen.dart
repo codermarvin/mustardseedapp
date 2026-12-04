@@ -19,6 +19,8 @@ import '../../../reading_plan/application/providers/app_providers.dart';
 import '../../../reading_plan/domain/entities/reading_assignment.dart';
 import '../widgets/reflection_editor_card.dart';
 
+enum _ChapterOpenMode { read, listen, watch }
+
 class ReadingDetailScreen extends ConsumerStatefulWidget {
   const ReadingDetailScreen({
     super.key,
@@ -72,7 +74,7 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
     required ReadingAssignment assignment,
     required String book,
     required int chapter,
-    required bool listen,
+    required _ChapterOpenMode mode,
     required String source,
   }) async {
     final service = ref.read(bibleResourceServiceProvider);
@@ -87,7 +89,7 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
           'assignment_id': assignment.id,
           'book': book,
           'chapter': chapter,
-          'mode': listen ? 'listen' : 'read',
+          'mode': mode.name,
           'reader_type': preferEmbedded
               ? 'embedded_webview'
               : 'external_browser',
@@ -95,17 +97,23 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
         },
       ),
     );
-    final uri = listen
-        ? service.buildListeningUri(
-            book: book,
-            chapter: chapter,
-            language: bibleLanguage,
-          )
-        : service.buildReadingUri(
-            book: book,
-            chapter: chapter,
-            language: bibleLanguage,
-          );
+    final uri = switch (mode) {
+      _ChapterOpenMode.read => service.buildReadingUri(
+        book: book,
+        chapter: chapter,
+        language: bibleLanguage,
+      ),
+      _ChapterOpenMode.listen => service.buildListeningUri(
+        book: book,
+        chapter: chapter,
+        language: bibleLanguage,
+      ),
+      _ChapterOpenMode.watch => service.buildWatchingUri(
+        book: book,
+        chapter: chapter,
+        language: bibleLanguage,
+      ),
+    };
 
     if (preferEmbedded) {
       await Navigator.of(context, rootNavigator: true).push(
@@ -128,7 +136,7 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
       unawaited(
         analytics.logEvent(
           AnalyticsEventNames.bibleLinkLaunchFailed,
-          parameters: {'mode': listen ? 'listen' : 'read', 'source': source},
+          parameters: {'mode': mode.name, 'source': source},
         ),
       );
     }
@@ -269,19 +277,21 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
             ? (assignment.day / plan.totalAssignments).clamp(0.0, 1.0)
             : 0.0;
         final bibleLanguage = appState.settings.bibleLanguage;
-        final hasAudio =
-            ref
-                .watch(
-                  bibleAudioAvailabilityProvider(
-                    BibleAudioQuery(
-                      book: assignment.primaryBook,
-                      chapter: assignment.primaryStartChapter,
-                      language: bibleLanguage,
-                    ),
-                  ),
-                )
-                .valueOrNull ??
-            bibleLanguage.isEnglish;
+        final isSignLanguage = bibleLanguage.isSignLanguage;
+        final hasAudio = isSignLanguage
+            ? false
+            : (ref
+                      .watch(
+                        bibleAudioAvailabilityProvider(
+                          BibleAudioQuery(
+                            book: assignment.primaryBook,
+                            chapter: assignment.primaryStartChapter,
+                            language: bibleLanguage,
+                          ),
+                        ),
+                      )
+                      .valueOrNull ??
+                  bibleLanguage.isEnglish);
 
         return Scaffold(
           appBar: AppBar(
@@ -456,7 +466,7 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                                     assignment: assignment,
                                     book: assignment.primaryBook,
                                     chapter: assignment.primaryStartChapter,
-                                    listen: false,
+                                    mode: _ChapterOpenMode.read,
                                     source: 'detail_primary',
                                   ),
                                   style: FilledButton.styleFrom(
@@ -487,7 +497,7 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                                   ),
                                 ),
                               ),
-                              if (hasAudio) ...[
+                              if (isSignLanguage) ...[
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: OutlinedButton(
@@ -495,7 +505,47 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                                       assignment: assignment,
                                       book: assignment.primaryBook,
                                       chapter: assignment.primaryStartChapter,
-                                      listen: true,
+                                      mode: _ChapterOpenMode.watch,
+                                      source: 'detail_primary',
+                                    ),
+                                    style: OutlinedButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 14,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        const Icon(
+                                          Icons.play_circle_outline_rounded,
+                                          size: 18,
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Flexible(
+                                          child: Text(
+                                            l10n.commonWatch,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ] else if (hasAudio) ...[
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: OutlinedButton(
+                                    onPressed: () => _openChapter(
+                                      assignment: assignment,
+                                      book: assignment.primaryBook,
+                                      chapter: assignment.primaryStartChapter,
+                                      mode: _ChapterOpenMode.listen,
                                       source: 'detail_primary',
                                     ),
                                     style: OutlinedButton.styleFrom(
@@ -641,7 +691,7 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                                       assignment: assignment,
                                       book: reading.book,
                                       chapter: ch,
-                                      listen: false,
+                                      mode: _ChapterOpenMode.read,
                                       source: 'chapter_chip',
                                     ),
                                   );

@@ -226,6 +226,12 @@ abstract class AppLocalizations {
   /// **'Listen'**
   String get commonListen;
 
+  /// No description provided for @commonWatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch'**
+  String get commonWatch;
+
   /// No description provided for @commonDayNumber.
   ///
   /// In en, this message translates to:
@@ -321,6 +327,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not open external audio Bible link. Check your browser settings.'**
   String get homeAudioLinkError;
+
+  /// No description provided for @homeVideoLinkError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open external sign-language Bible link. Check your browser settings.'**
+  String get homeVideoLinkError;
 
   /// No description provided for @homeReadingAlreadyCompleted.
   ///

@@ -77,6 +77,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonListen => 'Listen';
 
   @override
+  String get commonWatch => 'Watch';
+
+  @override
   String commonDayNumber(int day) {
     return 'Day $day';
   }
@@ -153,6 +156,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get homeAudioLinkError =>
       'Could not open external audio Bible link. Check your browser settings.';
+
+  @override
+  String get homeVideoLinkError =>
+      'Could not open external sign-language Bible link. Check your browser settings.';
 
   @override
   String get homeReadingAlreadyCompleted =>

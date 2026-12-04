@@ -8,7 +8,7 @@ import '../theme/design_tokens.dart';
 import 'diamond_marker.dart';
 
 /// Prominent Today's Reading card with SBR_E book-group color coding,
-/// primary Continue Reading CTA, Listen action, and Mark Completed control.
+/// primary Continue Reading CTA, Listen/Watch action, and Mark Completed control.
 class DailyReadingCTA extends StatelessWidget {
   const DailyReadingCTA({
     super.key,
@@ -17,6 +17,7 @@ class DailyReadingCTA extends StatelessWidget {
     required this.isCompleting,
     required this.onRead,
     this.onListen,
+    this.onWatch,
     required this.onComplete,
   });
 
@@ -25,6 +26,7 @@ class DailyReadingCTA extends StatelessWidget {
   final bool isCompleting;
   final VoidCallback onRead;
   final VoidCallback? onListen;
+  final VoidCallback? onWatch;
   final VoidCallback onComplete;
 
   @override
@@ -177,7 +179,38 @@ class DailyReadingCTA extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (onListen != null) ...[
+                    if (onWatch != null) ...[
+                      const SizedBox(width: 10),
+                      Expanded(
+                        flex: 2,
+                        child: OutlinedButton(
+                          onPressed: onWatch,
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 14,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(
+                                Icons.play_circle_outline_rounded,
+                                size: 18,
+                              ),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  l10n.commonWatch,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ] else if (onListen != null) ...[
                       const SizedBox(width: 10),
                       Expanded(
                         flex: 2,
