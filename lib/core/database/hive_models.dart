@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../../features/bible/domain/wol_language.dart';
 import 'migrations.dart';
 
 /// Exception thrown when a backup file or JSON payload fails schema or field validation.
@@ -96,6 +97,11 @@ class UserSettings {
     this.hasTappedStoreReview = false,
     this.reminderSnoozedUntil,
     this.analyticsEnabled = true,
+    this.bibleLanguageCode = 'E',
+    this.bibleLanguageName = 'English',
+    this.bibleLanguageLocale = 'en',
+    this.bibleLanguageRsconf = 'r1',
+    this.bibleLanguageLib = 'lp-e',
   });
 
   final String themeMode;
@@ -113,6 +119,21 @@ class UserSettings {
   final bool hasTappedStoreReview;
   final DateTime? reminderSnoozedUntil;
   final bool analyticsEnabled;
+  final String bibleLanguageCode;
+  final String bibleLanguageName;
+  final String bibleLanguageLocale;
+  final String bibleLanguageRsconf;
+  final String bibleLanguageLib;
+
+  /// Resolved [WolLanguage] for Bible reading and listening URLs.
+  WolLanguage get bibleLanguage => WolLanguage(
+    mepsSymbol: bibleLanguageCode,
+    locale: bibleLanguageLocale,
+    rsconf: bibleLanguageRsconf,
+    lib: bibleLanguageLib,
+    name: bibleLanguageName,
+    vernacularName: bibleLanguageName,
+  );
 
   UserSettings copyWith({
     String? themeMode,
@@ -134,6 +155,11 @@ class UserSettings {
     DateTime? reminderSnoozedUntil,
     bool clearReminderSnoozedUntil = false,
     bool? analyticsEnabled,
+    String? bibleLanguageCode,
+    String? bibleLanguageName,
+    String? bibleLanguageLocale,
+    String? bibleLanguageRsconf,
+    String? bibleLanguageLib,
   }) => UserSettings(
     themeMode: themeMode ?? this.themeMode,
     readingFontSize: readingFontSize ?? this.readingFontSize,
@@ -158,6 +184,11 @@ class UserSettings {
         ? null
         : (reminderSnoozedUntil ?? this.reminderSnoozedUntil),
     analyticsEnabled: analyticsEnabled ?? this.analyticsEnabled,
+    bibleLanguageCode: bibleLanguageCode ?? this.bibleLanguageCode,
+    bibleLanguageName: bibleLanguageName ?? this.bibleLanguageName,
+    bibleLanguageLocale: bibleLanguageLocale ?? this.bibleLanguageLocale,
+    bibleLanguageRsconf: bibleLanguageRsconf ?? this.bibleLanguageRsconf,
+    bibleLanguageLib: bibleLanguageLib ?? this.bibleLanguageLib,
   );
 
   Map<String, dynamic> toJson() => {
@@ -176,6 +207,11 @@ class UserSettings {
     'hasTappedStoreReview': hasTappedStoreReview,
     'reminderSnoozedUntil': reminderSnoozedUntil?.toIso8601String(),
     'analyticsEnabled': analyticsEnabled,
+    'bibleLanguageCode': bibleLanguageCode,
+    'bibleLanguageName': bibleLanguageName,
+    'bibleLanguageLocale': bibleLanguageLocale,
+    'bibleLanguageRsconf': bibleLanguageRsconf,
+    'bibleLanguageLib': bibleLanguageLib,
   };
 
   factory UserSettings.fromJson(Map<String, dynamic> json) {
@@ -292,6 +328,46 @@ class UserSettings {
               'settings.analyticsEnabled',
             )
           : true,
+      bibleLanguageCode:
+          _optionalString(
+            json,
+            'bibleLanguageCode',
+            'settings.bibleLanguageCode',
+            allowEmpty: false,
+          ) ??
+          WolLanguage.english.mepsSymbol,
+      bibleLanguageName:
+          _optionalString(
+            json,
+            'bibleLanguageName',
+            'settings.bibleLanguageName',
+            allowEmpty: false,
+          ) ??
+          WolLanguage.english.name,
+      bibleLanguageLocale:
+          _optionalString(
+            json,
+            'bibleLanguageLocale',
+            'settings.bibleLanguageLocale',
+            allowEmpty: false,
+          ) ??
+          WolLanguage.english.locale,
+      bibleLanguageRsconf:
+          _optionalString(
+            json,
+            'bibleLanguageRsconf',
+            'settings.bibleLanguageRsconf',
+            allowEmpty: false,
+          ) ??
+          WolLanguage.english.rsconf,
+      bibleLanguageLib:
+          _optionalString(
+            json,
+            'bibleLanguageLib',
+            'settings.bibleLanguageLib',
+            allowEmpty: false,
+          ) ??
+          WolLanguage.english.lib,
     );
   }
 }

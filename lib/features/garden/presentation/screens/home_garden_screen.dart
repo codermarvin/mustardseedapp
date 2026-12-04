@@ -262,10 +262,9 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
 
   Future<void> _openScriptureReflection(ScriptureVerse verse) async {
     final service = ref.read(bibleResourceServiceProvider);
-    final preferEmbedded = ref
-        .read(mustardSeedProvider)
-        .settings
-        .preferEmbeddedReader;
+    final settings = ref.read(mustardSeedProvider).settings;
+    final preferEmbedded = settings.preferEmbeddedReader;
+    final bibleLanguage = settings.bibleLanguage;
     final analytics = ref.read(analyticsServiceProvider);
     unawaited(
       analytics.logEvent(
@@ -282,6 +281,7 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
     final uri = service.buildReadingUri(
       book: verse.book,
       chapter: verse.chapter,
+      language: bibleLanguage,
     );
     if (preferEmbedded) {
       await Navigator.of(context, rootNavigator: true).push(
@@ -315,10 +315,9 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
 
   Future<void> _openAudioListening(ReadingAssignment assignment) async {
     final service = ref.read(bibleResourceServiceProvider);
-    final preferEmbedded = ref
-        .read(mustardSeedProvider)
-        .settings
-        .preferEmbeddedReader;
+    final settings = ref.read(mustardSeedProvider).settings;
+    final preferEmbedded = settings.preferEmbeddedReader;
+    final bibleLanguage = settings.bibleLanguage;
     final analytics = ref.read(analyticsServiceProvider);
     unawaited(
       analytics.logEvent(
@@ -338,6 +337,7 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
     final uri = service.buildListeningUri(
       book: assignment.primaryBook,
       chapter: assignment.primaryStartChapter,
+      language: bibleLanguage,
     );
     if (preferEmbedded) {
       await Navigator.of(context, rootNavigator: true).push(

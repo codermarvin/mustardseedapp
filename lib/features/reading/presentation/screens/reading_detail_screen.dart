@@ -75,10 +75,9 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
     required String source,
   }) async {
     final service = ref.read(bibleResourceServiceProvider);
-    final preferEmbedded = ref
-        .read(mustardSeedProvider)
-        .settings
-        .preferEmbeddedReader;
+    final settings = ref.read(mustardSeedProvider).settings;
+    final preferEmbedded = settings.preferEmbeddedReader;
+    final bibleLanguage = settings.bibleLanguage;
     final analytics = ref.read(analyticsServiceProvider);
     unawaited(
       analytics.logEvent(
@@ -96,8 +95,16 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
       ),
     );
     final uri = listen
-        ? service.buildListeningUri(book: book, chapter: chapter)
-        : service.buildReadingUri(book: book, chapter: chapter);
+        ? service.buildListeningUri(
+            book: book,
+            chapter: chapter,
+            language: bibleLanguage,
+          )
+        : service.buildReadingUri(
+            book: book,
+            chapter: chapter,
+            language: bibleLanguage,
+          );
 
     if (preferEmbedded) {
       await Navigator.of(context, rootNavigator: true).push(

@@ -106,6 +106,11 @@ class UserSettingsAdapter extends TypeAdapter<UserSettings> {
           ? DateTime.fromMillisecondsSinceEpoch(snoozedUntilMs)
           : null,
       analyticsEnabled: fields[14] as bool? ?? true,
+      bibleLanguageCode: fields[15] as String? ?? 'E',
+      bibleLanguageName: fields[16] as String? ?? 'English',
+      bibleLanguageLocale: fields[17] as String? ?? 'en',
+      bibleLanguageRsconf: fields[18] as String? ?? 'r1',
+      bibleLanguageLib: fields[19] as String? ?? 'lp-e',
     );
   }
 
@@ -127,6 +132,11 @@ class UserSettingsAdapter extends TypeAdapter<UserSettings> {
       12: obj.hasTappedStoreReview,
       13: obj.reminderSnoozedUntil?.millisecondsSinceEpoch,
       14: obj.analyticsEnabled,
+      15: obj.bibleLanguageCode,
+      16: obj.bibleLanguageName,
+      17: obj.bibleLanguageLocale,
+      18: obj.bibleLanguageRsconf,
+      19: obj.bibleLanguageLib,
     });
   }
 }

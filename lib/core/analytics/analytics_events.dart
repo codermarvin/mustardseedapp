@@ -52,6 +52,7 @@ abstract final class AnalyticsEventNames {
   // Settings, backup & data management
   static const String themeModeChanged = 'theme_mode_changed';
   static const String readerPreferenceChanged = 'reader_preference_changed';
+  static const String bibleLanguageChanged = 'bible_language_changed';
   static const String analyticsPreferenceChanged =
       'analytics_preference_changed';
   static const String backupExported = 'backup_exported';
@@ -67,6 +68,7 @@ abstract final class AnalyticsEventNames {
 abstract final class AnalyticsUserProperties {
   static const String themeMode = 'theme_mode';
   static const String preferEmbeddedReader = 'prefer_embedded_reader';
+  static const String bibleLanguage = 'bible_language';
   static const String remindersEnabled = 'reminders_enabled';
   static const String growthStage = 'growth_stage';
 }

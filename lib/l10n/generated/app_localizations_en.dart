@@ -766,6 +766,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsSectionReadingPreferences => 'Reading Preferences';
 
   @override
+  String get settingsBibleLanguageTitle => 'Bible Language';
+
+  @override
+  String get settingsBibleLanguageSubtitle =>
+      'Language used when opening Scripture on wol.jw.org & jw.org';
+
+  @override
+  String get settingsBibleLanguagePickerTitle => 'Select Bible Language';
+
+  @override
+  String get settingsBibleLanguageSearchHint => 'Search languages...';
+
+  @override
+  String get settingsBibleLanguageLoading =>
+      'Loading languages from wol.jw.org...';
+
+  @override
+  String get settingsBibleLanguageEmpty => 'No languages match your search.';
+
+  @override
+  String settingsBibleLanguageUpdated(String language) {
+    return 'Bible language set to $language.';
+  }
+
+  @override
   String get settingsPreferEmbeddedTitle => 'Open Bible inside app (WebView)';
 
   @override

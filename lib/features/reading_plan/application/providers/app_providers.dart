@@ -10,7 +10,9 @@ import '../../../../core/config/store_config.dart';
 import '../../../../core/database/backup_file_service.dart';
 import '../../../../core/database/hive_models.dart';
 import '../../../../core/database/hive_user_data_repository.dart';
+import '../../../bible/data/wol_language_service.dart';
 import '../../../bible/domain/bible_resource_service.dart';
+import '../../../bible/domain/wol_language.dart';
 import '../../../garden/domain/growth_engine.dart';
 import '../../../notifications/data/reminder_service.dart';
 import '../../../reading/data/speech_dictation_service.dart';
@@ -50,6 +52,14 @@ final growthEngineProvider = Provider<MustardSeedGrowthEngine>(
 final bibleResourceServiceProvider = Provider<BibleResourceService>(
   (ref) => const BibleResourceService(),
 );
+
+final wolLanguageServiceProvider = Provider<WolLanguageService>(
+  (ref) => WolLanguageService(),
+);
+
+final wolLanguagesProvider = FutureProvider<List<WolLanguage>>((ref) async {
+  return ref.watch(wolLanguageServiceProvider).loadLanguages();
+});
 
 final reminderServiceProvider = Provider<ReminderService>(
   (ref) => ReminderService(),
@@ -756,6 +766,34 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
       _analytics.logEvent(
         AnalyticsEventNames.readerPreferenceChanged,
         parameters: {'prefer_embedded': preferEmbedded},
+      ),
+    );
+  }
+
+  Future<void> updateBibleLanguage(WolLanguage language) async {
+    await _repo.saveSettings(
+      state.settings.copyWith(
+        bibleLanguageCode: language.mepsSymbol,
+        bibleLanguageName: language.name,
+        bibleLanguageLocale: language.locale,
+        bibleLanguageRsconf: language.rsconf,
+        bibleLanguageLib: language.lib,
+      ),
+    );
+    _refreshState();
+    unawaited(
+      _analytics.setUserProperty(
+        name: AnalyticsUserProperties.bibleLanguage,
+        value: language.mepsSymbol,
+      ),
+    );
+    unawaited(
+      _analytics.logEvent(
+        AnalyticsEventNames.bibleLanguageChanged,
+        parameters: {
+          'language_code': language.mepsSymbol,
+          'locale': language.locale,
+        },
       ),
     );
   }

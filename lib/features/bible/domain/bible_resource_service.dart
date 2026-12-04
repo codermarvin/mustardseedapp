@@ -1,5 +1,7 @@
 import 'package:url_launcher/url_launcher.dart';
 
+import 'wol_language.dart';
+
 /// Authorized Bible reading & listening URL builder and validator.
 ///
 /// Respects copyright and website terms: never scrapes, caches, or redistributes
@@ -89,28 +91,78 @@ class BibleResourceService {
     'Revelation': 66,
   };
 
-  /// Returns a validated HTTPS [Uri] for reading [book] chapter [chapter] on WOL.
-  Uri buildReadingUri({required String book, required int chapter}) {
+  /// Returns a validated HTTPS [Uri] for reading [book] chapter [chapter] on WOL
+  /// in the selected [language] (defaults to English).
+  Uri buildReadingUri({
+    required String book,
+    required int chapter,
+    WolLanguage language = WolLanguage.english,
+  }) {
+    final safeLanguage = _sanitizeLanguage(language);
     final bookNum = bookNumbers[book];
     if (bookNum == null || chapter <= 0) {
-      return Uri.parse(primaryBibleBaseUrl);
+      if (safeLanguage.isEnglish) {
+        return Uri.parse(primaryBibleBaseUrl);
+      }
+      return Uri.https(
+        'wol.jw.org',
+        '/${safeLanguage.locale}/wol/bibles/${safeLanguage.rsconf}/${safeLanguage.lib}',
+      );
     }
+    final edition = safeLanguage.isEnglish ? 'nwtsty' : 'nwt';
     return Uri.https(
       'wol.jw.org',
-      '/en/wol/b/r1/lp-e/nwtsty/$bookNum/$chapter',
+      '/${safeLanguage.locale}/wol/b/${safeLanguage.rsconf}/${safeLanguage.lib}/$edition/$bookNum/$chapter',
     );
   }
 
-  /// Returns a validated HTTPS [Uri] for listening to [book] chapter [chapter] on jw.org.
-  Uri buildListeningUri({required String book, required int chapter}) {
-    final slug = _toJwSlug(book);
-    if (slug == null || chapter <= 0) {
-      return Uri.parse(primaryAudioBaseUrl);
+  /// Returns a validated HTTPS [Uri] for listening to [book] chapter [chapter]
+  /// on jw.org in the selected [language] (defaults to English).
+  Uri buildListeningUri({
+    required String book,
+    required int chapter,
+    WolLanguage language = WolLanguage.english,
+  }) {
+    final safeLanguage = _sanitizeLanguage(language);
+    final bookNum = bookNumbers[book];
+    if (safeLanguage.isEnglish) {
+      final slug = _toJwSlug(book);
+      if (slug == null || chapter <= 0) {
+        return Uri.parse(primaryAudioBaseUrl);
+      }
+      return Uri.https(
+        'www.jw.org',
+        '/en/library/bible/study-bible/books/$slug/$chapter/',
+      );
     }
-    return Uri.https(
-      'www.jw.org',
-      '/en/library/bible/study-bible/books/$slug/$chapter/',
-    );
+
+    if (bookNum == null || chapter <= 0) {
+      return Uri.https('www.jw.org', '/finder', {
+        'wtlocale': safeLanguage.mepsSymbol,
+        'prefer': 'lang',
+        'pub': 'nwt',
+      });
+    }
+
+    final bibleCode =
+        '${bookNum.toString().padLeft(2, '0')}${chapter.toString().padLeft(3, '0')}001';
+    return Uri.https('www.jw.org', '/finder', {
+      'wtlocale': safeLanguage.mepsSymbol,
+      'prefer': 'lang',
+      'bible': bibleCode,
+    });
+  }
+
+  static final RegExp _safeTokenPattern = RegExp(r'^[A-Za-z0-9._-]+$');
+
+  static WolLanguage _sanitizeLanguage(WolLanguage language) {
+    if (!_safeTokenPattern.hasMatch(language.mepsSymbol) ||
+        !_safeTokenPattern.hasMatch(language.locale) ||
+        !_safeTokenPattern.hasMatch(language.rsconf) ||
+        !_safeTokenPattern.hasMatch(language.lib)) {
+      return WolLanguage.english;
+    }
+    return language;
   }
 
   /// Validates that [uri] uses HTTPS, has no userinfo or non-standard port,

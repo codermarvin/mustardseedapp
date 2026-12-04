@@ -1292,6 +1292,48 @@ abstract class AppLocalizations {
   /// **'Reading Preferences'**
   String get settingsSectionReadingPreferences;
 
+  /// No description provided for @settingsBibleLanguageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bible Language'**
+  String get settingsBibleLanguageTitle;
+
+  /// No description provided for @settingsBibleLanguageSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Language used when opening Scripture on wol.jw.org & jw.org'**
+  String get settingsBibleLanguageSubtitle;
+
+  /// No description provided for @settingsBibleLanguagePickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Bible Language'**
+  String get settingsBibleLanguagePickerTitle;
+
+  /// No description provided for @settingsBibleLanguageSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search languages...'**
+  String get settingsBibleLanguageSearchHint;
+
+  /// No description provided for @settingsBibleLanguageLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading languages from wol.jw.org...'**
+  String get settingsBibleLanguageLoading;
+
+  /// No description provided for @settingsBibleLanguageEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No languages match your search.'**
+  String get settingsBibleLanguageEmpty;
+
+  /// No description provided for @settingsBibleLanguageUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Bible language set to {language}.'**
+  String settingsBibleLanguageUpdated(String language);
+
   /// No description provided for @settingsPreferEmbeddedTitle.
   ///
   /// In en, this message translates to:

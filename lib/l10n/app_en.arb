@@ -484,6 +484,18 @@
   "settingsTestNotificationFailed": "Could not send test notification. Please enable notifications in system settings.",
   "settingsPermissionDenied": "Notification permission denied. Please enable notifications in system settings.",
   "settingsSectionReadingPreferences": "Reading Preferences",
+  "settingsBibleLanguageTitle": "Bible Language",
+  "settingsBibleLanguageSubtitle": "Language used when opening Scripture on wol.jw.org & jw.org",
+  "settingsBibleLanguagePickerTitle": "Select Bible Language",
+  "settingsBibleLanguageSearchHint": "Search languages...",
+  "settingsBibleLanguageLoading": "Loading languages from wol.jw.org...",
+  "settingsBibleLanguageEmpty": "No languages match your search.",
+  "settingsBibleLanguageUpdated": "Bible language set to {language}.",
+  "@settingsBibleLanguageUpdated": {
+    "placeholders": {
+      "language": { "type": "String" }
+    }
+  },
   "settingsPreferEmbeddedTitle": "Open Bible inside app (WebView)",
   "settingsPreferEmbeddedSubtitle": "Restricted to trusted wol.jw.org & jw.org HTTPS pages. Turn off to always use your external browser.",
   "settingsSectionLocalData": "Local Data & Backup",
