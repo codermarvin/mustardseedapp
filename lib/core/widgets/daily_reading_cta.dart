@@ -16,7 +16,7 @@ class DailyReadingCTA extends StatelessWidget {
     required this.isCompleted,
     required this.isCompleting,
     required this.onRead,
-    required this.onListen,
+    this.onListen,
     required this.onComplete,
   });
 
@@ -24,7 +24,7 @@ class DailyReadingCTA extends StatelessWidget {
   final bool isCompleted;
   final bool isCompleting;
   final VoidCallback onRead;
-  final VoidCallback onListen;
+  final VoidCallback? onListen;
   final VoidCallback onComplete;
 
   @override
@@ -177,33 +177,35 @@ class DailyReadingCTA extends StatelessWidget {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      flex: 2,
-                      child: OutlinedButton(
-                        onPressed: onListen,
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 14,
+                    if (onListen != null) ...[
+                      const SizedBox(width: 10),
+                      Expanded(
+                        flex: 2,
+                        child: OutlinedButton(
+                          onPressed: onListen,
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 14,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.headphones_rounded, size: 18),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  l10n.commonListen,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(Icons.headphones_rounded, size: 18),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                l10n.commonListen,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          ],
-                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 8),

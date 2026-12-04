@@ -13,6 +13,7 @@ import '../../../../core/widgets/chapter_navigation.dart';
 import '../../../../core/widgets/completion_celebration.dart';
 import '../../../../core/widgets/diamond_marker.dart';
 import '../../../../l10n/l10n_extensions.dart';
+import '../../../bible/data/bible_audio_availability_service.dart';
 import '../../../bible/presentation/screens/trusted_bible_webview_screen.dart';
 import '../../../reading_plan/application/providers/app_providers.dart';
 import '../../../reading_plan/domain/entities/reading_assignment.dart';
@@ -267,6 +268,20 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
         final dayProgress = plan.totalAssignments > 0
             ? (assignment.day / plan.totalAssignments).clamp(0.0, 1.0)
             : 0.0;
+        final bibleLanguage = appState.settings.bibleLanguage;
+        final hasAudio =
+            ref
+                .watch(
+                  bibleAudioAvailabilityProvider(
+                    BibleAudioQuery(
+                      book: assignment.primaryBook,
+                      chapter: assignment.primaryStartChapter,
+                      language: bibleLanguage,
+                    ),
+                  ),
+                )
+                .valueOrNull ??
+            bibleLanguage.isEnglish;
 
         return Scaffold(
           appBar: AppBar(
@@ -472,44 +487,47 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: OutlinedButton(
-                                  onPressed: () => _openChapter(
-                                    assignment: assignment,
-                                    book: assignment.primaryBook,
-                                    chapter: assignment.primaryStartChapter,
-                                    listen: true,
-                                    source: 'detail_primary',
-                                  ),
-                                  style: OutlinedButton.styleFrom(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 12,
-                                      vertical: 14,
+                              if (hasAudio) ...[
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: OutlinedButton(
+                                    onPressed: () => _openChapter(
+                                      assignment: assignment,
+                                      book: assignment.primaryBook,
+                                      chapter: assignment.primaryStartChapter,
+                                      listen: true,
+                                      source: 'detail_primary',
                                     ),
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      const Icon(
-                                        Icons.headphones_rounded,
-                                        size: 18,
+                                    style: OutlinedButton.styleFrom(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 14,
                                       ),
-                                      const SizedBox(width: 6),
-                                      Flexible(
-                                        child: Text(
-                                          l10n.commonListen,
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        const Icon(
+                                          Icons.headphones_rounded,
+                                          size: 18,
                                         ),
-                                      ),
-                                    ],
+                                        const SizedBox(width: 6),
+                                        Flexible(
+                                          child: Text(
+                                            l10n.commonListen,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                   ),
                                 ),
-                              ),
+                              ],
                             ],
                           ),
                         ],

@@ -14,6 +14,7 @@ import '../../../../core/widgets/garden_growth_card.dart';
 import '../../../../core/widgets/reading_progress_card.dart';
 import '../../../../core/widgets/scripture_verse_card.dart';
 import '../../../../core/widgets/weekly_progress.dart';
+import '../../../bible/data/bible_audio_availability_service.dart';
 import '../../../bible/presentation/screens/trusted_bible_webview_screen.dart';
 import '../../../reading_plan/application/providers/app_providers.dart';
 import '../../../reading_plan/domain/entities/reading_assignment.dart';
@@ -102,6 +103,22 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
               ? plan.assignmentById(lastOpenedId)
               : null;
 
+          final bibleLanguage = appState.settings.bibleLanguage;
+          final hasTodayAudio = todayAssignment == null
+              ? false
+              : (ref
+                        .watch(
+                          bibleAudioAvailabilityProvider(
+                            BibleAudioQuery(
+                              book: todayAssignment.primaryBook,
+                              chapter: todayAssignment.primaryStartChapter,
+                              language: bibleLanguage,
+                            ),
+                          ),
+                        )
+                        .valueOrNull ??
+                    bibleLanguage.isEnglish);
+
           return RefreshIndicator(
             onRefresh: () async {
               ref.read(mustardSeedProvider.notifier).evaluateCurrentDate();
@@ -182,7 +199,9 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
                       );
                       context.push('/reading/${todayAssignment.id}');
                     },
-                    onListen: () => _openAudioListening(todayAssignment),
+                    onListen: hasTodayAudio
+                        ? () => _openAudioListening(todayAssignment)
+                        : null,
                     onComplete: () => _completeReading(todayAssignment),
                   ),
 

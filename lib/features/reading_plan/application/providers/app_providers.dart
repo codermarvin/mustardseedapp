@@ -10,6 +10,7 @@ import '../../../../core/config/store_config.dart';
 import '../../../../core/database/backup_file_service.dart';
 import '../../../../core/database/hive_models.dart';
 import '../../../../core/database/hive_user_data_repository.dart';
+import '../../../bible/data/bible_audio_availability_service.dart';
 import '../../../bible/data/wol_language_service.dart';
 import '../../../bible/domain/bible_resource_service.dart';
 import '../../../bible/domain/wol_language.dart';
@@ -52,6 +53,22 @@ final growthEngineProvider = Provider<MustardSeedGrowthEngine>(
 final bibleResourceServiceProvider = Provider<BibleResourceService>(
   (ref) => const BibleResourceService(),
 );
+
+final bibleAudioAvailabilityServiceProvider =
+    Provider<BibleAudioAvailabilityService>(
+      (ref) => BibleAudioAvailabilityService(),
+    );
+
+final bibleAudioAvailabilityProvider =
+    FutureProvider.family<bool, BibleAudioQuery>((ref, query) async {
+      return ref
+          .watch(bibleAudioAvailabilityServiceProvider)
+          .hasAudio(
+            book: query.book,
+            chapter: query.chapter,
+            language: query.language,
+          );
+    });
 
 final wolLanguageServiceProvider = Provider<WolLanguageService>(
   (ref) => WolLanguageService(),
