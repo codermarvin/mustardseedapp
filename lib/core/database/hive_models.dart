@@ -88,6 +88,14 @@ class UserSettings {
     this.reminderMinute = 30,
     this.preferEmbeddedReader = true,
     this.lastOpenedAssignmentId,
+    this.reminderSnoozeEnabled = true,
+    this.reminderSnoozeMinutes = 30,
+    this.dismissedReminderDateKey,
+    this.reviewPromptCount = 0,
+    this.lastReviewPromptAt,
+    this.hasTappedStoreReview = false,
+    this.reminderSnoozedUntil,
+    this.analyticsEnabled = true,
   });
 
   final String themeMode;
@@ -97,6 +105,14 @@ class UserSettings {
   final int reminderMinute;
   final bool preferEmbeddedReader;
   final String? lastOpenedAssignmentId;
+  final bool reminderSnoozeEnabled;
+  final int reminderSnoozeMinutes;
+  final String? dismissedReminderDateKey;
+  final int reviewPromptCount;
+  final DateTime? lastReviewPromptAt;
+  final bool hasTappedStoreReview;
+  final DateTime? reminderSnoozedUntil;
+  final bool analyticsEnabled;
 
   UserSettings copyWith({
     String? themeMode,
@@ -107,6 +123,17 @@ class UserSettings {
     bool? preferEmbeddedReader,
     String? lastOpenedAssignmentId,
     bool clearLastOpenedAssignment = false,
+    bool? reminderSnoozeEnabled,
+    int? reminderSnoozeMinutes,
+    String? dismissedReminderDateKey,
+    bool clearDismissedReminderDateKey = false,
+    int? reviewPromptCount,
+    DateTime? lastReviewPromptAt,
+    bool clearLastReviewPromptAt = false,
+    bool? hasTappedStoreReview,
+    DateTime? reminderSnoozedUntil,
+    bool clearReminderSnoozedUntil = false,
+    bool? analyticsEnabled,
   }) => UserSettings(
     themeMode: themeMode ?? this.themeMode,
     readingFontSize: readingFontSize ?? this.readingFontSize,
@@ -117,6 +144,20 @@ class UserSettings {
     lastOpenedAssignmentId: clearLastOpenedAssignment
         ? null
         : (lastOpenedAssignmentId ?? this.lastOpenedAssignmentId),
+    reminderSnoozeEnabled: reminderSnoozeEnabled ?? this.reminderSnoozeEnabled,
+    reminderSnoozeMinutes: reminderSnoozeMinutes ?? this.reminderSnoozeMinutes,
+    dismissedReminderDateKey: clearDismissedReminderDateKey
+        ? null
+        : (dismissedReminderDateKey ?? this.dismissedReminderDateKey),
+    reviewPromptCount: reviewPromptCount ?? this.reviewPromptCount,
+    lastReviewPromptAt: clearLastReviewPromptAt
+        ? null
+        : (lastReviewPromptAt ?? this.lastReviewPromptAt),
+    hasTappedStoreReview: hasTappedStoreReview ?? this.hasTappedStoreReview,
+    reminderSnoozedUntil: clearReminderSnoozedUntil
+        ? null
+        : (reminderSnoozedUntil ?? this.reminderSnoozedUntil),
+    analyticsEnabled: analyticsEnabled ?? this.analyticsEnabled,
   );
 
   Map<String, dynamic> toJson() => {
@@ -127,6 +168,14 @@ class UserSettings {
     'reminderMinute': reminderMinute,
     'preferEmbeddedReader': preferEmbeddedReader,
     'lastOpenedAssignmentId': lastOpenedAssignmentId,
+    'reminderSnoozeEnabled': reminderSnoozeEnabled,
+    'reminderSnoozeMinutes': reminderSnoozeMinutes,
+    'dismissedReminderDateKey': dismissedReminderDateKey,
+    'reviewPromptCount': reviewPromptCount,
+    'lastReviewPromptAt': lastReviewPromptAt?.toIso8601String(),
+    'hasTappedStoreReview': hasTappedStoreReview,
+    'reminderSnoozedUntil': reminderSnoozedUntil?.toIso8601String(),
+    'analyticsEnabled': analyticsEnabled,
   };
 
   factory UserSettings.fromJson(Map<String, dynamic> json) {
@@ -180,6 +229,69 @@ class UserSettings {
         'settings.lastOpenedAssignmentId',
         allowEmpty: false,
       ),
+      reminderSnoozeEnabled:
+          json.containsKey('reminderSnoozeEnabled') &&
+              json['reminderSnoozeEnabled'] != null
+          ? _requireBool(
+              json,
+              'reminderSnoozeEnabled',
+              'settings.reminderSnoozeEnabled',
+            )
+          : true,
+      reminderSnoozeMinutes:
+          json.containsKey('reminderSnoozeMinutes') &&
+              json['reminderSnoozeMinutes'] != null
+          ? _requireInt(
+              json,
+              'reminderSnoozeMinutes',
+              'settings.reminderSnoozeMinutes',
+              min: 5,
+              max: 180,
+            )
+          : 30,
+      dismissedReminderDateKey: _optionalDateKey(
+        json,
+        'dismissedReminderDateKey',
+        'settings.dismissedReminderDateKey',
+      ),
+      reviewPromptCount:
+          json.containsKey('reviewPromptCount') &&
+              json['reviewPromptCount'] != null
+          ? _requireInt(
+              json,
+              'reviewPromptCount',
+              'settings.reviewPromptCount',
+              min: 0,
+            )
+          : 0,
+      lastReviewPromptAt: _optionalDateTime(
+        json,
+        'lastReviewPromptAt',
+        'settings.lastReviewPromptAt',
+      ),
+      hasTappedStoreReview:
+          json.containsKey('hasTappedStoreReview') &&
+              json['hasTappedStoreReview'] != null
+          ? _requireBool(
+              json,
+              'hasTappedStoreReview',
+              'settings.hasTappedStoreReview',
+            )
+          : false,
+      reminderSnoozedUntil: _optionalDateTime(
+        json,
+        'reminderSnoozedUntil',
+        'settings.reminderSnoozedUntil',
+      ),
+      analyticsEnabled:
+          json.containsKey('analyticsEnabled') &&
+              json['analyticsEnabled'] != null
+          ? _requireBool(
+              json,
+              'analyticsEnabled',
+              'settings.analyticsEnabled',
+            )
+          : true,
     );
   }
 }
@@ -245,11 +357,7 @@ class ReadingProgress {
           'readingProgress.assignmentId',
           allowEmpty: false,
         ),
-        completed: _requireBool(
-          json,
-          'completed',
-          'readingProgress.completed',
-        ),
+        completed: _requireBool(json, 'completed', 'readingProgress.completed'),
         completedAt: _requireDateTime(
           json,
           'completedAt',
@@ -451,33 +559,25 @@ class GrowthMilestone {
     'achievedAt': achievedAt.toIso8601String(),
   };
 
-  factory GrowthMilestone.fromJson(Map<String, dynamic> json) =>
-      GrowthMilestone(
-        id: _requireString(json, 'id', 'milestones.id', allowEmpty: false),
-        title: _requireString(
-          json,
-          'title',
-          'milestones.title',
-          allowEmpty: false,
-        ),
-        description: _requireString(
-          json,
-          'description',
-          'milestones.description',
-          allowEmpty: true,
-        ),
-        requiredSessions: _requireInt(
-          json,
-          'requiredSessions',
-          'milestones.requiredSessions',
-          min: 0,
-        ),
-        achievedAt: _requireDateTime(
-          json,
-          'achievedAt',
-          'milestones.achievedAt',
-        ),
-      );
+  factory GrowthMilestone.fromJson(
+    Map<String, dynamic> json,
+  ) => GrowthMilestone(
+    id: _requireString(json, 'id', 'milestones.id', allowEmpty: false),
+    title: _requireString(json, 'title', 'milestones.title', allowEmpty: false),
+    description: _requireString(
+      json,
+      'description',
+      'milestones.description',
+      allowEmpty: true,
+    ),
+    requiredSessions: _requireInt(
+      json,
+      'requiredSessions',
+      'milestones.requiredSessions',
+      min: 0,
+    ),
+    achievedAt: _requireDateTime(json, 'achievedAt', 'milestones.achievedAt'),
+  );
 }
 
 /// Historical streak span record.
@@ -508,11 +608,7 @@ class StreakRecord {
       'startDateKey',
       'streakHistory.startDateKey',
     ),
-    endDateKey: _requireDateKey(
-      json,
-      'endDateKey',
-      'streakHistory.endDateKey',
-    ),
+    endDateKey: _requireDateKey(json, 'endDateKey', 'streakHistory.endDateKey'),
     lengthDays: _requireInt(
       json,
       'lengthDays',
@@ -661,9 +757,7 @@ class BackupPayload {
     try {
       decoded = jsonDecode(jsonString);
     } on FormatException {
-      throw const BackupValidationException(
-        'Selected file is not valid JSON.',
-      );
+      throw const BackupValidationException('Selected file is not valid JSON.');
     }
 
     final root = _requireMap(decoded, 'root');
@@ -703,12 +797,8 @@ class BackupPayload {
     );
     final exportedAt = _optionalDateTime(json, 'exportedAt', 'exportedAt');
 
-    final profile = UserProfile.fromJson(
-      _requireMapField(json, 'profile'),
-    );
-    final settings = UserSettings.fromJson(
-      _requireMapField(json, 'settings'),
-    );
+    final profile = UserProfile.fromJson(_requireMapField(json, 'profile'));
+    final settings = UserSettings.fromJson(_requireMapField(json, 'settings'));
     final growthState = UserGrowthState.fromJson(
       _requireMapField(json, 'growthState'),
     );
@@ -733,11 +823,7 @@ class BackupPayload {
       'streakHistory',
       StreakRecord.fromJson,
     );
-    final bookmarks = _parseObjectList(
-      json,
-      'bookmarks',
-      Bookmark.fromJson,
-    );
+    final bookmarks = _parseObjectList(json, 'bookmarks', Bookmark.fromJson);
     final reflections = _parseObjectList(
       json,
       'reflections',
@@ -782,10 +868,7 @@ Map<String, dynamic> _requireMap(Object? value, String fieldPath) {
   return result;
 }
 
-Map<String, dynamic> _requireMapField(
-  Map<String, dynamic> json,
-  String key,
-) {
+Map<String, dynamic> _requireMapField(Map<String, dynamic> json, String key) {
   if (!json.containsKey(key)) {
     throw BackupValidationException('Missing required backup section "$key".');
   }
@@ -846,11 +929,7 @@ String? _optionalString(
   return _requireString(json, key, fieldPath, allowEmpty: allowEmpty);
 }
 
-bool _requireBool(
-  Map<String, dynamic> json,
-  String key,
-  String fieldPath,
-) {
+bool _requireBool(Map<String, dynamic> json, String key, String fieldPath) {
   if (!json.containsKey(key) || json[key] is! bool) {
     throw BackupValidationException(
       'Invalid or missing backup field "$fieldPath": expected a boolean.',

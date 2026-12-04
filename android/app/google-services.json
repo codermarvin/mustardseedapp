@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "942889912072",
+    "project_id": "mustard-seed-bible-app",
+    "storage_bucket": "mustard-seed-bible-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:942889912072:android:f7fb45f3cbf24c9d0b0ebd",
+        "android_client_info": {
+          "package_name": "com.marvinaquino.mustardseed.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDPpchVl4Z7ZLGG_zNvManLw9MG_maWC4o"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

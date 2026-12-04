@@ -84,6 +84,8 @@ class UserSettingsAdapter extends TypeAdapter<UserSettings> {
   @override
   UserSettings read(BinaryReader reader) {
     final fields = reader.readMap().cast<int, dynamic>();
+    final lastReviewPromptMs = fields[11] as int?;
+    final snoozedUntilMs = fields[13] as int?;
     return UserSettings(
       themeMode: fields[0] as String? ?? 'system',
       readingFontSize: (fields[1] as num?)?.toDouble() ?? 18.0,
@@ -92,6 +94,18 @@ class UserSettingsAdapter extends TypeAdapter<UserSettings> {
       reminderMinute: fields[4] as int? ?? 30,
       preferEmbeddedReader: fields[5] as bool? ?? true,
       lastOpenedAssignmentId: fields[6] as String?,
+      reminderSnoozeEnabled: fields[7] as bool? ?? true,
+      reminderSnoozeMinutes: (fields[8] as int? ?? 30).clamp(5, 180),
+      dismissedReminderDateKey: fields[9] as String?,
+      reviewPromptCount: (fields[10] as int? ?? 0).clamp(0, 1000),
+      lastReviewPromptAt: lastReviewPromptMs != null
+          ? DateTime.fromMillisecondsSinceEpoch(lastReviewPromptMs)
+          : null,
+      hasTappedStoreReview: fields[12] as bool? ?? false,
+      reminderSnoozedUntil: snoozedUntilMs != null
+          ? DateTime.fromMillisecondsSinceEpoch(snoozedUntilMs)
+          : null,
+      analyticsEnabled: fields[14] as bool? ?? true,
     );
   }
 
@@ -105,6 +119,14 @@ class UserSettingsAdapter extends TypeAdapter<UserSettings> {
       4: obj.reminderMinute,
       5: obj.preferEmbeddedReader,
       6: obj.lastOpenedAssignmentId,
+      7: obj.reminderSnoozeEnabled,
+      8: obj.reminderSnoozeMinutes,
+      9: obj.dismissedReminderDateKey,
+      10: obj.reviewPromptCount,
+      11: obj.lastReviewPromptAt?.millisecondsSinceEpoch,
+      12: obj.hasTappedStoreReview,
+      13: obj.reminderSnoozedUntil?.millisecondsSinceEpoch,
+      14: obj.analyticsEnabled,
     });
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../features/garden/domain/growth_engine.dart';
+import '../../l10n/l10n_extensions.dart';
 import '../theme/app_theme.dart';
 import '../theme/design_tokens.dart';
 
@@ -20,6 +21,7 @@ class AchievementCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final progress = milestone.requiredSessions > 0
@@ -71,7 +73,7 @@ class AchievementCard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          milestone.title,
+                          milestone.localizedTitle(l10n),
                           style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
@@ -95,8 +97,10 @@ class AchievementCard extends StatelessWidget {
                         ),
                         child: Text(
                           unlocked
-                              ? 'Unlocked'
-                              : 'Day ${milestone.requiredSessions}',
+                              ? l10n.achievementUnlocked
+                              : l10n.commonDayNumber(
+                                  milestone.requiredSessions,
+                                ),
                           style: theme.textTheme.labelSmall?.copyWith(
                             fontWeight: FontWeight.w700,
                             color: unlocked
@@ -109,7 +113,7 @@ class AchievementCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    milestone.description,
+                    milestone.localizedDescription(l10n),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),

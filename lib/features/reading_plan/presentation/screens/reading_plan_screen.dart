@@ -1,25 +1,37 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/analytics/analytics_events.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/app_header.dart';
 import '../../../../core/widgets/botanical_states.dart';
 import '../../../../core/widgets/diamond_marker.dart';
 import '../../../../core/widgets/reading_plan_section.dart';
+import '../../../../l10n/l10n_extensions.dart';
 import '../../application/providers/app_providers.dart';
 import '../../domain/entities/reading_assignment.dart';
 
 enum _PlanFilter {
-  all('All'),
-  unfinished('Unfinished'),
-  completed('Completed'),
-  historical('Historical'),
-  chronological('Chronological'),
-  bookmarked('Bookmarks');
+  all,
+  unfinished,
+  completed,
+  historical,
+  chronological,
+  bookmarked;
 
-  const _PlanFilter(this.label);
-  final String label;
+  String localizedLabel(AppLocalizations l10n) {
+    return switch (this) {
+      _PlanFilter.all => l10n.planFilterAll,
+      _PlanFilter.unfinished => l10n.planFilterUnfinished,
+      _PlanFilter.completed => l10n.planFilterCompleted,
+      _PlanFilter.historical => l10n.planFilterHistorical,
+      _PlanFilter.chronological => l10n.planFilterChronological,
+      _PlanFilter.bookmarked => l10n.planFilterBookmarked,
+    };
+  }
 }
 
 class ReadingPlanScreen extends ConsumerStatefulWidget {
@@ -34,23 +46,24 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final planAsync = ref.watch(readingPlanProvider);
     final appState = ref.watch(mustardSeedProvider);
     final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppHeader(
-        title: 'Reading Plan',
+        title: l10n.planScreenTitle,
         useEditorialSerif: true,
         onSettingsTap: () => context.push('/settings'),
       ),
       body: planAsync.when(
-        loading: () => const LoadingState(label: 'Loading reading schedule...'),
+        loading: () => LoadingState(label: l10n.planLoadingLabel),
         error: (err, _) => EmptyState(
           icon: Icons.menu_book_outlined,
-          title: 'Error loading schedule',
+          title: l10n.planLoadErrorTitle,
           message: '$err',
-          actionLabel: 'Retry',
+          actionLabel: l10n.commonRetry,
           onAction: () => ref.invalidate(readingPlanProvider),
         ),
         data: (plan) {
@@ -91,9 +104,32 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
                   itemBuilder: (context, index) {
                     final f = _PlanFilter.values[index];
                     return ChoiceChip(
-                      label: _buildFilterLabel(f),
+                      label: _buildFilterLabel(f, l10n),
                       selected: _filter == f,
-                      onSelected: (_) => setState(() => _filter = f),
+                      onSelected: (_) {
+                        if (_filter == f) return;
+                        setState(() => _filter = f);
+                        final nextMatchCount = plan.sections
+                            .where(
+                              (section) => section.assignments.any(
+                                (a) => _matchesFilter(
+                                  a,
+                                  completedIds,
+                                  bookmarkedIds,
+                                ),
+                              ),
+                            )
+                            .length;
+                        unawaited(
+                          ref.read(analyticsServiceProvider).logEvent(
+                            AnalyticsEventNames.planFilterSelected,
+                            parameters: {
+                              'filter': f.name,
+                              'matching_section_count': nextMatchCount,
+                            },
+                          ),
+                        );
+                      },
                     );
                   },
                 ),
@@ -106,7 +142,11 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        '${(pct * 100).toStringAsFixed(0)}% complete · $done/$total days',
+                        l10n.planProgressBarSummary(
+                          (pct * 100).toStringAsFixed(0),
+                          done,
+                          total,
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.labelMedium?.copyWith(
@@ -118,8 +158,24 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
                     if (todayAssignment != null) ...[
                       const SizedBox(width: 8),
                       TextButton.icon(
-                        onPressed: () =>
-                            context.push('/reading/${todayAssignment.id}'),
+                        onPressed: () {
+                          unawaited(
+                            ref.read(analyticsServiceProvider).logEvent(
+                              AnalyticsEventNames.assignmentOpened,
+                              parameters: {
+                                'assignment_id': todayAssignment.id,
+                                'day': todayAssignment.day,
+                                'section_id': todayAssignment.sectionId,
+                                'source':
+                                    ReadingEntrySource.planJumpToday.value,
+                                'is_completed': completedIds.contains(
+                                  todayAssignment.id,
+                                ),
+                              },
+                            ),
+                          );
+                          context.push('/reading/${todayAssignment.id}');
+                        },
                         style: TextButton.styleFrom(
                           minimumSize: const Size(0, 36),
                           padding: const EdgeInsets.symmetric(
@@ -129,7 +185,7 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
                           visualDensity: VisualDensity.compact,
                         ),
                         icon: const Icon(Icons.today_rounded, size: 16),
-                        label: const Text('Jump to Today'),
+                        label: Text(l10n.planJumpToToday),
                       ),
                     ],
                   ],
@@ -140,11 +196,12 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
                 child: matchingSections.isEmpty
                     ? EmptyState(
                         icon: Icons.menu_book_outlined,
-                        title: 'No readings match "${_filter.label}" yet.',
-                        message:
-                            'Try another filter or complete a daily reading to see it here.',
+                        title: l10n.planEmptyFilterTitle(
+                          _filter.localizedLabel(l10n),
+                        ),
+                        message: l10n.planEmptyFilterMessage,
                         actionLabel: _filter != _PlanFilter.all
-                            ? 'Show All Readings'
+                            ? l10n.planShowAllReadings
                             : null,
                         onAction: _filter != _PlanFilter.all
                             ? () => setState(() => _filter = _PlanFilter.all)
@@ -170,8 +227,23 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
                                 containsToday ||
                                 _filter != _PlanFilter.all,
                             filterKey: _filter.name,
-                            onTapAssignment: (assignment) =>
-                                context.push('/reading/${assignment.id}'),
+                            onTapAssignment: (assignment) {
+                              unawaited(
+                                ref.read(analyticsServiceProvider).logEvent(
+                                  AnalyticsEventNames.assignmentOpened,
+                                  parameters: {
+                                    'assignment_id': assignment.id,
+                                    'day': assignment.day,
+                                    'section_id': assignment.sectionId,
+                                    'source': ReadingEntrySource.planList.value,
+                                    'is_completed': completedIds.contains(
+                                      assignment.id,
+                                    ),
+                                  },
+                                ),
+                              );
+                              context.push('/reading/${assignment.id}');
+                            },
                           );
                         },
                       ),
@@ -183,13 +255,14 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
     );
   }
 
-  Widget _buildFilterLabel(_PlanFilter filter) {
+  Widget _buildFilterLabel(_PlanFilter filter, AppLocalizations l10n) {
+    final label = filter.localizedLabel(l10n);
     switch (filter) {
       case _PlanFilter.historical:
         return Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(filter.label),
+            Text(label),
             const SizedBox(width: 6),
             const DiamondMarker(size: 12),
           ],
@@ -198,7 +271,7 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
         return Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(filter.label),
+            Text(label),
             const SizedBox(width: 6),
             const Icon(
               Icons.circle,
@@ -208,7 +281,7 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
           ],
         );
       default:
-        return Text(filter.label);
+        return Text(label);
     }
   }
 

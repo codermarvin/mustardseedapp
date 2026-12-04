@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n_extensions.dart';
 import '../theme/app_theme.dart';
 import '../theme/design_tokens.dart';
 
@@ -16,6 +17,7 @@ class StreakIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final bg = isDark
         ? AppColors.darkGold.withValues(alpha: 0.16)
@@ -25,10 +27,10 @@ class StreakIndicator extends StatelessWidget {
         : AppColors.mustardGold.withValues(alpha: 0.45);
     final fg = isDark ? AppColors.darkInk : AppColors.charcoal;
     final iconColor = isDark ? AppColors.darkGold : AppColors.deepOlive;
-    final label = '$streak day${streak == 1 ? '' : 's'}';
+    final label = l10n.commonDaysCount(streak);
 
     return Semantics(
-      label: 'Current reading streak: $label',
+      label: l10n.streakSemanticLabel(label),
       child: Container(
         padding: EdgeInsets.symmetric(
           horizontal: compact ? 10 : 12,
@@ -138,7 +140,7 @@ class AppHeader extends StatelessWidget implements PreferredSizeWidget {
           Padding(
             padding: const EdgeInsets.only(right: 8),
             child: IconButton(
-              tooltip: 'Settings',
+              tooltip: context.l10n.settingsTooltip,
               icon: const Icon(Icons.settings_outlined),
               onPressed: onSettingsTap,
             ),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/theme/app_theme.dart';
 import '../features/reading_plan/application/providers/app_providers.dart';
+import '../l10n/l10n_extensions.dart';
 import 'router.dart';
 
 class MustardSeedApp extends ConsumerWidget {
@@ -16,7 +17,9 @@ class MustardSeedApp extends ConsumerWidget {
     );
 
     return MaterialApp.router(
-      title: 'Mustard Seed',
+      onGenerateTitle: (context) => context.l10n.appName,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),

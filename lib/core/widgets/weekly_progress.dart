@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../features/garden/domain/growth_engine.dart';
+import '../../l10n/l10n_extensions.dart';
 import '../database/hive_models.dart';
 import '../theme/app_theme.dart';
 import '../theme/design_tokens.dart';
@@ -12,29 +13,29 @@ class WeeklyProgress extends StatelessWidget {
     super.key,
     required this.readingHistory,
     this.referenceDate,
-    this.title = 'This Week',
+    this.title,
   });
 
   final List<ReadingHistory> readingHistory;
   final DateTime? referenceDate;
-  final String title;
-
-  static const List<String> _weekdayLabels = <String>[
-    'M',
-    'T',
-    'W',
-    'T',
-    'F',
-    'S',
-    'S',
-  ];
+  final String? title;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final now = (referenceDate ?? DateTime.now()).toLocal();
     final today = DateTime(now.year, now.month, now.day);
+    final weekdayLabels = <String>[
+      l10n.weekdayMondayShort,
+      l10n.weekdayTuesdayShort,
+      l10n.weekdayWednesdayShort,
+      l10n.weekdayThursdayShort,
+      l10n.weekdayFridayShort,
+      l10n.weekdaySaturdayShort,
+      l10n.weekdaySundayShort,
+    ];
 
     final activeDates = <String>{
       for (final entry in readingHistory)
@@ -47,7 +48,7 @@ class WeeklyProgress extends StatelessWidget {
       return (
         date: date,
         key: key,
-        label: _weekdayLabels[date.weekday - 1],
+        label: weekdayLabels[date.weekday - 1],
         completed: activeDates.contains(key),
         isToday: index == 6,
       );
@@ -65,14 +66,14 @@ class WeeklyProgress extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    title,
+                    title ?? l10n.weeklyProgressDefaultTitle,
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
                 Text(
-                  '$completedDaysCount / 7 days',
+                  l10n.weeklyProgressCount(completedDaysCount),
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: theme.colorScheme.primary,
                     fontWeight: FontWeight.w700,
@@ -101,8 +102,9 @@ class WeeklyProgress extends StatelessWidget {
                           : theme.colorScheme.outline);
 
                 return Semantics(
-                  label:
-                      '${day.key}: ${day.completed ? 'completed reading' : 'no reading recorded'}',
+                  label: day.completed
+                      ? l10n.weeklyProgressDayCompleted(day.key)
+                      : l10n.weeklyProgressDayNone(day.key),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [

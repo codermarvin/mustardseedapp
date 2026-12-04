@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/analytics/analytics_events.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/design_tokens.dart';
+import '../../../l10n/l10n_extensions.dart';
 import '../../garden/domain/growth_engine.dart';
 import '../../garden/presentation/widgets/mustard_plant_canvas.dart';
 import '../../reading_plan/application/providers/app_providers.dart';
@@ -20,6 +24,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   TimeOfDay _reminderTime = const TimeOfDay(hour: 7, minute: 30);
   bool _submitting = false;
 
+  @override
+  void initState() {
+    super.initState();
+    unawaited(
+      ref
+          .read(analyticsServiceProvider)
+          .logEvent(AnalyticsEventNames.onboardingStarted),
+    );
+  }
+
   Future<void> _pickTime() async {
     final picked = await showTimePicker(
       context: context,
@@ -29,7 +43,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     setState(() => _reminderTime = picked);
   }
 
-  Future<void> _beginJourney() async {
+  Future<void> _beginJourney({String ctaType = 'plant_seed'}) async {
     if (_submitting) return;
     setState(() => _submitting = true);
     try {
@@ -40,20 +54,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             enableReminders: _enableReminders,
             reminderHour: _reminderTime.hour,
             reminderMinute: _reminderTime.minute,
+            ctaType: ctaType,
           );
       if (!mounted) return;
       if (_enableReminders && !remindersActive) {
+        final l10n = context.l10n;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text(
-              'Notification permission denied. You can enable daily reminders later in Settings.',
-            ),
+            content: Text(l10n.onboardingPermissionDenied),
             action: SnackBarAction(
-              label: 'Open Settings',
+              label: l10n.commonOpenSettings,
               onPressed: () {
                 ref
                     .read(mustardSeedProvider.notifier)
-                    .openNotificationSettings();
+                    .openNotificationSettings(source: 'onboarding');
               },
             ),
           ),
@@ -69,6 +83,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
@@ -101,12 +116,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           'assets/icon/app_icon.png',
                           width: 18,
                           height: 18,
-                          semanticLabel: 'Mustard Seed logo',
+                          semanticLabel: l10n.appLogoSemanticLabel,
                         ),
                       ),
                       const SizedBox(width: 6),
                       Text(
-                        'MUSTARD SEED',
+                        l10n.appNameUppercase,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
@@ -130,7 +145,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               ),
               const SizedBox(height: 12),
               Text(
-                'Start small. Grow steadily. Stay rooted.',
+                l10n.appTagline,
                 textAlign: TextAlign.center,
                 style: AppTypography.editorialHeading(
                   context,
@@ -140,7 +155,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               ),
               const SizedBox(height: 10),
               Text(
-                'Every completed Bible reading nourishes your mustard seed into a flourishing tree. No accounts, no pressure, and your lifetime progress is always preserved.',
+                l10n.onboardingIntroBody,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
@@ -158,23 +173,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     children: [
                       _OnboardingFeatureRow(
                         icon: Icons.menu_book_rounded,
-                        title: 'One-Year Bible Reading Plan',
-                        subtitle:
-                            '364 daily assignments covering all 66 books and 1,189 chapters, bundled offline.',
+                        title: l10n.onboardingFeaturePlanTitle,
+                        subtitle: l10n.onboardingFeaturePlanSubtitle,
                       ),
                       const Divider(height: 22),
                       _OnboardingFeatureRow(
                         icon: Icons.spa_rounded,
-                        title: 'Grace Over Guilt',
-                        subtitle:
-                            'Grow through 7 botanical stages and milestones. Missed days never erase lifetime growth.',
+                        title: l10n.onboardingFeatureGraceTitle,
+                        subtitle: l10n.onboardingFeatureGraceSubtitle,
                       ),
                       const Divider(height: 22),
                       _OnboardingFeatureRow(
                         icon: Icons.lock_outline_rounded,
-                        title: 'Private & Offline-First',
-                        subtitle:
-                            'No sign-up, no tracking, and no cloud required. Your notes stay on your device.',
+                        title: l10n.onboardingFeaturePrivacyTitle,
+                        subtitle: l10n.onboardingFeaturePrivacySubtitle,
                       ),
                     ],
                   ),
@@ -192,13 +204,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     children: [
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: const Text(
-                          'Gentle Daily Reminder',
-                          style: TextStyle(fontWeight: FontWeight.w600),
+                        title: Text(
+                          l10n.onboardingReminderTitle,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
-                        subtitle: const Text(
-                          'Optional local notification (skip or change anytime)',
-                        ),
+                        subtitle: Text(l10n.onboardingReminderSubtitle),
                         value: _enableReminders,
                         onChanged: (v) => setState(() => _enableReminders = v),
                       ),
@@ -210,7 +220,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             Icons.schedule_rounded,
                             color: theme.colorScheme.primary,
                           ),
-                          title: const Text('Reminder Time'),
+                          title: Text(l10n.onboardingReminderTime),
                           trailing: TextButton(
                             onPressed: _pickTime,
                             child: Text(
@@ -231,7 +241,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               FilledButton.icon(
                 onPressed: _submitting ? null : _beginJourney,
                 icon: const Icon(Icons.eco_rounded),
-                label: Text(_submitting ? 'Planting...' : 'Plant Your Seed'),
+                label: Text(
+                  _submitting
+                      ? l10n.onboardingPlantingButton
+                      : l10n.onboardingPlantButton,
+                ),
               ),
               const SizedBox(height: 6),
               TextButton(
@@ -239,9 +253,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     ? null
                     : () {
                         setState(() => _enableReminders = false);
-                        _beginJourney();
+                        _beginJourney(ctaType: 'skip_reminders');
                       },
-                child: const Text('Skip reminders and begin'),
+                child: Text(l10n.onboardingSkipReminders),
               ),
             ],
           ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../features/reading_plan/domain/entities/reading_assignment.dart';
+import '../../l10n/l10n_extensions.dart';
 
 /// Restrained previous/next assignment navigation bar for the Bible Reader.
 class ChapterNavigation extends StatelessWidget {
@@ -17,6 +18,7 @@ class ChapterNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Row(
       children: [
         Expanded(
@@ -32,7 +34,9 @@ class ChapterNavigation extends StatelessWidget {
                 const SizedBox(width: 6),
                 Flexible(
                   child: Text(
-                    previous == null ? 'Start' : 'Day ${previous!.day}',
+                    previous == null
+                        ? l10n.chapterNavStart
+                        : l10n.commonDayNumber(previous!.day),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -53,7 +57,9 @@ class ChapterNavigation extends StatelessWidget {
               children: [
                 Flexible(
                   child: Text(
-                    next == null ? 'End' : 'Day ${next!.day}',
+                    next == null
+                        ? l10n.chapterNavEnd
+                        : l10n.commonDayNumber(next!.day),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),

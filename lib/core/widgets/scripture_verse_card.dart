@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n_extensions.dart';
 import '../theme/app_theme.dart';
 import '../theme/design_tokens.dart';
 
@@ -83,6 +84,7 @@ class ScriptureVerseCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final date = (referenceDate ?? DateTime.now()).toLocal();
@@ -108,7 +110,7 @@ class ScriptureVerseCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 6),
                   Text(
-                    'SCRIPTURE REFLECTION',
+                    l10n.scriptureReflectionOverline,
                     style: AppTypography.sectionOverline(
                       context,
                       color: theme.colorScheme.primary,
@@ -140,7 +142,7 @@ class ScriptureVerseCard extends StatelessWidget {
                   ),
                   if (onOpenVerse != null) ...[
                     Text(
-                      'wol.jw.org',
+                      l10n.scriptureSourceDomain,
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: theme.colorScheme.primary,
                         fontWeight: FontWeight.w600,

@@ -7,6 +7,7 @@ import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/widgets/achievement_card.dart';
 import '../../../../core/widgets/app_header.dart';
 import '../../../../core/widgets/weekly_progress.dart';
+import '../../../../l10n/l10n_extensions.dart';
 import '../../../reading_plan/application/providers/app_providers.dart';
 import '../../domain/growth_engine.dart';
 import '../widgets/mustard_plant_canvas.dart';
@@ -16,6 +17,7 @@ class GrowthHistoryScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final appState = ref.watch(mustardSeedProvider);
     final engine = ref.watch(growthEngineProvider);
     final theme = Theme.of(context);
@@ -33,7 +35,7 @@ class GrowthHistoryScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppHeader(
-        title: 'Growth & Milestones',
+        title: l10n.growthScreenTitle,
         useEditorialSerif: true,
         onSettingsTap: () => context.push('/settings'),
       ),
@@ -68,7 +70,7 @@ class GrowthHistoryScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
-                      appState.growthStage.title,
+                      appState.growthStage.localizedTitle(l10n),
                       style: AppTypography.editorialHeading(
                         context,
                         fontSize: 22,
@@ -77,7 +79,7 @@ class GrowthHistoryScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Lifetime growth is always preserved — even when streaks pause.',
+                      l10n.growthLifetimePreserved,
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
@@ -89,7 +91,9 @@ class GrowthHistoryScreen extends ConsumerWidget {
                         children: [
                           Expanded(
                             child: Text(
-                              'Next milestone: ${nextMilestone.title}',
+                              l10n.growthNextMilestone(
+                                nextMilestone.localizedTitle(l10n),
+                              ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: theme.textTheme.labelMedium?.copyWith(
@@ -100,7 +104,10 @@ class GrowthHistoryScreen extends ConsumerWidget {
                           ),
                           const SizedBox(width: 8),
                           Text(
-                            '${appState.growthState.lifetimeSessions}/${nextMilestone.requiredSessions} sessions',
+                            l10n.growthSessionsProgress(
+                              appState.growthState.lifetimeSessions,
+                              nextMilestone.requiredSessions,
+                            ),
                             style: theme.textTheme.labelMedium?.copyWith(
                               fontWeight: FontWeight.w700,
                               color: theme.colorScheme.primary,
@@ -126,25 +133,29 @@ class GrowthHistoryScreen extends ConsumerWidget {
                         Expanded(
                           child: _MetricColumn(
                             value: '${appState.growthState.lifetimeSessions}',
-                            label: 'Sessions',
+                            label: l10n.growthMetricSessions,
                           ),
                         ),
                         Expanded(
                           child: _MetricColumn(
                             value: '${appState.growthState.lifetimeChapters}',
-                            label: 'Chapters',
+                            label: l10n.growthMetricChapters,
                           ),
                         ),
                         Expanded(
                           child: _MetricColumn(
-                            value: '${appState.growthState.currentStreak}d',
-                            label: 'Streak',
+                            value: l10n.commonDaysShort(
+                              appState.growthState.currentStreak,
+                            ),
+                            label: l10n.growthMetricStreak,
                           ),
                         ),
                         Expanded(
                           child: _MetricColumn(
-                            value: '${appState.growthState.longestStreak}d',
-                            label: 'Longest',
+                            value: l10n.commonDaysShort(
+                              appState.growthState.longestStreak,
+                            ),
+                            label: l10n.growthMetricLongest,
                           ),
                         ),
                       ],
@@ -160,12 +171,12 @@ class GrowthHistoryScreen extends ConsumerWidget {
           // Weekly Consistency Card
           WeeklyProgress(
             readingHistory: appState.readingHistory,
-            title: 'Reading Consistency',
+            title: l10n.growthConsistencyTitle,
           ),
 
           const SizedBox(height: AppSpacing.xl),
           Text(
-            'Growth Timeline',
+            l10n.growthTimelineTitle,
             style: AppTypography.editorialHeading(
               context,
               fontSize: 19,
@@ -200,7 +211,7 @@ class GrowthHistoryScreen extends ConsumerWidget {
                     children: [
                       Flexible(
                         child: Text(
-                          stage.title,
+                          stage.localizedTitle(l10n),
                           style: TextStyle(
                             fontWeight: isCurrent
                                 ? FontWeight.w700
@@ -224,7 +235,7 @@ class GrowthHistoryScreen extends ConsumerWidget {
                             borderRadius: AppRadii.fullPill,
                           ),
                           child: Text(
-                            'Current',
+                            l10n.growthCurrentBadge,
                             style: theme.textTheme.labelSmall?.copyWith(
                               fontSize: 10,
                               fontWeight: FontWeight.w700,
@@ -235,9 +246,9 @@ class GrowthHistoryScreen extends ConsumerWidget {
                       ],
                     ],
                   ),
-                  subtitle: Text(stage.subtitle),
+                  subtitle: Text(stage.localizedSubtitle(l10n)),
                   trailing: Text(
-                    '${stage.minSessions}+',
+                    l10n.growthStageMinSessions(stage.minSessions),
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: reached
                           ? theme.colorScheme.primary
@@ -255,7 +266,7 @@ class GrowthHistoryScreen extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Milestones & Achievements',
+                  l10n.growthMilestonesTitle,
                   style: AppTypography.editorialHeading(
                     context,
                     fontSize: 19,
@@ -287,7 +298,7 @@ class GrowthHistoryScreen extends ConsumerWidget {
           if (appState.readingHistory.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.md),
             Text(
-              'Recent Reading Activity',
+              l10n.growthRecentActivityTitle,
               style: AppTypography.editorialHeading(
                 context,
                 fontSize: 19,
@@ -310,7 +321,10 @@ class GrowthHistoryScreen extends ConsumerWidget {
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     trailing: Text(
-                      '${h.sessionIds.length} session${h.sessionIds.length == 1 ? '' : 's'} · ${h.totalChapters} ch',
+                      l10n.growthRecentActivityTrailing(
+                        h.sessionIds.length,
+                        h.totalChapters,
+                      ),
                       style: theme.textTheme.labelMedium?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),

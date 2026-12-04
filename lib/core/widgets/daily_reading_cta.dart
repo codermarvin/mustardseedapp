@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../features/reading_plan/domain/entities/reading_assignment.dart';
+import '../../l10n/l10n_extensions.dart';
 import '../theme/app_theme.dart';
 import '../theme/book_group_colors.dart';
 import '../theme/design_tokens.dart';
@@ -28,6 +29,7 @@ class DailyReadingCTA extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final palette = BookGroupColors.forSectionId(
       assignment.sectionId,
@@ -60,7 +62,7 @@ class DailyReadingCTA extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        "TODAY'S READING · DAY ${assignment.day}",
+                        l10n.dailyReadingOverline(assignment.day),
                         style: theme.textTheme.labelSmall?.copyWith(
                           letterSpacing: 1.1,
                           fontWeight: FontWeight.w700,
@@ -70,16 +72,16 @@ class DailyReadingCTA extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     if (assignment.historicalOverview)
-                      const Tooltip(
-                        message: 'Historical overview (Red Diamond)',
-                        child: DiamondMarker(size: 14),
+                      Tooltip(
+                        message: l10n.historicalOverviewTooltip,
+                        child: const DiamondMarker(size: 14),
                       ),
                     if (assignment.chronologicalOverview)
-                      const Padding(
-                        padding: EdgeInsets.only(left: 6),
+                      Padding(
+                        padding: const EdgeInsets.only(left: 6),
                         child: Tooltip(
-                          message: 'Chronological overview (Blue Dot)',
-                          child: Icon(
+                          message: l10n.chronologicalOverviewTooltip,
+                          child: const Icon(
                             Icons.circle,
                             size: 14,
                             color: AppColors.chronologicalBlueDot,
@@ -138,7 +140,7 @@ class DailyReadingCTA extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '${assignment.totalChapters} chapter${assignment.totalChapters == 1 ? '' : 's'}',
+                      l10n.commonChaptersCount(assignment.totalChapters),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                         fontWeight: FontWeight.w600,
@@ -159,14 +161,14 @@ class DailyReadingCTA extends StatelessWidget {
                             vertical: 14,
                           ),
                         ),
-                        child: const Row(
+                        child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.menu_book_rounded, size: 18),
-                            SizedBox(width: 6),
+                            const Icon(Icons.menu_book_rounded, size: 18),
+                            const SizedBox(width: 6),
                             Flexible(
                               child: Text(
-                                'Continue Reading',
+                                l10n.continueReadingButton,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -186,14 +188,14 @@ class DailyReadingCTA extends StatelessWidget {
                             vertical: 14,
                           ),
                         ),
-                        child: const Row(
+                        child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.headphones_rounded, size: 18),
-                            SizedBox(width: 6),
+                            const Icon(Icons.headphones_rounded, size: 18),
+                            const SizedBox(width: 6),
                             Flexible(
                               child: Text(
-                                'Listen',
+                                l10n.commonListen,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -219,10 +221,10 @@ class DailyReadingCTA extends StatelessWidget {
                     ),
                     label: Text(
                       isCompleted
-                          ? 'Completed'
+                          ? l10n.commonCompleted
                           : (isCompleting
-                                ? 'Completing...'
-                                : 'Mark Reading Completed'),
+                                ? l10n.commonCompleting
+                                : l10n.markReadingCompletedButton),
                     ),
                   ),
                 ),

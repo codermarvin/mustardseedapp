@@ -29,9 +29,15 @@ See [docs/ARCHITECTURE_AND_STORAGE.md](docs/ARCHITECTURE_AND_STORAGE.md), [docs/
 flutter pub get
 ```
 
+### Environment Configuration
+Copy `.env.example` to `.env` and set `IOS_APP_STORE_ID` once the iOS App Store listing is created (`.env` is gitignored):
+```bash
+cp .env.example .env
+```
+
 ### Run the Application
 ```bash
-flutter run
+flutter run --dart-define-from-file=.env
 ```
 
 ### Run Automated Tests & Static Analysis

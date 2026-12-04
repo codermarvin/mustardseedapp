@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/widgets/botanical_states.dart';
+import '../../../../l10n/l10n_extensions.dart';
 import '../../../reading_plan/application/providers/app_providers.dart';
 import 'reading_detail_screen.dart';
 
@@ -12,18 +13,19 @@ class ReadTabScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final planAsync = ref.watch(readingPlanProvider);
     final appState = ref.watch(mustardSeedProvider);
 
     return planAsync.when(
-      loading: () => const Scaffold(
-        body: LoadingState(label: 'Preparing today\'s reading...'),
+      loading: () => Scaffold(
+        body: LoadingState(label: l10n.readTabLoadingLabel),
       ),
       error: (err, _) => Scaffold(
         body: EmptyState(
           icon: Icons.menu_book_outlined,
-          title: 'Unable to load reading',
-          message: 'Error: $err',
+          title: l10n.readTabLoadErrorTitle,
+          message: l10n.commonErrorMessage('$err'),
         ),
       ),
       data: (plan) {
@@ -33,11 +35,11 @@ class ReadTabScreen extends ConsumerWidget {
             plan.nextIncompleteAssignment(appState.completedAssignmentIds);
 
         if (resolved == null) {
-          return const Scaffold(
+          return Scaffold(
             body: EmptyState(
               icon: Icons.auto_stories_outlined,
-              title: 'No reading assignment available',
-              message: 'Open the Plan tab to explore the one-year schedule.',
+              title: l10n.readTabNoAssignmentTitle,
+              message: l10n.readTabNoAssignmentMessage,
             ),
           );
         }

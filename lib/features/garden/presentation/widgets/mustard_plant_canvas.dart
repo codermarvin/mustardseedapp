@@ -4,6 +4,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/l10n_extensions.dart';
 import '../../domain/growth_engine.dart';
 
 /// Original animated botanical illustration of the Mustard Seed across
@@ -130,6 +131,7 @@ class _MustardPlantCanvasState extends State<MustardPlantCanvas>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final mergedAnimation = Listenable.merge([
       _swayController,
@@ -139,8 +141,11 @@ class _MustardPlantCanvasState extends State<MustardPlantCanvas>
     final pct = (widget.stageProgress.clamp(0.0, 1.0) * 100).round();
 
     return Semantics(
-      label:
-          '${widget.stage.title} illustration ($pct% stage growth), status: ${widget.condition.label}',
+      label: l10n.plantCanvasSemanticLabel(
+        widget.stage.localizedTitle(l10n),
+        pct,
+        widget.condition.localizedLabel(l10n),
+      ),
       child: SizedBox(
         width: widget.size,
         height: widget.size,

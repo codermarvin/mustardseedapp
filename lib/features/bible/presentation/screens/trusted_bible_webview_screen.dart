@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../../../../core/analytics/analytics_events.dart';
+import '../../../../l10n/l10n_extensions.dart';
 import '../../../reading_plan/application/providers/app_providers.dart';
 import '../../../reading_plan/domain/entities/reading_assignment.dart';
 import '../../domain/bible_resource_service.dart';
@@ -44,6 +46,9 @@ class _TrustedBibleWebViewScreenState
   @override
   void initState() {
     super.initState();
+    unawaited(
+      ref.read(analyticsServiceProvider).logScreenView('bible_webview'),
+    );
     _safeUri = BibleResourceService.isTrustedUri(widget.initialUri)
         ? widget.initialUri
         : Uri.parse(BibleResourceService.primaryBibleBaseUrl);
@@ -85,11 +90,21 @@ class _TrustedBibleWebViewScreenState
           onWebResourceError: (error) {
             if (_isClosing) return;
             if (error.isForMainFrame == false) return;
+            unawaited(
+              ref.read(analyticsServiceProvider).logEvent(
+                AnalyticsEventNames.webviewLoadError,
+                parameters: {
+                  'error_code': error.errorCode,
+                  'error_type': error.errorType?.name ?? 'unknown',
+                },
+              ),
+            );
             if (mounted) {
               setState(() {
                 _isLoading = false;
-                _errorMessage =
-                    'Unable to load online Bible resource (${error.description}). You can still track your reading offline.';
+                _errorMessage = context.l10n.webviewLoadError(
+                  error.description,
+                );
               });
             }
           },
@@ -136,21 +151,35 @@ class _TrustedBibleWebViewScreenState
     super.dispose();
   }
 
-  Future<void> _openInExternalBrowser() async {
+  Future<void> _openInExternalBrowser({bool fromErrorState = false}) async {
+    final analytics = ref.read(analyticsServiceProvider);
+    unawaited(
+      analytics.logEvent(
+        AnalyticsEventNames.webviewOpenedExternal,
+        parameters: {'from_error_state': fromErrorState},
+      ),
+    );
     final launched = await ref
         .read(bibleResourceServiceProvider)
         .launchTrustedUrl(_safeUri);
+    if (!launched) {
+      unawaited(
+        analytics.logEvent(
+          AnalyticsEventNames.bibleLinkLaunchFailed,
+          parameters: {'mode': 'read', 'source': 'bible_webview'},
+        ),
+      );
+    }
     if (!launched && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not open Bible link in external browser.'),
-        ),
+        SnackBar(content: Text(context.l10n.readingDetailExternalLinkError)),
       );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final assignment = widget.assignment;
     final book = widget.book;
@@ -184,10 +213,10 @@ class _TrustedBibleWebViewScreenState
           if (canTrackChapter)
             IconButton(
               tooltip: isAssignmentCompleted
-                  ? 'Chapter read'
+                  ? l10n.webviewChapterReadTooltip
                   : (isChapterRead
-                        ? 'Mark chapter unread'
-                        : 'Mark chapter read'),
+                        ? l10n.webviewMarkChapterUnreadTooltip
+                        : l10n.webviewMarkChapterReadTooltip),
               icon: Icon(
                 isChapterRead
                     ? Icons.check_circle_rounded
@@ -203,14 +232,18 @@ class _TrustedBibleWebViewScreenState
                             assignment,
                             book: book,
                             chapter: chapter,
+                            source: ReadingActionSource.bibleWebview,
                           );
                       if (!context.mounted) return;
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
                             nowRead
-                                ? 'Marked $book $chapter as read.'
-                                : 'Marked $book $chapter as unread.',
+                                ? l10n.webviewMarkedReadSnackBar(book, chapter)
+                                : l10n.webviewMarkedUnreadSnackBar(
+                                    book,
+                                    chapter,
+                                  ),
                           ),
                           duration: const Duration(seconds: 2),
                         ),
@@ -218,7 +251,7 @@ class _TrustedBibleWebViewScreenState
                     },
             ),
           IconButton(
-            tooltip: 'Open in External Browser',
+            tooltip: l10n.webviewOpenExternal,
             icon: const Icon(Icons.open_in_new_rounded),
             onPressed: _openInExternalBrowser,
           ),
@@ -247,6 +280,11 @@ class _TrustedBibleWebViewScreenState
                         children: [
                           OutlinedButton.icon(
                             onPressed: () {
+                              unawaited(
+                                ref.read(analyticsServiceProvider).logEvent(
+                                  AnalyticsEventNames.webviewRetried,
+                                ),
+                              );
                               setState(() {
                                 _errorMessage = null;
                                 _isLoading = true;
@@ -254,11 +292,12 @@ class _TrustedBibleWebViewScreenState
                               _controller.loadRequest(_lastRequestedUri);
                             },
                             icon: const Icon(Icons.refresh_rounded),
-                            label: const Text('Retry'),
+                            label: Text(l10n.commonRetry),
                           ),
                           FilledButton(
-                            onPressed: _openInExternalBrowser,
-                            child: const Text('Open in External Browser'),
+                            onPressed: () =>
+                                _openInExternalBrowser(fromErrorState: true),
+                            child: Text(l10n.webviewOpenExternal),
                           ),
                         ],
                       ),

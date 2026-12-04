@@ -1,13 +1,18 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:developer' as developer;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/analytics/analytics_events.dart';
 import '../../../../core/database/backup_file_service.dart';
 import '../../../../core/database/hive_models.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/design_tokens.dart';
+import '../../../../l10n/l10n_extensions.dart';
+import '../../../notifications/data/reminder_service.dart';
 import '../../../reading_plan/application/providers/app_providers.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -19,9 +24,11 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _isBackupInFlight = false;
+  bool _isOpeningReview = false;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final appState = ref.watch(mustardSeedProvider);
     final settings = appState.settings;
     final theme = Theme.of(context);
@@ -35,7 +42,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'Settings',
+          l10n.settingsTitle,
           style: AppTypography.editorialHeading(
             context,
             fontSize: 22,
@@ -46,7 +53,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       body: ListView(
         padding: AppSpacing.screenPadding,
         children: [
-          const _SectionHeader(title: 'Appearance'),
+          _SectionHeader(title: l10n.settingsSectionAppearance),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(6),
@@ -65,33 +72,33 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       vertical: 12,
                     ),
                   ),
-                  segments: const [
+                  segments: [
                     ButtonSegment(
                       value: 'system',
                       label: Text(
-                        'System',
+                        l10n.settingsThemeSystem,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      icon: Icon(Icons.brightness_auto_rounded, size: 18),
+                      icon: const Icon(Icons.brightness_auto_rounded, size: 18),
                     ),
                     ButtonSegment(
                       value: 'light',
                       label: Text(
-                        'Light',
+                        l10n.settingsThemeLight,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      icon: Icon(Icons.light_mode_rounded, size: 18),
+                      icon: const Icon(Icons.light_mode_rounded, size: 18),
                     ),
                     ButtonSegment(
                       value: 'dark',
                       label: Text(
-                        'Dark',
+                        l10n.settingsThemeDark,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      icon: Icon(Icons.dark_mode_rounded, size: 18),
+                      icon: const Icon(Icons.dark_mode_rounded, size: 18),
                     ),
                   ],
                   selected: {selectedThemeMode},
@@ -106,18 +113,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
 
           const SizedBox(height: 18),
-          const _SectionHeader(title: 'Daily Reminder'),
+          _SectionHeader(title: l10n.settingsSectionDailyReminder),
           Card(
             child: Column(
               children: [
                 SwitchListTile(
-                  title: const Text(
-                    'Gentle Daily Reminder',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                  title: Text(
+                    l10n.settingsGentleReminderTitle,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  subtitle: const Text(
-                    'Local notification on this device only',
-                  ),
+                  subtitle: Text(l10n.settingsGentleReminderSubtitle),
                   value: settings.remindersEnabled,
                   onChanged: (enabled) async {
                     final active = await ref
@@ -132,8 +137,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       _showPermissionDeniedSnackBar(
                         context,
                         ref,
-                        message:
-                            'Notification permission denied. Please enable notifications in system settings.',
+                        message: l10n.settingsPermissionDenied,
                       );
                     }
                   },
@@ -145,7 +149,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       Icons.schedule_rounded,
                       color: theme.colorScheme.primary,
                     ),
-                    title: const Text('Reminder Time'),
+                    title: Text(l10n.settingsReminderTime),
                     trailing: Text(
                       reminderTime.format(context),
                       style: theme.textTheme.titleMedium?.copyWith(
@@ -164,31 +168,100 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                             enabled: true,
                             hour: picked.hour,
                             minute: picked.minute,
+                            changedField: 'time',
                           );
                       if (!context.mounted) return;
                       if (!active) {
                         _showPermissionDeniedSnackBar(
                           context,
                           ref,
-                          message:
-                              'Notification permission denied. Please enable notifications in system settings.',
+                          message: l10n.settingsPermissionDenied,
                         );
                       }
                     },
                   ),
+                  const Divider(height: 1),
+                  SwitchListTile(
+                    secondary: Icon(
+                      Icons.snooze_rounded,
+                      color: theme.colorScheme.primary,
+                    ),
+                    title: Text(
+                      l10n.settingsSnoozeTitle,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: Text(l10n.settingsSnoozeSubtitle),
+                    value: settings.reminderSnoozeEnabled,
+                    onChanged: (snoozeEnabled) async {
+                      await ref
+                          .read(mustardSeedProvider.notifier)
+                          .updateReminderSettings(
+                            enabled: true,
+                            hour: settings.reminderHour,
+                            minute: settings.reminderMinute,
+                            snoozeEnabled: snoozeEnabled,
+                            snoozeMinutes: settings.reminderSnoozeMinutes,
+                            changedField: 'snooze_toggle',
+                          );
+                    },
+                  ),
+                  if (settings.reminderSnoozeEnabled) ...[
+                    const Divider(height: 1),
+                    ListTile(
+                      leading: Icon(
+                        Icons.timer_outlined,
+                        color: theme.colorScheme.primary,
+                      ),
+                      title: Text(l10n.settingsSnoozeInterval),
+                      trailing: DropdownButtonHideUnderline(
+                        child: DropdownButton<int>(
+                          value:
+                              ReminderService.supportedSnoozeIntervals.contains(
+                                settings.reminderSnoozeMinutes,
+                              )
+                              ? settings.reminderSnoozeMinutes
+                              : ReminderService.defaultSnoozeMinutes,
+                          items: ReminderService.supportedSnoozeIntervals
+                              .map(
+                                (minutes) => DropdownMenuItem<int>(
+                                  value: minutes,
+                                  child: Text(
+                                    _formatSnoozeInterval(l10n, minutes),
+                                    style: theme.textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (minutes) async {
+                            if (minutes == null) return;
+                            await ref
+                                .read(mustardSeedProvider.notifier)
+                                .updateReminderSettings(
+                                  enabled: true,
+                                  hour: settings.reminderHour,
+                                  minute: settings.reminderMinute,
+                                  snoozeEnabled: true,
+                                  snoozeMinutes: minutes,
+                                  changedField: 'snooze_interval',
+                                );
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
                   const Divider(height: 1),
                   ListTile(
                     leading: Icon(
                       Icons.notifications_active_outlined,
                       color: theme.colorScheme.primary,
                     ),
-                    title: const Text(
-                      'Send Test Notification',
-                      style: TextStyle(fontWeight: FontWeight.w600),
+                    title: Text(
+                      l10n.settingsSendTestNotificationTitle,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
-                    subtitle: const Text(
-                      'Verify local notifications appear on this device',
-                    ),
+                    subtitle: Text(l10n.settingsSendTestNotificationSubtitle),
                     trailing: const Icon(Icons.chevron_right_rounded),
                     onTap: () async {
                       final sent = await ref
@@ -197,16 +270,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       if (!context.mounted) return;
                       if (sent) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Test notification sent.'),
+                          SnackBar(
+                            content: Text(l10n.settingsTestNotificationSent),
                           ),
                         );
                       } else {
                         _showPermissionDeniedSnackBar(
                           context,
                           ref,
-                          message:
-                              'Could not send test notification. Please enable notifications in system settings.',
+                          message: l10n.settingsTestNotificationFailed,
                         );
                       }
                     },
@@ -217,16 +289,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
 
           const SizedBox(height: 18),
-          const _SectionHeader(title: 'Reading Preferences'),
+          _SectionHeader(title: l10n.settingsSectionReadingPreferences),
           Card(
             child: SwitchListTile(
-              title: const Text(
-                'Open Bible inside app (WebView)',
-                style: TextStyle(fontWeight: FontWeight.w600),
+              title: Text(
+                l10n.settingsPreferEmbeddedTitle,
+                style: const TextStyle(fontWeight: FontWeight.w600),
               ),
-              subtitle: const Text(
-                'Restricted to trusted wol.jw.org & jw.org HTTPS pages. Turn off to always use your external browser.',
-              ),
+              subtitle: Text(l10n.settingsPreferEmbeddedSubtitle),
               value: settings.preferEmbeddedReader,
               onChanged: (v) => ref
                   .read(mustardSeedProvider.notifier)
@@ -235,7 +305,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
 
           const SizedBox(height: 18),
-          const _SectionHeader(title: 'Local Data & Backup'),
+          _SectionHeader(title: l10n.settingsSectionLocalData),
           Card(
             child: Column(
               children: [
@@ -244,13 +314,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     Icons.save_rounded,
                     color: theme.colorScheme.primary,
                   ),
-                  title: const Text(
-                    'Create Backup',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                  title: Text(
+                    l10n.settingsCreateBackupTitle,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  subtitle: const Text(
-                    'Save your reading progress, streaks, bookmarks, and reflections to a file',
-                  ),
+                  subtitle: Text(l10n.settingsCreateBackupSubtitle),
                   enabled: !_isBackupInFlight,
                   onTap: _isBackupInFlight ? null : _exportBackupToFile,
                 ),
@@ -260,13 +328,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     Icons.restore_rounded,
                     color: theme.colorScheme.primary,
                   ),
-                  title: const Text(
-                    'Restore Backup',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                  title: Text(
+                    l10n.settingsRestoreBackupTitle,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  subtitle: const Text(
-                    'Pick a saved backup file to restore your progress, bookmarks, reflections, and settings',
-                  ),
+                  subtitle: Text(l10n.settingsRestoreBackupSubtitle),
                   enabled: !_isBackupInFlight,
                   onTap: _isBackupInFlight ? null : _restoreBackupFromFile,
                 ),
@@ -277,15 +343,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     color: theme.colorScheme.error,
                   ),
                   title: Text(
-                    'Reset Reading Plan Checkmarks',
+                    l10n.settingsResetPlanTitle,
                     style: TextStyle(
                       color: theme.colorScheme.error,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  subtitle: const Text(
-                    'Starts the 364-day checklist fresh while preserving your lifetime sessions and achievements',
-                  ),
+                  subtitle: Text(l10n.settingsResetPlanSubtitle),
                   onTap: () => _confirmReset(context, ref),
                 ),
               ],
@@ -293,36 +357,65 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
 
           const SizedBox(height: 18),
-          const _SectionHeader(title: 'Privacy & About'),
+          _SectionHeader(title: l10n.settingsSectionPrivacyAbout),
           Card(
             child: Column(
               children: [
-                const ListTile(
-                  leading: Icon(Icons.lock_outline_rounded),
+                ListTile(
+                  leading: const Icon(Icons.lock_outline_rounded),
                   title: Text(
-                    'Private & Offline-First',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                    l10n.settingsPrivateOfflineTitle,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  subtitle: Text(
-                    'No accounts, no analytics, no cloud tracking. Your reading schedule is bundled offline and your progress stays on your device in Hive.',
+                  subtitle: Text(l10n.settingsPrivateOfflineSubtitle),
+                ),
+                const Divider(height: 1),
+                SwitchListTile(
+                  secondary: Icon(
+                    Icons.insights_outlined,
+                    color: theme.colorScheme.primary,
                   ),
+                  title: Text(
+                    l10n.settingsAnalyticsTitle,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(l10n.settingsAnalyticsSubtitle),
+                  value: settings.analyticsEnabled,
+                  onChanged: (enabled) => ref
+                      .read(mustardSeedProvider.notifier)
+                      .updateAnalyticsEnabled(enabled, source: 'settings'),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: Icon(
+                    Icons.star_outline_rounded,
+                    color: theme.colorScheme.primary,
+                  ),
+                  title: Text(
+                    l10n.settingsRateAppTitle,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(_storeReviewSubtitle(l10n)),
+                  trailing: const Icon(Icons.open_in_new_rounded, size: 18),
+                  enabled: !_isOpeningReview,
+                  onTap: _isOpeningReview ? null : _openStoreReview,
                 ),
                 const Divider(height: 1),
                 ListTile(
                   leading: ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(6),
                     child: Image.asset(
                       'assets/icon/app_icon.png',
-                      width: 40,
-                      height: 40,
-                      semanticLabel: 'Mustard Seed app icon',
+                      width: 24,
+                      height: 24,
+                      semanticLabel: l10n.appIconSemanticLabel,
                     ),
                   ),
-                  title: const Text(
-                    'Mustard Seed v1.0.0',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                  title: Text(
+                    l10n.appVersionTitle('1.0.0'),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  subtitle: const Text('Start small. Grow steadily. Stay rooted.'),
+                  subtitle: Text(l10n.appTagline),
                 ),
               ],
             ),
@@ -341,7 +434,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       SnackBar(
         content: Text(message),
         action: SnackBarAction(
-          label: 'Open Settings',
+          label: context.l10n.commonOpenSettings,
           onPressed: () {
             ref.read(mustardSeedProvider.notifier).openNotificationSettings();
           },
@@ -353,23 +446,44 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Future<void> _exportBackupToFile() async {
     if (_isBackupInFlight) return;
     setState(() => _isBackupInFlight = true);
+    final analytics = ref.read(analyticsServiceProvider);
     try {
       final result = await ref
           .read(mustardSeedProvider.notifier)
           .exportUserDataToFile();
-      if (!context.mounted) return;
+      unawaited(
+        analytics.logEvent(
+          AnalyticsEventNames.backupExported,
+          parameters: {'outcome': result.isSaved ? 'saved' : 'cancelled'},
+        ),
+      );
+      if (!mounted) return;
       if (result.isSaved) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Backup saved as ${result.fileName}.')),
+          SnackBar(
+            content: Text(context.l10n.settingsBackupSaved(result.fileName)),
+          ),
         );
       }
     } on BackupFileException catch (error) {
-      if (!context.mounted) return;
+      unawaited(
+        analytics.logEvent(
+          AnalyticsEventNames.backupExported,
+          parameters: {'outcome': 'error', 'error_category': 'file_io'},
+        ),
+      );
+      if (!mounted) return;
       _showErrorSnackBar(error.message);
     } catch (error, stackTrace) {
+      unawaited(
+        analytics.logEvent(
+          AnalyticsEventNames.backupExported,
+          parameters: {'outcome': 'error', 'error_category': 'unexpected'},
+        ),
+      );
       _logError('Unexpected error exporting backup', error, stackTrace);
-      if (!context.mounted) return;
-      _showErrorSnackBar('Could not export backup file. Please try again.');
+      if (!mounted) return;
+      _showErrorSnackBar(context.l10n.settingsBackupExportError);
     } finally {
       if (mounted) {
         setState(() => _isBackupInFlight = false);
@@ -380,6 +494,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Future<void> _restoreBackupFromFile() async {
     if (_isBackupInFlight) return;
     setState(() => _isBackupInFlight = true);
+    final analytics = ref.read(analyticsServiceProvider);
     try {
       final ValidatedBackupSelection selection;
       try {
@@ -387,51 +502,90 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             .read(mustardSeedProvider.notifier)
             .pickAndValidateBackupFile();
       } on BackupValidationException catch (error) {
+        unawaited(
+          analytics.logEvent(
+            AnalyticsEventNames.backupRestored,
+            parameters: {'outcome': 'validation_error'},
+          ),
+        );
         if (!context.mounted) return;
         _showErrorSnackBar(error.message);
         return;
       } on FormatException catch (error) {
+        unawaited(
+          analytics.logEvent(
+            AnalyticsEventNames.backupRestored,
+            parameters: {'outcome': 'validation_error'},
+          ),
+        );
         if (!context.mounted) return;
         _showErrorSnackBar(error.message);
         return;
       } on BackupFileException catch (error) {
+        unawaited(
+          analytics.logEvent(
+            AnalyticsEventNames.backupRestored,
+            parameters: {'outcome': 'file_error'},
+          ),
+        );
         if (!context.mounted) return;
         _showErrorSnackBar(error.message);
         return;
       } catch (error, stackTrace) {
+        unawaited(
+          analytics.logEvent(
+            AnalyticsEventNames.backupRestored,
+            parameters: {'outcome': 'unexpected_error'},
+          ),
+        );
         _logError('Unexpected error picking backup file', error, stackTrace);
-        if (!context.mounted) return;
-        _showErrorSnackBar('Could not open the selected backup file.');
+        if (!mounted) return;
+        _showErrorSnackBar(context.l10n.settingsBackupOpenError);
         return;
       }
 
-      if (!context.mounted) return;
+      if (!mounted) return;
       final payload = selection.payload;
       if (selection.isCancelled || payload == null) {
+        unawaited(
+          analytics.logEvent(
+            AnalyticsEventNames.backupRestored,
+            parameters: {'outcome': 'cancelled_pick'},
+          ),
+        );
         return;
       }
 
+      final l10n = context.l10n;
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Restore Local Data?'),
+          title: Text(l10n.settingsRestoreDialogTitle),
           content: Text(
-            'Restoring "${selection.fileName ?? 'this backup'}" will replace all current local data on this device, including your reading progress, streaks, milestones, bookmarks, reflections, and settings. This action cannot be undone.',
+            l10n.settingsRestoreDialogContent(
+              selection.fileName ?? l10n.settingsBackupDefaultFileName,
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancel'),
+              child: Text(l10n.commonCancel),
             ),
             FilledButton(
               onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Restore Data'),
+              child: Text(l10n.settingsRestoreDialogConfirm),
             ),
           ],
         ),
       );
 
-      if (!context.mounted || confirmed != true) {
+      if (!mounted || confirmed != true) {
+        unawaited(
+          analytics.logEvent(
+            AnalyticsEventNames.backupRestored,
+            parameters: {'outcome': 'cancelled_confirm'},
+          ),
+        );
         return;
       }
 
@@ -439,23 +593,38 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         final restoreResult = await ref
             .read(mustardSeedProvider.notifier)
             .restoreBackupPayload(payload);
-        if (!context.mounted) return;
+        unawaited(
+          analytics.logEvent(
+            AnalyticsEventNames.backupRestored,
+            parameters: {
+              'outcome': 'restored',
+              'reminders_permission_denied':
+                  restoreResult.remindersPermissionDenied,
+            },
+          ),
+        );
+        if (!mounted) return;
         if (restoreResult.remindersPermissionDenied) {
           _showPermissionDeniedSnackBar(
             context,
             ref,
-            message:
-                'Local data restored. Notification permission was denied, so daily reminders were turned off.',
+            message: l10n.settingsRestoreSuccessPermissionDenied,
           );
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Local data restored successfully.')),
+            SnackBar(content: Text(l10n.settingsRestoreSuccess)),
           );
         }
       } catch (error, stackTrace) {
+        unawaited(
+          analytics.logEvent(
+            AnalyticsEventNames.backupRestored,
+            parameters: {'outcome': 'unexpected_error'},
+          ),
+        );
         _logError('Unexpected error restoring backup', error, stackTrace);
-        if (!context.mounted) return;
-        _showErrorSnackBar('Could not restore local data from backup.');
+        if (!mounted) return;
+        _showErrorSnackBar(l10n.settingsRestoreError);
       }
     } finally {
       if (mounted) {
@@ -464,10 +633,45 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
+  Future<void> _openStoreReview() async {
+    if (_isOpeningReview) return;
+    setState(() => _isOpeningReview = true);
+    try {
+      final opened = await ref
+          .read(mustardSeedProvider.notifier)
+          .openStoreReviewListing();
+      if (!mounted) return;
+      if (!opened) {
+        _showErrorSnackBar(context.l10n.settingsStoreListingError);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isOpeningReview = false);
+      }
+    }
+  }
+
+  static String _storeReviewSubtitle(AppLocalizations l10n) {
+    return switch (defaultTargetPlatform) {
+      TargetPlatform.iOS ||
+      TargetPlatform.macOS => l10n.settingsRateAppSubtitleApple,
+      TargetPlatform.android => l10n.settingsRateAppSubtitleAndroid,
+      _ => l10n.settingsRateAppSubtitleDefault,
+    };
+  }
+
   void _showErrorSnackBar(String message) {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  static String _formatSnoozeInterval(AppLocalizations l10n, int minutes) {
+    if (minutes % 60 == 0) {
+      final hours = minutes ~/ 60;
+      return l10n.durationHoursShort(hours);
+    }
+    return l10n.durationMinutesShort(minutes);
   }
 
   static void _logError(String message, Object error, StackTrace stackTrace) {
@@ -486,17 +690,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   void _confirmReset(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Reset Reading Plan?'),
-        content: const Text(
-          'This clears your daily schedule checkmarks so you can read through the 1-year schedule again. Your lifetime sessions, chapters read, longest streak, and milestones remain safely preserved.',
-        ),
+        title: Text(l10n.settingsResetDialogTitle),
+        content: Text(l10n.settingsResetDialogContent),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('Cancel'),
+            child: Text(l10n.commonCancel),
           ),
           FilledButton(
             onPressed: () async {
@@ -506,15 +709,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               }
               if (context.mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text(
-                      'Reading plan reset. Lifetime achievements preserved.',
-                    ),
-                  ),
+                  SnackBar(content: Text(l10n.settingsResetSuccess)),
                 );
               }
             },
-            child: const Text('Reset Plan'),
+            child: Text(l10n.settingsResetDialogConfirm),
           ),
         ],
       ),

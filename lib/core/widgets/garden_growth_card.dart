@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../features/garden/domain/growth_engine.dart';
 import '../../features/garden/presentation/widgets/mustard_plant_canvas.dart';
+import '../../l10n/l10n_extensions.dart';
 import '../theme/app_theme.dart';
 import '../theme/design_tokens.dart';
 
@@ -30,6 +31,7 @@ class GardenGrowthCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
@@ -69,7 +71,10 @@ class GardenGrowthCard extends StatelessWidget {
                         borderRadius: AppRadii.fullPill,
                       ),
                       child: Text(
-                        'Stage ${stage.index + 1} of ${GrowthStage.values.length}',
+                        l10n.gardenStageOfTotal(
+                          stage.index + 1,
+                          GrowthStage.values.length,
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.labelSmall?.copyWith(
@@ -91,7 +96,7 @@ class GardenGrowthCard extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.xs),
               Text(
-                stage.title,
+                stage.localizedTitle(l10n),
                 textAlign: TextAlign.center,
                 style: AppTypography.editorialHeading(
                   context,
@@ -102,8 +107,8 @@ class GardenGrowthCard extends StatelessWidget {
               const SizedBox(height: 6),
               Text(
                 condition == PlantCondition.healthy
-                    ? stage.subtitle
-                    : condition.encouragement,
+                    ? stage.localizedSubtitle(l10n)
+                    : condition.localizedEncouragement(l10n),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
@@ -117,8 +122,8 @@ class GardenGrowthCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _StatPill(
-                      label: 'Streak',
-                      value: '${currentStreak}d',
+                      label: l10n.gardenStatStreak,
+                      value: l10n.commonDaysShort(currentStreak),
                       icon: Icons.local_fire_department_rounded,
                       iconColor: isDark
                           ? AppColors.darkGold
@@ -128,8 +133,8 @@ class GardenGrowthCard extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: _StatPill(
-                      label: 'Best',
-                      value: '${longestStreak}d',
+                      label: l10n.gardenStatBest,
+                      value: l10n.commonDaysShort(longestStreak),
                       icon: Icons.emoji_events_rounded,
                       iconColor: theme.colorScheme.primary,
                     ),
@@ -137,7 +142,7 @@ class GardenGrowthCard extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: _StatPill(
-                      label: 'Chapters',
+                      label: l10n.gardenStatChapters,
                       value: '$lifetimeChapters',
                       icon: Icons.auto_stories_rounded,
                       iconColor: isDark
@@ -205,7 +210,7 @@ class _ConditionPill extends StatelessWidget {
           const SizedBox(width: 5),
           Flexible(
             child: Text(
-              condition.label,
+              condition.localizedLabel(context.l10n),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -228,11 +233,12 @@ class _StageProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final nextStage = stageProgress.nextStage;
     final label = nextStage != null
-        ? 'Next stage: ${nextStage.title}'
-        : 'Full canopy growth';
+        ? l10n.gardenNextStage(nextStage.localizedTitle(l10n))
+        : l10n.gardenFullCanopy;
     final countText =
         '${stageProgress.sessionsInStage} / ${stageProgress.stageSpan}';
 

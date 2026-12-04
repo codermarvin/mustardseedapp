@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/analytics/analytics_events.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/widgets/app_header.dart';
 import '../../../../core/widgets/botanical_states.dart';
@@ -14,6 +17,7 @@ import '../../../../core/widgets/weekly_progress.dart';
 import '../../../bible/presentation/screens/trusted_bible_webview_screen.dart';
 import '../../../reading_plan/application/providers/app_providers.dart';
 import '../../../reading_plan/domain/entities/reading_assignment.dart';
+import '../../../../l10n/l10n_extensions.dart';
 
 class HomeGardenScreen extends ConsumerStatefulWidget {
   const HomeGardenScreen({super.key});
@@ -41,43 +45,46 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && mounted) {
-      ref.read(mustardSeedProvider.notifier).evaluateCurrentDate();
+      ref
+          .read(mustardSeedProvider.notifier)
+          .evaluateCurrentDate(isAppResume: true);
     }
   }
 
-  String _timeGreeting(String displayName) {
+  String _timeGreeting(AppLocalizations l10n, String displayName) {
     final hour = DateTime.now().hour;
     final base = hour < 12
-        ? 'Good morning'
-        : (hour < 17 ? 'Good afternoon' : 'Good evening');
+        ? l10n.greetingMorning
+        : (hour < 17 ? l10n.greetingAfternoon : l10n.greetingEvening);
     final trimmed = displayName.trim();
     if (trimmed.isEmpty || trimmed.toLowerCase() == 'reader') {
       return base;
     }
-    return '$base, $trimmed';
+    return l10n.greetingWithName(base, trimmed);
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final appState = ref.watch(mustardSeedProvider);
     final planAsync = ref.watch(readingPlanProvider);
     final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppHeader(
-        subtitle: _timeGreeting(appState.profile.displayName),
-        title: 'Mustard Seed',
+        subtitle: _timeGreeting(l10n, appState.profile.displayName),
+        title: l10n.appName,
         useEditorialSerif: true,
         streak: appState.growthState.currentStreak,
         onSettingsTap: () => context.push('/settings'),
       ),
       body: planAsync.when(
-        loading: () => const LoadingState(label: 'Tending your garden...'),
+        loading: () => LoadingState(label: l10n.homeLoadingLabel),
         error: (err, _) => EmptyState(
           icon: Icons.eco_outlined,
-          title: 'Unable to load reading schedule',
+          title: l10n.homeLoadErrorTitle,
           message: '$err',
-          actionLabel: 'Retry',
+          actionLabel: l10n.commonRetry,
           onAction: () => ref.invalidate(readingPlanProvider),
         ),
         data: (plan) {
@@ -116,14 +123,65 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
 
                 const SizedBox(height: AppSpacing.lg),
 
+                if (appState.isReminderSnoozeActiveToday) ...[
+                  _ActiveReminderSnoozeCard(
+                    snoozeMinutes: appState.settings.reminderSnoozeMinutes,
+                    onSnooze: () async {
+                      final minutes = appState.settings.reminderSnoozeMinutes;
+                      final snoozed = await ref
+                          .read(mustardSeedProvider.notifier)
+                          .snoozeReminderNow(snoozeMinutes: minutes);
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            snoozed
+                                ? l10n.homeReminderSnoozed(
+                                    _formatSnoozeMinutes(l10n, minutes),
+                                  )
+                                : l10n.homeReminderSnoozeFailed,
+                          ),
+                        ),
+                      );
+                    },
+                    onDismiss: () async {
+                      await ref
+                          .read(mustardSeedProvider.notifier)
+                          .dismissReminderForToday();
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(l10n.homeReminderDismissedToday),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                ],
+
                 // Primary Today's Reading CTA
                 if (todayAssignment != null)
                   DailyReadingCTA(
                     assignment: todayAssignment,
                     isCompleted: appState.isCompleted(todayAssignment.id),
                     isCompleting: _isCompleting,
-                    onRead: () =>
-                        context.push('/reading/${todayAssignment.id}'),
+                    onRead: () {
+                      unawaited(
+                        ref.read(analyticsServiceProvider).logEvent(
+                          AnalyticsEventNames.assignmentOpened,
+                          parameters: {
+                            'assignment_id': todayAssignment.id,
+                            'day': todayAssignment.day,
+                            'section_id': todayAssignment.sectionId,
+                            'source': ReadingEntrySource.gardenCta.value,
+                            'is_completed': appState.isCompleted(
+                              todayAssignment.id,
+                            ),
+                          },
+                        ),
+                      );
+                      context.push('/reading/${todayAssignment.id}');
+                    },
                     onListen: () => _openAudioListening(todayAssignment),
                     onComplete: () => _completeReading(todayAssignment),
                   ),
@@ -138,13 +196,31 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
                         color: theme.colorScheme.primary,
                       ),
                       title: Text(
-                        'Resume Day ${resumeAssignment.day}: ${resumeAssignment.displayTitle}',
+                        l10n.homeResumeDayTitle(
+                          resumeAssignment.day,
+                          resumeAssignment.displayTitle,
+                        ),
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                       subtitle: Text(resumeAssignment.sectionTitle),
                       trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () =>
-                          context.push('/reading/${resumeAssignment.id}'),
+                      onTap: () {
+                        unawaited(
+                          ref.read(analyticsServiceProvider).logEvent(
+                            AnalyticsEventNames.assignmentOpened,
+                            parameters: {
+                              'assignment_id': resumeAssignment.id,
+                              'day': resumeAssignment.day,
+                              'section_id': resumeAssignment.sectionId,
+                              'source': ReadingEntrySource.gardenResume.value,
+                              'is_completed': appState.isCompleted(
+                                resumeAssignment.id,
+                              ),
+                            },
+                          ),
+                        );
+                        context.push('/reading/${resumeAssignment.id}');
+                      },
                     ),
                   ),
                 ],
@@ -161,15 +237,21 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
                   completedCount: completedCount,
                   totalAssignments: totalAssignments,
                   lifetimeSessions: appState.growthState.lifetimeSessions,
-                  onTap: () => context.go('/plan'),
+                  onTap: () {
+                    unawaited(
+                      ref.read(analyticsServiceProvider).logEvent(
+                        AnalyticsEventNames.gardenProgressCardTapped,
+                        parameters: {'completed_count': completedCount},
+                      ),
+                    );
+                    context.go('/plan');
+                  },
                 ),
 
                 const SizedBox(height: AppSpacing.md),
 
                 // Quiet optional Scripture reflection
-                ScriptureVerseCard(
-                  onOpenVerse: _openScriptureReflection,
-                ),
+                ScriptureVerseCard(onOpenVerse: _openScriptureReflection),
               ],
             ),
           );
@@ -184,6 +266,19 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
         .read(mustardSeedProvider)
         .settings
         .preferEmbeddedReader;
+    final analytics = ref.read(analyticsServiceProvider);
+    unawaited(
+      analytics.logEvent(
+        AnalyticsEventNames.scriptureVerseOpened,
+        parameters: {
+          'book': verse.book,
+          'chapter': verse.chapter,
+          'reader_type': preferEmbedded
+              ? 'embedded_webview'
+              : 'external_browser',
+        },
+      ),
+    );
     final uri = service.buildReadingUri(
       book: verse.book,
       chapter: verse.chapter,
@@ -191,6 +286,7 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
     if (preferEmbedded) {
       await Navigator.of(context, rootNavigator: true).push(
         MaterialPageRoute<void>(
+          settings: const RouteSettings(name: 'bible_webview'),
           builder: (_) => TrustedBibleWebViewScreen(
             initialUri: uri,
             title: verse.reference,
@@ -202,13 +298,17 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
       return;
     }
     final launched = await service.launchTrustedUrl(uri);
+    if (!launched) {
+      unawaited(
+        analytics.logEvent(
+          AnalyticsEventNames.bibleLinkLaunchFailed,
+          parameters: {'mode': 'verse', 'source': 'garden_verse_card'},
+        ),
+      );
+    }
     if (!launched && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Could not open wol.jw.org link. Check your browser settings.',
-          ),
-        ),
+        SnackBar(content: Text(context.l10n.homeVerseLinkError)),
       );
     }
   }
@@ -219,6 +319,22 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
         .read(mustardSeedProvider)
         .settings
         .preferEmbeddedReader;
+    final analytics = ref.read(analyticsServiceProvider);
+    unawaited(
+      analytics.logEvent(
+        AnalyticsEventNames.bibleChapterOpened,
+        parameters: {
+          'assignment_id': assignment.id,
+          'book': assignment.primaryBook,
+          'chapter': assignment.primaryStartChapter,
+          'mode': 'listen',
+          'reader_type': preferEmbedded
+              ? 'embedded_webview'
+              : 'external_browser',
+          'source': 'garden_cta',
+        },
+      ),
+    );
     final uri = service.buildListeningUri(
       book: assignment.primaryBook,
       chapter: assignment.primaryStartChapter,
@@ -226,6 +342,7 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
     if (preferEmbedded) {
       await Navigator.of(context, rootNavigator: true).push(
         MaterialPageRoute<void>(
+          settings: const RouteSettings(name: 'bible_webview'),
           builder: (_) => TrustedBibleWebViewScreen(
             initialUri: uri,
             title:
@@ -239,13 +356,17 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
       return;
     }
     final launched = await service.launchTrustedUrl(uri);
+    if (!launched) {
+      unawaited(
+        analytics.logEvent(
+          AnalyticsEventNames.bibleLinkLaunchFailed,
+          parameters: {'mode': 'listen', 'source': 'garden_cta'},
+        ),
+      );
+    }
     if (!launched && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Could not open external audio Bible link. Check your browser settings.',
-          ),
-        ),
+        SnackBar(content: Text(context.l10n.homeAudioLinkError)),
       );
     }
   }
@@ -256,11 +377,14 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
     try {
       final feedback = await ref
           .read(mustardSeedProvider.notifier)
-          .completeAssignment(assignment);
+          .completeAssignment(
+            assignment,
+            source: ReadingActionSource.gardenCta,
+          );
       if (!mounted) return;
       if (!feedback.newlyCompleted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('This reading is already completed.')),
+          SnackBar(content: Text(context.l10n.homeReadingAlreadyCompleted)),
         );
         return;
       }
@@ -275,10 +399,102 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
         currentStreak: updated.growthState.currentStreak,
         lifetimeSessions: updated.growthState.lifetimeSessions,
       );
+      if (!mounted) return;
+      await ref
+          .read(mustardSeedProvider.notifier)
+          .maybeRequestInAppReview(feedback: feedback);
     } finally {
       if (mounted) {
         setState(() => _isCompleting = false);
       }
     }
+  }
+}
+
+String _formatSnoozeMinutes(AppLocalizations l10n, int minutes) {
+  if (minutes % 60 == 0) {
+    final hours = minutes ~/ 60;
+    return l10n.durationHoursLong(hours);
+  }
+  return l10n.durationMinutesShort(minutes);
+}
+
+class _ActiveReminderSnoozeCard extends StatelessWidget {
+  const _ActiveReminderSnoozeCard({
+    required this.snoozeMinutes,
+    required this.onSnooze,
+    required this.onDismiss,
+  });
+
+  final int snoozeMinutes;
+  final VoidCallback onSnooze;
+  final VoidCallback onDismiss;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final intervalLabel = _formatSnoozeMinutes(l10n, snoozeMinutes);
+
+    return Card(
+      key: const Key('active_reminder_snooze_card'),
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.notifications_active_outlined,
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.homeActiveReminderTitle,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        l10n.homeActiveReminderBody(intervalLabel),
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  TextButton(
+                    onPressed: onDismiss,
+                    child: Text(l10n.homeDismissToday),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: onSnooze,
+                    icon: const Icon(Icons.snooze_rounded, size: 18),
+                    label: Text(l10n.homeSnoozeAction(intervalLabel)),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

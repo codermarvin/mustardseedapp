@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../features/reading_plan/domain/entities/reading_assignment.dart';
 import '../../features/reading_plan/domain/entities/reading_section.dart';
+import '../../l10n/l10n_extensions.dart';
 import '../theme/app_theme.dart';
 import '../theme/book_group_colors.dart';
 import '../theme/design_tokens.dart';
@@ -31,6 +32,7 @@ class ReadingPlanSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final palette = BookGroupColors.forSectionId(section.id, theme.brightness);
@@ -112,7 +114,12 @@ class ReadingPlanSection extends StatelessWidget {
                         children: [
                           Expanded(
                             child: Text(
-                              '$sectionDone / ${section.assignmentCount} completed · Days ${section.firstDay}–${section.lastDay}',
+                              l10n.planSectionSubtitle(
+                                sectionDone,
+                                section.assignmentCount,
+                                section.firstDay,
+                                section.lastDay,
+                              ),
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: palette.onSurface.withValues(
                                   alpha: 0.85,
@@ -137,7 +144,9 @@ class ReadingPlanSection extends StatelessWidget {
                               ),
                             ),
                             child: Text(
-                              '${(sectionProgress * 100).round()}%',
+                              l10n.planSectionPercent(
+                                (sectionProgress * 100).round(),
+                              ),
                               style: theme.textTheme.labelSmall?.copyWith(
                                 color: palette.onSurface,
                                 fontWeight: FontWeight.w700,
@@ -228,7 +237,7 @@ class ReadingPlanSection extends StatelessWidget {
                               borderRadius: AppRadii.fullPill,
                             ),
                             child: Text(
-                              'Up next',
+                              l10n.planUpNextBadge,
                               style: theme.textTheme.labelSmall?.copyWith(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w700,

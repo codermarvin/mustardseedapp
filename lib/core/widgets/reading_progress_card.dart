@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n_extensions.dart';
 import '../theme/design_tokens.dart';
 
 /// Displays overall One-Year Bible Reading Schedule progress.
@@ -19,6 +20,7 @@ class ReadingProgressCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final fraction = totalAssignments > 0
         ? (completedCount / totalAssignments).clamp(0.0, 1.0)
@@ -39,7 +41,7 @@ class ReadingProgressCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      'One-Year Schedule Progress',
+                      l10n.readingProgressTitle,
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
@@ -47,7 +49,10 @@ class ReadingProgressCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 8),
                   Text(
-                    '$completedCount / $totalAssignments days',
+                    l10n.readingProgressDaysRatio(
+                      completedCount,
+                      totalAssignments,
+                    ),
                     style: theme.textTheme.labelLarge?.copyWith(
                       color: theme.colorScheme.primary,
                       fontWeight: FontWeight.w700,
@@ -71,7 +76,10 @@ class ReadingProgressCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      '$percentText% complete · $lifetimeSessions lifetime session${lifetimeSessions == 1 ? '' : 's'}',
+                      l10n.readingProgressSummary(
+                        percentText,
+                        lifetimeSessions,
+                      ),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),

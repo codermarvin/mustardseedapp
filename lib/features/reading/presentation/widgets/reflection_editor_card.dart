@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/analytics/analytics_events.dart';
+import '../../../../core/analytics/analytics_service.dart';
 import '../../../../core/theme/design_tokens.dart';
+import '../../../../l10n/l10n_extensions.dart';
 import '../../../reading_plan/application/providers/app_providers.dart';
 import '../../data/speech_dictation_service.dart';
 
@@ -36,6 +39,7 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
   late final FocusNode _focusNode;
   late final MustardSeedController _appController;
   late final SpeechDictationService _dictationService;
+  late final AnalyticsService _analytics;
 
   final List<TextEditingValue> _undoStack = [];
   final List<TextEditingValue> _redoStack = [];
@@ -48,6 +52,8 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
 
   bool _isListening = false;
   bool _isApplyingProgrammaticChange = false;
+  bool _usedTypingSinceSave = false;
+  bool _usedDictationSinceSave = false;
   TextEditingValue? _dictationBaseValue;
 
   bool get _canUndo => _undoStack.isNotEmpty;
@@ -58,6 +64,7 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
     super.initState();
     _appController = ref.read(mustardSeedProvider.notifier);
     _dictationService = ref.read(speechDictationServiceProvider);
+    _analytics = ref.read(analyticsServiceProvider);
 
     final initialValue = TextEditingValue(
       text: widget.initialContent,
@@ -93,6 +100,8 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
     _lastTypingEditAt = null;
     _dictationBaseValue = null;
     _isListening = false;
+    _usedTypingSinceSave = false;
+    _usedDictationSinceSave = false;
 
     final nextValue = TextEditingValue(
       text: content,
@@ -155,6 +164,7 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
     _redoStack.clear();
     _lastTrackedValue = currentValue;
     _lastTypingEditAt = now;
+    _usedTypingSinceSave = true;
 
     _scheduleAutoSave();
     if (mounted) {
@@ -191,6 +201,15 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
     _debounceTimer = Timer(widget.autoSaveDebounce, _flushSave);
   }
 
+  String _consumeInputMethod() {
+    final method = _usedDictationSinceSave && _usedTypingSinceSave
+        ? 'mixed'
+        : (_usedDictationSinceSave ? 'dictated' : 'typed');
+    _usedTypingSinceSave = false;
+    _usedDictationSinceSave = false;
+    return method;
+  }
+
   Future<void> _flushSave() async {
     _debounceTimer?.cancel();
     _debounceTimer = null;
@@ -207,7 +226,12 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
     }
 
     _lastSavedText = textToSave;
-    await _appController.saveReflection(widget.assignmentId, textToSave);
+    final inputMethod = _consumeInputMethod();
+    await _appController.saveReflection(
+      widget.assignmentId,
+      textToSave,
+      inputMethod: inputMethod,
+    );
 
     if (!mounted) return;
     if (_textController.text == textToSave) {
@@ -225,7 +249,14 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
     final textToSave = _textController.text;
     if (textToSave == _lastSavedText) return;
     _lastSavedText = textToSave;
-    unawaited(_appController.saveReflection(assignmentId, textToSave));
+    final inputMethod = _consumeInputMethod();
+    unawaited(
+      _appController.saveReflection(
+        assignmentId,
+        textToSave,
+        inputMethod: inputMethod,
+      ),
+    );
   }
 
   void _undo() {
@@ -280,16 +311,24 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
     if (!mounted) return;
     if (!started) {
       _dictationBaseValue = null;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Speech dictation is unavailable or microphone permission was denied.',
-          ),
+      unawaited(
+        _analytics.logEvent(
+          AnalyticsEventNames.dictationFailed,
+          parameters: {'reason': 'permission_or_unavailable'},
         ),
+      );
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.reflectionDictationUnavailable)),
       );
       return;
     }
 
+    unawaited(
+      _analytics.logEvent(
+        AnalyticsEventNames.dictationStarted,
+        parameters: {'assignment_id': widget.assignmentId},
+      ),
+    );
     setState(() {
       _isListening = true;
     });
@@ -317,11 +356,17 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
 
   void _onDictationError(String message) {
     if (!mounted) return;
+    unawaited(
+      _analytics.logEvent(
+        AnalyticsEventNames.dictationFailed,
+        parameters: {'reason': 'platform_error'},
+      ),
+    );
     _finishDictationIfActive(commit: true, cancelPlatform: false);
     setState(() {});
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('Dictation stopped: $message')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(context.l10n.reflectionDictationStopped(message))),
+    );
   }
 
   Future<void> _stopDictation() async {
@@ -345,7 +390,20 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
     _isListening = false;
     _dictationBaseValue = null;
 
-    if (commit && base != null && _textController.text != base.text) {
+    final hadTextInserted =
+        commit && base != null && _textController.text != base.text;
+    unawaited(
+      _analytics.logEvent(
+        AnalyticsEventNames.dictationCompleted,
+        parameters: {
+          'assignment_id': widget.assignmentId,
+          'had_text_inserted': hadTextInserted,
+        },
+      ),
+    );
+
+    if (hadTextInserted) {
+      _usedDictationSinceSave = true;
       _pushUndoSnapshot(base);
       _redoStack.clear();
       _lastTrackedValue = _textController.value;
@@ -392,6 +450,7 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
 
     return Card(
@@ -410,13 +469,13 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Personal Reflection',
+                    l10n.reflectionTitle,
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
-                _buildStatusBadge(theme),
+                _buildStatusBadge(theme, l10n),
               ],
             ),
             const SizedBox(height: 10),
@@ -430,29 +489,28 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
                 fontSize: 16,
                 height: 1.5,
               ),
-              decoration: const InputDecoration(
-                hintText:
-                    'Write or dictate a private thought or takeaway (auto-saved locally)...',
-              ),
+              decoration: InputDecoration(hintText: l10n.reflectionHint),
             ),
             const SizedBox(height: 8),
             Row(
               children: [
                 IconButton(
-                  tooltip: 'Undo',
+                  tooltip: l10n.reflectionUndoTooltip,
                   onPressed: _canUndo ? _undo : null,
                   icon: const Icon(Icons.undo_rounded, size: 20),
                   visualDensity: VisualDensity.compact,
                 ),
                 IconButton(
-                  tooltip: 'Redo',
+                  tooltip: l10n.reflectionRedoTooltip,
                   onPressed: _canRedo ? _redo : null,
                   icon: const Icon(Icons.redo_rounded, size: 20),
                   visualDensity: VisualDensity.compact,
                 ),
                 const Spacer(),
                 Tooltip(
-                  message: _isListening ? 'Stop dictation' : 'Start dictation',
+                  message: _isListening
+                      ? l10n.reflectionStopDictationTooltip
+                      : l10n.reflectionStartDictationTooltip,
                   child: _isListening
                       ? FilledButton.tonalIcon(
                           onPressed: _toggleDictation,
@@ -462,7 +520,7 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
                             visualDensity: VisualDensity.compact,
                           ),
                           icon: const Icon(Icons.stop_circle_rounded, size: 18),
-                          label: const Text('Stop'),
+                          label: Text(l10n.reflectionStopButton),
                         )
                       : TextButton.icon(
                           onPressed: _toggleDictation,
@@ -470,7 +528,7 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
                             visualDensity: VisualDensity.compact,
                           ),
                           icon: const Icon(Icons.mic_none_rounded, size: 18),
-                          label: const Text('Dictate'),
+                          label: Text(l10n.reflectionDictateButton),
                         ),
                 ),
               ],
@@ -481,7 +539,7 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
     );
   }
 
-  Widget _buildStatusBadge(ThemeData theme) {
+  Widget _buildStatusBadge(ThemeData theme, AppLocalizations l10n) {
     if (_isListening) {
       return Row(
         mainAxisSize: MainAxisSize.min,
@@ -489,7 +547,7 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
           Icon(Icons.mic_rounded, size: 14, color: theme.colorScheme.error),
           const SizedBox(width: 4),
           Text(
-            'Listening...',
+            l10n.reflectionStatusListening,
             style: theme.textTheme.labelSmall?.copyWith(
               color: theme.colorScheme.error,
               fontWeight: FontWeight.w600,
@@ -504,7 +562,7 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
         return const SizedBox.shrink();
       case _ReflectionSaveStatus.saving:
         return Text(
-          'Saving...',
+          l10n.reflectionStatusSaving,
           style: theme.textTheme.labelSmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -520,7 +578,7 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
             ),
             const SizedBox(width: 3),
             Text(
-              'Saved',
+              l10n.reflectionStatusSaved,
               style: theme.textTheme.labelSmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
                 fontWeight: FontWeight.w500,

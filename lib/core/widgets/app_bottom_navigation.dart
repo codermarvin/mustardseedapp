@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n_extensions.dart';
 import '../theme/app_theme.dart';
 
 /// Four-destination botanical bottom navigation bar:
@@ -16,6 +17,7 @@ class AppBottomNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -29,30 +31,30 @@ class AppBottomNavigation extends StatelessWidget {
       child: NavigationBar(
         selectedIndex: selectedIndex,
         onDestinationSelected: onDestinationSelected,
-        destinations: const [
+        destinations: [
           NavigationDestination(
-            icon: Icon(Icons.eco_outlined),
-            selectedIcon: Icon(Icons.eco_rounded),
-            label: 'Garden',
-            tooltip: 'Garden home dashboard',
+            icon: const Icon(Icons.eco_outlined),
+            selectedIcon: const Icon(Icons.eco_rounded),
+            label: l10n.navGarden,
+            tooltip: l10n.navGardenTooltip,
           ),
           NavigationDestination(
-            icon: Icon(Icons.auto_stories_outlined),
-            selectedIcon: Icon(Icons.auto_stories_rounded),
-            label: 'Read',
-            tooltip: 'Read today\'s Scripture assignment',
+            icon: const Icon(Icons.auto_stories_outlined),
+            selectedIcon: const Icon(Icons.auto_stories_rounded),
+            label: l10n.navRead,
+            tooltip: l10n.navReadTooltip,
           ),
           NavigationDestination(
-            icon: Icon(Icons.calendar_month_outlined),
-            selectedIcon: Icon(Icons.calendar_month_rounded),
-            label: 'Plan',
-            tooltip: 'One-year Bible reading plan',
+            icon: const Icon(Icons.calendar_month_outlined),
+            selectedIcon: const Icon(Icons.calendar_month_rounded),
+            label: l10n.navPlan,
+            tooltip: l10n.navPlanTooltip,
           ),
           NavigationDestination(
-            icon: Icon(Icons.spa_outlined),
-            selectedIcon: Icon(Icons.spa_rounded),
-            label: 'Growth',
-            tooltip: 'Growth timeline and milestones',
+            icon: const Icon(Icons.spa_outlined),
+            selectedIcon: const Icon(Icons.spa_rounded),
+            label: l10n.navGrowth,
+            tooltip: l10n.navGrowthTooltip,
           ),
         ],
       ),

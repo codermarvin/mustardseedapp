@@ -1,0 +1,584 @@
+{
+  "@@locale": "en",
+
+  "appName": "Mustard Seed",
+  "appNameUppercase": "MUSTARD SEED",
+  "appTagline": "Start small. Grow steadily. Stay rooted.",
+  "appLogoSemanticLabel": "Mustard Seed logo",
+  "appIconSemanticLabel": "Mustard Seed app icon",
+  "appVersionTitle": "Mustard Seed v{version}",
+  "@appVersionTitle": {
+    "placeholders": {
+      "version": { "type": "String" }
+    }
+  },
+
+  "navGarden": "Garden",
+  "navGardenTooltip": "Garden home dashboard",
+  "navRead": "Read",
+  "navReadTooltip": "Read today's Scripture assignment",
+  "navPlan": "Plan",
+  "navPlanTooltip": "One-year Bible reading plan",
+  "navGrowth": "Growth",
+  "navGrowthTooltip": "Growth timeline and milestones",
+  "settingsTooltip": "Settings",
+
+  "commonRetry": "Retry",
+  "commonCancel": "Cancel",
+  "commonContinue": "Continue",
+  "commonCompleted": "Completed",
+  "commonCompleting": "Completing...",
+  "commonRead": "Read",
+  "commonListen": "Listen",
+  "commonDayNumber": "Day {day}",
+  "@commonDayNumber": {
+    "placeholders": {
+      "day": { "type": "int" }
+    }
+  },
+  "commonDaysCount": "{count, plural, =1{1 day} other{{count} days}}",
+  "@commonDaysCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "commonDaysShort": "{count}d",
+  "@commonDaysShort": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "commonChaptersCount": "{count, plural, =1{1 chapter} other{{count} chapters}}",
+  "@commonChaptersCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "commonErrorMessage": "Error: {error}",
+  "@commonErrorMessage": {
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "commonOpenSettings": "Open Settings",
+
+  "streakSemanticLabel": "Current reading streak: {label}",
+  "@streakSemanticLabel": {
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
+
+  "greetingMorning": "Good morning",
+  "greetingAfternoon": "Good afternoon",
+  "greetingEvening": "Good evening",
+  "greetingWithName": "{greeting}, {name}",
+  "@greetingWithName": {
+    "placeholders": {
+      "greeting": { "type": "String" },
+      "name": { "type": "String" }
+    }
+  },
+
+  "homeLoadingLabel": "Tending your garden...",
+  "homeLoadErrorTitle": "Unable to load reading schedule",
+  "homeResumeDayTitle": "Resume Day {day}: {title}",
+  "@homeResumeDayTitle": {
+    "placeholders": {
+      "day": { "type": "int" },
+      "title": { "type": "String" }
+    }
+  },
+  "homeVerseLinkError": "Could not open wol.jw.org link. Check your browser settings.",
+  "homeAudioLinkError": "Could not open external audio Bible link. Check your browser settings.",
+  "homeReadingAlreadyCompleted": "This reading is already completed.",
+  "homeReminderSnoozed": "Reminder snoozed for {duration}.",
+  "@homeReminderSnoozed": {
+    "placeholders": {
+      "duration": { "type": "String" }
+    }
+  },
+  "homeReminderSnoozeFailed": "Could not snooze reminder.",
+  "homeReminderDismissedToday": "Reminder dismissed for today.",
+  "homeActiveReminderTitle": "Reading reminder is active",
+  "homeActiveReminderBody": "Snoozes every {interval} until you complete today's reading or dismiss it.",
+  "@homeActiveReminderBody": {
+    "placeholders": {
+      "interval": { "type": "String" }
+    }
+  },
+  "homeDismissToday": "Dismiss today",
+  "homeSnoozeAction": "Snooze {interval}",
+  "@homeSnoozeAction": {
+    "placeholders": {
+      "interval": { "type": "String" }
+    }
+  },
+  "durationMinutesShort": "{minutes} min",
+  "@durationMinutesShort": {
+    "placeholders": {
+      "minutes": { "type": "int" }
+    }
+  },
+  "durationHoursLong": "{hours, plural, =1{1 hour} other{{hours} hours}}",
+  "@durationHoursLong": {
+    "placeholders": {
+      "hours": { "type": "int" }
+    }
+  },
+  "durationHoursShort": "{hours, plural, =1{1 hr} other{{hours} hrs}}",
+  "@durationHoursShort": {
+    "placeholders": {
+      "hours": { "type": "int" }
+    }
+  },
+
+  "dailyReadingOverline": "TODAY'S READING · DAY {day}",
+  "@dailyReadingOverline": {
+    "placeholders": {
+      "day": { "type": "int" }
+    }
+  },
+  "historicalOverviewTooltip": "Historical overview (Red Diamond)",
+  "chronologicalOverviewTooltip": "Chronological overview (Blue Dot)",
+  "historicalOverviewLabel": "Historical Overview",
+  "chronologicalOverviewLabel": "Chronological Overview",
+  "continueReadingButton": "Continue Reading",
+  "markReadingCompletedButton": "Mark Reading Completed",
+
+  "gardenStageOfTotal": "Stage {current} of {total}",
+  "@gardenStageOfTotal": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "gardenNextStage": "Next stage: {stageTitle}",
+  "@gardenNextStage": {
+    "placeholders": {
+      "stageTitle": { "type": "String" }
+    }
+  },
+  "gardenFullCanopy": "Full canopy growth",
+  "gardenStatStreak": "Streak",
+  "gardenStatBest": "Best",
+  "gardenStatChapters": "Chapters",
+  "plantCanvasSemanticLabel": "{stageTitle} illustration ({percent}% stage growth), status: {conditionLabel}",
+  "@plantCanvasSemanticLabel": {
+    "placeholders": {
+      "stageTitle": { "type": "String" },
+      "percent": { "type": "int" },
+      "conditionLabel": { "type": "String" }
+    }
+  },
+
+  "weeklyProgressDefaultTitle": "This Week",
+  "weeklyProgressCount": "{completed} / 7 days",
+  "@weeklyProgressCount": {
+    "placeholders": {
+      "completed": { "type": "int" }
+    }
+  },
+  "weeklyProgressDayCompleted": "{dateKey}: completed reading",
+  "@weeklyProgressDayCompleted": {
+    "placeholders": {
+      "dateKey": { "type": "String" }
+    }
+  },
+  "weeklyProgressDayNone": "{dateKey}: no reading recorded",
+  "@weeklyProgressDayNone": {
+    "placeholders": {
+      "dateKey": { "type": "String" }
+    }
+  },
+  "weekdayMondayShort": "M",
+  "weekdayTuesdayShort": "T",
+  "weekdayWednesdayShort": "W",
+  "weekdayThursdayShort": "T",
+  "weekdayFridayShort": "F",
+  "weekdaySaturdayShort": "S",
+  "weekdaySundayShort": "S",
+
+  "readingProgressTitle": "One-Year Schedule Progress",
+  "readingProgressDaysRatio": "{completed} / {total} days",
+  "@readingProgressDaysRatio": {
+    "placeholders": {
+      "completed": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "readingProgressSummary": "{percent}% complete · {count, plural, =1{1 lifetime session} other{{count} lifetime sessions}}",
+  "@readingProgressSummary": {
+    "placeholders": {
+      "percent": { "type": "String" },
+      "count": { "type": "int" }
+    }
+  },
+
+  "scriptureReflectionOverline": "SCRIPTURE REFLECTION",
+  "scriptureSourceDomain": "wol.jw.org",
+
+  "celebrationStageUpgraded": "Your seed grew to {stageTitle}!",
+  "@celebrationStageUpgraded": {
+    "placeholders": {
+      "stageTitle": { "type": "String" }
+    }
+  },
+  "celebrationPlantRestored": "Your plant is restored!",
+  "celebrationGardenNourished": "Your garden is nourished",
+  "celebrationSummary": "Completed {assignmentTitle} · {streak} day streak",
+  "@celebrationSummary": {
+    "placeholders": {
+      "assignmentTitle": { "type": "String" },
+      "streak": { "type": "int" }
+    }
+  },
+  "celebrationMilestoneUnlocked": "Milestone Unlocked: {title}",
+  "@celebrationMilestoneUnlocked": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+
+  "achievementUnlocked": "Unlocked",
+
+  "chapterNavStart": "Start",
+  "chapterNavEnd": "End",
+
+  "planScreenTitle": "Reading Plan",
+  "planLoadingLabel": "Loading reading schedule...",
+  "planLoadErrorTitle": "Error loading schedule",
+  "planFilterAll": "All",
+  "planFilterUnfinished": "Unfinished",
+  "planFilterCompleted": "Completed",
+  "planFilterHistorical": "Historical",
+  "planFilterChronological": "Chronological",
+  "planFilterBookmarked": "Bookmarks",
+  "planProgressBarSummary": "{percent}% complete · {done}/{total} days",
+  "@planProgressBarSummary": {
+    "placeholders": {
+      "percent": { "type": "String" },
+      "done": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "planJumpToToday": "Jump to Today",
+  "planEmptyFilterTitle": "No readings match \"{filter}\" yet.",
+  "@planEmptyFilterTitle": {
+    "placeholders": {
+      "filter": { "type": "String" }
+    }
+  },
+  "planEmptyFilterMessage": "Try another filter or complete a daily reading to see it here.",
+  "planShowAllReadings": "Show All Readings",
+  "planSectionSubtitle": "{done} / {total} completed · Days {firstDay}–{lastDay}",
+  "@planSectionSubtitle": {
+    "placeholders": {
+      "done": { "type": "int" },
+      "total": { "type": "int" },
+      "firstDay": { "type": "int" },
+      "lastDay": { "type": "int" }
+    }
+  },
+  "planSectionPercent": "{percent}%",
+  "@planSectionPercent": {
+    "placeholders": {
+      "percent": { "type": "int" }
+    }
+  },
+  "planUpNextBadge": "Up next",
+
+  "readTabLoadingLabel": "Preparing today's reading...",
+  "readTabLoadErrorTitle": "Unable to load reading",
+  "readTabNoAssignmentTitle": "No reading assignment available",
+  "readTabNoAssignmentMessage": "Open the Plan tab to explore the one-year schedule.",
+
+  "readingDetailLoadingLabel": "Opening Scripture assignment...",
+  "readingDetailAppBarFallback": "Reading",
+  "readingDetailNotFoundTitle": "Reading Not Found",
+  "readingDetailUnavailableTitle": "Assignment unavailable",
+  "readingDetailUnavailableMessage": "This assignment could not be found.",
+  "readingDetailDayOfTotal": "Day {day} of {total}",
+  "@readingDetailDayOfTotal": {
+    "placeholders": {
+      "day": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "readingDetailRemoveBookmark": "Remove Bookmark",
+  "readingDetailAddBookmark": "Add Bookmark",
+  "readingDetailToggleTheme": "Toggle Light/Dark Theme",
+  "readingDetailExternalLinkError": "Could not open Bible link in external browser.",
+  "readingDetailAlreadyCompleted": "Already completed.",
+  "readingDetailCompletedPrefix": "Completed {title}!",
+  "@readingDetailCompletedPrefix": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "readingDetailRestoredSuffix": "Your plant is restored!",
+  "readingDetailReachedStageSuffix": "Reached {stageTitle}!",
+  "@readingDetailReachedStageSuffix": {
+    "placeholders": {
+      "stageTitle": { "type": "String" }
+    }
+  },
+  "readingDetailChaptersHeader": "Chapters in This Assignment",
+  "readingDetailChaptersReadCount": "{read}/{total} read",
+  "@readingDetailChaptersReadCount": {
+    "placeholders": {
+      "read": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "readingDetailCopyrightNotice": "Scripture text and audio open directly from Watchtower Online Library (wol.jw.org / jw.org) to respect copyright.",
+  "readingDetailReadingCompleted": "Reading Completed",
+  "readingDetailCompleteAndNourish": "Complete Reading & Nourish Seed",
+  "chapterChipReadTooltip": "{book} {chapter} read",
+  "@chapterChipReadTooltip": {
+    "placeholders": {
+      "book": { "type": "String" },
+      "chapter": { "type": "int" }
+    }
+  },
+  "chapterChipMarkUnreadTooltip": "Mark {book} {chapter} unread",
+  "@chapterChipMarkUnreadTooltip": {
+    "placeholders": {
+      "book": { "type": "String" },
+      "chapter": { "type": "int" }
+    }
+  },
+  "chapterChipMarkReadTooltip": "Mark {book} {chapter} read",
+  "@chapterChipMarkReadTooltip": {
+    "placeholders": {
+      "book": { "type": "String" },
+      "chapter": { "type": "int" }
+    }
+  },
+  "chapterChipOpenWolTooltip": "Open {book} {chapter} on WOL",
+  "@chapterChipOpenWolTooltip": {
+    "placeholders": {
+      "book": { "type": "String" },
+      "chapter": { "type": "int" }
+    }
+  },
+  "chapterChipLabel": "Ch {chapter}",
+  "@chapterChipLabel": {
+    "placeholders": {
+      "chapter": { "type": "int" }
+    }
+  },
+
+  "reflectionTitle": "Personal Reflection",
+  "reflectionHint": "Write or dictate a private thought or takeaway (auto-saved locally)...",
+  "reflectionUndoTooltip": "Undo",
+  "reflectionRedoTooltip": "Redo",
+  "reflectionStartDictationTooltip": "Start dictation",
+  "reflectionStopDictationTooltip": "Stop dictation",
+  "reflectionDictateButton": "Dictate",
+  "reflectionStopButton": "Stop",
+  "reflectionStatusListening": "Listening...",
+  "reflectionStatusSaving": "Saving...",
+  "reflectionStatusSaved": "Saved",
+  "reflectionDictationUnavailable": "Speech dictation is unavailable or microphone permission was denied.",
+  "reflectionDictationStopped": "Dictation stopped: {message}",
+  "@reflectionDictationStopped": {
+    "placeholders": {
+      "message": { "type": "String" }
+    }
+  },
+
+  "webviewLoadError": "Unable to load online Bible resource ({description}). You can still track your reading offline.",
+  "@webviewLoadError": {
+    "placeholders": {
+      "description": { "type": "String" }
+    }
+  },
+  "webviewChapterReadTooltip": "Chapter read",
+  "webviewMarkChapterUnreadTooltip": "Mark chapter unread",
+  "webviewMarkChapterReadTooltip": "Mark chapter read",
+  "webviewMarkedReadSnackBar": "Marked {book} {chapter} as read.",
+  "@webviewMarkedReadSnackBar": {
+    "placeholders": {
+      "book": { "type": "String" },
+      "chapter": { "type": "int" }
+    }
+  },
+  "webviewMarkedUnreadSnackBar": "Marked {book} {chapter} as unread.",
+  "@webviewMarkedUnreadSnackBar": {
+    "placeholders": {
+      "book": { "type": "String" },
+      "chapter": { "type": "int" }
+    }
+  },
+  "webviewOpenExternal": "Open in External Browser",
+
+  "growthScreenTitle": "Growth & Milestones",
+  "growthLifetimePreserved": "Lifetime growth is always preserved — even when streaks pause.",
+  "growthNextMilestone": "Next milestone: {title}",
+  "@growthNextMilestone": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "growthSessionsProgress": "{current}/{required} sessions",
+  "@growthSessionsProgress": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "required": { "type": "int" }
+    }
+  },
+  "growthMetricSessions": "Sessions",
+  "growthMetricChapters": "Chapters",
+  "growthMetricStreak": "Streak",
+  "growthMetricLongest": "Longest",
+  "growthConsistencyTitle": "Reading Consistency",
+  "growthTimelineTitle": "Growth Timeline",
+  "growthCurrentBadge": "Current",
+  "growthStageMinSessions": "{count}+",
+  "@growthStageMinSessions": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "growthMilestonesTitle": "Milestones & Achievements",
+  "growthRecentActivityTitle": "Recent Reading Activity",
+  "growthRecentActivityTrailing": "{sessions, plural, =1{1 session} other{{sessions} sessions}} · {chapters} ch",
+  "@growthRecentActivityTrailing": {
+    "placeholders": {
+      "sessions": { "type": "int" },
+      "chapters": { "type": "int" }
+    }
+  },
+
+  "onboardingIntroBody": "Every completed Bible reading nourishes your mustard seed into a flourishing tree. No accounts, no pressure, and your lifetime progress is always preserved.",
+  "onboardingFeaturePlanTitle": "One-Year Bible Reading Plan",
+  "onboardingFeaturePlanSubtitle": "364 daily assignments covering all 66 books and 1,189 chapters, bundled offline.",
+  "onboardingFeatureGraceTitle": "Grace Over Guilt",
+  "onboardingFeatureGraceSubtitle": "Grow through 7 botanical stages and milestones. Missed days never erase lifetime growth.",
+  "onboardingFeaturePrivacyTitle": "Private & Offline-First",
+  "onboardingFeaturePrivacySubtitle": "No sign-up and no cloud required. Your notes stay on your device; anonymous usage analytics can be turned off in Settings.",
+  "onboardingReminderTitle": "Gentle Daily Reminder",
+  "onboardingReminderSubtitle": "Optional local notification (skip or change anytime)",
+  "onboardingReminderTime": "Reminder Time",
+  "onboardingPlantButton": "Plant Your Seed",
+  "onboardingPlantingButton": "Planting...",
+  "onboardingSkipReminders": "Skip reminders and begin",
+  "onboardingPermissionDenied": "Notification permission denied. You can enable daily reminders later in Settings.",
+
+  "settingsTitle": "Settings",
+  "settingsSectionAppearance": "Appearance",
+  "settingsThemeSystem": "System",
+  "settingsThemeLight": "Light",
+  "settingsThemeDark": "Dark",
+  "settingsSectionDailyReminder": "Daily Reminder",
+  "settingsGentleReminderTitle": "Gentle Daily Reminder",
+  "settingsGentleReminderSubtitle": "Local notification on this device only",
+  "settingsReminderTime": "Reminder Time",
+  "settingsSnoozeTitle": "Snooze Until Completed",
+  "settingsSnoozeSubtitle": "Repeat gently until you complete today's reading or dismiss it",
+  "settingsSnoozeInterval": "Snooze Interval",
+  "settingsSendTestNotificationTitle": "Send Test Notification",
+  "settingsSendTestNotificationSubtitle": "Verify local notifications appear on this device",
+  "settingsTestNotificationSent": "Test notification sent.",
+  "settingsTestNotificationFailed": "Could not send test notification. Please enable notifications in system settings.",
+  "settingsPermissionDenied": "Notification permission denied. Please enable notifications in system settings.",
+  "settingsSectionReadingPreferences": "Reading Preferences",
+  "settingsPreferEmbeddedTitle": "Open Bible inside app (WebView)",
+  "settingsPreferEmbeddedSubtitle": "Restricted to trusted wol.jw.org & jw.org HTTPS pages. Turn off to always use your external browser.",
+  "settingsSectionLocalData": "Local Data & Backup",
+  "settingsCreateBackupTitle": "Create Backup",
+  "settingsCreateBackupSubtitle": "Save your reading progress, streaks, bookmarks, and reflections to a file",
+  "settingsRestoreBackupTitle": "Restore Backup",
+  "settingsRestoreBackupSubtitle": "Pick a saved backup file to restore your progress, bookmarks, reflections, and settings",
+  "settingsResetPlanTitle": "Reset Reading Plan Checkmarks",
+  "settingsResetPlanSubtitle": "Starts the 364-day checklist fresh while preserving your lifetime sessions and achievements",
+  "settingsSectionPrivacyAbout": "Privacy & About",
+  "settingsPrivateOfflineTitle": "Private & Offline-First",
+  "settingsPrivateOfflineSubtitle": "No accounts and no cloud sync. Your reading schedule is bundled offline and your progress, bookmarks, and reflections stay on your device in Hive.",
+  "settingsAnalyticsTitle": "Share Anonymous Usage Analytics",
+  "settingsAnalyticsSubtitle": "Helps improve reading flows and reliability via Firebase Analytics. Never includes your reflections, bookmarks, or personal identity.",
+  "settingsRateAppTitle": "Rate Mustard Seed",
+  "settingsRateAppSubtitleApple": "Share a review on the App Store",
+  "settingsRateAppSubtitleAndroid": "Share a review on Google Play",
+  "settingsRateAppSubtitleDefault": "Share a review on the app store",
+  "settingsStoreListingError": "Could not open the store listing on this device.",
+  "settingsBackupSaved": "Backup saved as {fileName}.",
+  "@settingsBackupSaved": {
+    "placeholders": {
+      "fileName": { "type": "String" }
+    }
+  },
+  "settingsBackupExportError": "Could not export backup file. Please try again.",
+  "settingsBackupOpenError": "Could not open the selected backup file.",
+  "settingsBackupDefaultFileName": "this backup",
+  "settingsRestoreDialogTitle": "Restore Local Data?",
+  "settingsRestoreDialogContent": "Restoring \"{fileName}\" will replace all current local data on this device, including your reading progress, streaks, milestones, bookmarks, reflections, and settings. This action cannot be undone.",
+  "@settingsRestoreDialogContent": {
+    "placeholders": {
+      "fileName": { "type": "String" }
+    }
+  },
+  "settingsRestoreDialogConfirm": "Restore Data",
+  "settingsRestoreSuccess": "Local data restored successfully.",
+  "settingsRestoreSuccessPermissionDenied": "Local data restored. Notification permission was denied, so daily reminders were turned off.",
+  "settingsRestoreError": "Could not restore local data from backup.",
+  "settingsResetDialogTitle": "Reset Reading Plan?",
+  "settingsResetDialogContent": "This clears your daily schedule checkmarks so you can read through the 1-year schedule again. Your lifetime sessions, chapters read, longest streak, and milestones remain safely preserved.",
+  "settingsResetDialogConfirm": "Reset Plan",
+  "settingsResetSuccess": "Reading plan reset. Lifetime achievements preserved.",
+
+  "stageMustardSeedTitle": "Mustard Seed",
+  "stageMustardSeedSubtitle": "Small beginnings hold quiet promise.",
+  "stageGerminatingSeedTitle": "Germinating Seed",
+  "stageGerminatingSeedSubtitle": "Roots are taking hold beneath the surface.",
+  "stageSproutTitle": "Sprout",
+  "stageSproutSubtitle": "First tender leaves reach toward the light.",
+  "stageYoungPlantTitle": "Young Plant",
+  "stageYoungPlantSubtitle": "Steady daily reading builds a strong stem.",
+  "stageGrowingPlantTitle": "Growing Plant",
+  "stageGrowingPlantSubtitle": "New branches unfold with calm consistency.",
+  "stageFlourishingPlantTitle": "Flourishing Plant",
+  "stageFlourishingPlantSubtitle": "Vibrant foliage and golden mustard blossoms.",
+  "stageMatureTreeTitle": "Mature Tree",
+  "stageMatureTreeSubtitle": "Deeply rooted, bearing shade and quiet strength.",
+
+  "conditionHealthyLabel": "Nourished",
+  "conditionHealthyEncouragement": "Your plant is well nourished and thriving.",
+  "conditionThirstyLabel": "Slightly Thirsty",
+  "conditionThirstyEncouragement": "A gentle reading today will refresh your plant.",
+  "conditionDroopingLabel": "Drooping Leaves",
+  "conditionDroopingEncouragement": "Your plant misses you. One reading restores its vitality.",
+  "conditionDormantLabel": "Resting",
+  "conditionDormantEncouragement": "Your roots are safe. Return whenever you are ready.",
+
+  "milestoneDay1Title": "Seed Planted",
+  "milestoneDay1Description": "Completed your first Bible reading session.",
+  "milestoneDay3Title": "Germination",
+  "milestoneDay3Description": "Completed 3 reading sessions.",
+  "milestoneDay7Title": "First Leaves",
+  "milestoneDay7Description": "Completed 7 reading sessions.",
+  "milestoneDay14Title": "Stronger Sprout",
+  "milestoneDay14Description": "Completed 14 reading sessions.",
+  "milestoneDay30Title": "Young Plant",
+  "milestoneDay30Description": "Completed 30 reading sessions.",
+  "milestoneDay60Title": "Branches Develop",
+  "milestoneDay60Description": "Completed 60 reading sessions.",
+  "milestoneDay90Title": "Flourishing Plant",
+  "milestoneDay90Description": "Completed 90 reading sessions.",
+  "milestoneDay180Title": "Mature Plant",
+  "milestoneDay180Description": "Completed 180 reading sessions.",
+  "milestoneDay365Title": "Flourishing Tree",
+  "milestoneDay365Description": "Completed 364+ reading sessions across the full schedule.",
+
+  "notificationChannelName": "Daily Reading Reminder",
+  "notificationChannelDescription": "Gentle daily reminder to nourish your Mustard Seed through Bible reading.",
+  "notificationActionSnooze": "Snooze",
+  "notificationActionDismiss": "Dismiss",
+  "notificationDailyTitle": "Time to tend your Mustard Seed",
+  "notificationDailyBody": "A calm moment of Bible reading awaits whenever you are ready.",
+  "notificationSnoozeTitle": "Still time to tend your Mustard Seed",
+  "notificationSnoozeBody": "Your scheduled Bible reading is waiting. Snooze or dismiss anytime.",
+  "notificationTestTitle": "Mustard Seed Test Reminder",
+  "notificationTestBody": "Your daily reading reminders are working properly."
+}

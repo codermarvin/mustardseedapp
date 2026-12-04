@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../features/garden/domain/growth_engine.dart';
 import '../../features/garden/presentation/widgets/mustard_plant_canvas.dart';
 import '../../features/reading_plan/application/providers/app_providers.dart';
+import '../../l10n/l10n_extensions.dart';
 import '../theme/app_theme.dart';
 import '../theme/design_tokens.dart';
 
@@ -52,13 +53,16 @@ class CompletionCelebration extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final headline = feedback.stageUpgraded && feedback.newStage != null
-        ? 'Your seed grew to ${feedback.newStage!.title}!'
+        ? l10n.celebrationStageUpgraded(
+            feedback.newStage!.localizedTitle(l10n),
+          )
         : (feedback.wasRestored
-              ? 'Your plant is restored!'
-              : 'Your garden is nourished');
+              ? l10n.celebrationPlantRestored
+              : l10n.celebrationGardenNourished);
 
     return SafeArea(
       child: Container(
@@ -104,7 +108,7 @@ class CompletionCelebration extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              'Completed $assignmentTitle · $currentStreak day streak',
+              l10n.celebrationSummary(assignmentTitle, currentStreak),
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
@@ -137,13 +141,15 @@ class CompletionCelebration extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Milestone Unlocked: ${m.title}',
+                                l10n.celebrationMilestoneUnlocked(
+                                  m.localizedTitle(l10n),
+                                ),
                                 style: theme.textTheme.labelLarge?.copyWith(
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
                               Text(
-                                m.description,
+                                m.localizedDescription(l10n),
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: theme.colorScheme.onSurfaceVariant,
                                 ),
@@ -162,7 +168,7 @@ class CompletionCelebration extends StatelessWidget {
               width: double.infinity,
               child: FilledButton(
                 onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Continue'),
+                child: Text(l10n.commonContinue),
               ),
             ),
           ],

@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/analytics/analytics_events.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/book_group_colors.dart';
 import '../../../../core/theme/design_tokens.dart';
@@ -9,6 +12,7 @@ import '../../../../core/widgets/botanical_states.dart';
 import '../../../../core/widgets/chapter_navigation.dart';
 import '../../../../core/widgets/completion_celebration.dart';
 import '../../../../core/widgets/diamond_marker.dart';
+import '../../../../l10n/l10n_extensions.dart';
 import '../../../bible/presentation/screens/trusted_bible_webview_screen.dart';
 import '../../../reading_plan/application/providers/app_providers.dart';
 import '../../../reading_plan/domain/entities/reading_assignment.dart';
@@ -68,12 +72,29 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
     required String book,
     required int chapter,
     required bool listen,
+    required String source,
   }) async {
     final service = ref.read(bibleResourceServiceProvider);
     final preferEmbedded = ref
         .read(mustardSeedProvider)
         .settings
         .preferEmbeddedReader;
+    final analytics = ref.read(analyticsServiceProvider);
+    unawaited(
+      analytics.logEvent(
+        AnalyticsEventNames.bibleChapterOpened,
+        parameters: {
+          'assignment_id': assignment.id,
+          'book': book,
+          'chapter': chapter,
+          'mode': listen ? 'listen' : 'read',
+          'reader_type': preferEmbedded
+              ? 'embedded_webview'
+              : 'external_browser',
+          'source': source,
+        },
+      ),
+    );
     final uri = listen
         ? service.buildListeningUri(book: book, chapter: chapter)
         : service.buildReadingUri(book: book, chapter: chapter);
@@ -81,6 +102,7 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
     if (preferEmbedded) {
       await Navigator.of(context, rootNavigator: true).push(
         MaterialPageRoute<void>(
+          settings: const RouteSettings(name: 'bible_webview'),
           builder: (_) => TrustedBibleWebViewScreen(
             initialUri: uri,
             title: '$book $chapter',
@@ -94,11 +116,17 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
     }
 
     final launched = await service.launchTrustedUrl(uri);
+    if (!launched) {
+      unawaited(
+        analytics.logEvent(
+          AnalyticsEventNames.bibleLinkLaunchFailed,
+          parameters: {'mode': listen ? 'listen' : 'read', 'source': source},
+        ),
+      );
+    }
     if (!launched && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not open Bible link in external browser.'),
-        ),
+        SnackBar(content: Text(context.l10n.readingDetailExternalLinkError)),
       );
     }
   }
@@ -111,19 +139,24 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
           .read(mustardSeedProvider.notifier)
           .completeAssignment(assignment);
       if (!mounted) return;
+      final l10n = context.l10n;
       if (!feedback.newlyCompleted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Already completed.')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(l10n.readingDetailAlreadyCompleted)),
+        );
         return;
       }
 
-      final msg = StringBuffer('Completed ${assignment.displayTitle}!');
+      final msg = StringBuffer(
+        l10n.readingDetailCompletedPrefix(assignment.displayTitle),
+      );
       if (feedback.wasRestored) {
-        msg.write(' Your plant is restored!');
+        msg.write(' ${l10n.readingDetailRestoredSuffix}');
       }
       if (feedback.stageUpgraded && feedback.newStage != null) {
-        msg.write(' Reached ${feedback.newStage!.title}!');
+        msg.write(
+          ' ${l10n.readingDetailReachedStageSuffix(feedback.newStage!.localizedTitle(l10n))}',
+        );
       }
       ScaffoldMessenger.of(
         context,
@@ -139,6 +172,10 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
         currentStreak: updated.growthState.currentStreak,
         lifetimeSessions: updated.growthState.lifetimeSessions,
       );
+      if (!mounted) return;
+      await ref
+          .read(mustardSeedProvider.notifier)
+          .maybeRequestInAppReview(feedback: feedback);
     } finally {
       if (mounted) {
         setState(() => _isCompleting = false);
@@ -146,7 +183,26 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
     }
   }
 
-  void _navigateToAssignment(ReadingAssignment target) {
+  void _navigateToAssignment(
+    ReadingAssignment target, {
+    required ReadingAssignment current,
+  }) {
+    final source = target.day < current.day
+        ? ReadingEntrySource.prevNav
+        : ReadingEntrySource.nextNav;
+    final isCompleted = ref.read(mustardSeedProvider).isCompleted(target.id);
+    unawaited(
+      ref.read(analyticsServiceProvider).logEvent(
+        AnalyticsEventNames.assignmentOpened,
+        parameters: {
+          'assignment_id': target.id,
+          'day': target.day,
+          'section_id': target.sectionId,
+          'source': source.value,
+          'is_completed': isCompleted,
+        },
+      ),
+    );
     if (widget.isPrimaryTab) {
       ref.read(mustardSeedProvider.notifier).setLastOpenedAssignment(target.id);
     } else {
@@ -156,32 +212,33 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final planAsync = ref.watch(readingPlanProvider);
     final appState = ref.watch(mustardSeedProvider);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
     return planAsync.when(
-      loading: () => const Scaffold(
-        body: LoadingState(label: 'Opening Scripture assignment...'),
+      loading: () => Scaffold(
+        body: LoadingState(label: l10n.readingDetailLoadingLabel),
       ),
       error: (err, _) => Scaffold(
-        appBar: AppBar(title: const Text('Reading')),
+        appBar: AppBar(title: Text(l10n.readingDetailAppBarFallback)),
         body: EmptyState(
           icon: Icons.menu_book_outlined,
-          title: 'Unable to load reading',
-          message: 'Error: $err',
+          title: l10n.readTabLoadErrorTitle,
+          message: l10n.commonErrorMessage('$err'),
         ),
       ),
       data: (plan) {
         final assignment = plan.assignmentById(widget.assignmentId);
         if (assignment == null) {
           return Scaffold(
-            appBar: AppBar(title: const Text('Reading Not Found')),
-            body: const EmptyState(
+            appBar: AppBar(title: Text(l10n.readingDetailNotFoundTitle)),
+            body: EmptyState(
               icon: Icons.search_off_rounded,
-              title: 'Assignment unavailable',
-              message: 'This assignment could not be found.',
+              title: l10n.readingDetailUnavailableTitle,
+              message: l10n.readingDetailUnavailableMessage,
             ),
           );
         }
@@ -207,14 +264,19 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
         return Scaffold(
           appBar: AppBar(
             title: Text(
-              'Day ${assignment.day} of ${plan.totalAssignments}',
+              l10n.readingDetailDayOfTotal(
+                assignment.day,
+                plan.totalAssignments,
+              ),
               style: theme.textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.w700,
               ),
             ),
             actions: [
               IconButton(
-                tooltip: isBookmarked ? 'Remove Bookmark' : 'Add Bookmark',
+                tooltip: isBookmarked
+                    ? l10n.readingDetailRemoveBookmark
+                    : l10n.readingDetailAddBookmark,
                 icon: Icon(
                   isBookmarked
                       ? Icons.bookmark_rounded
@@ -230,7 +292,7 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                 },
               ),
               IconButton(
-                tooltip: 'Toggle Light/Dark Theme',
+                tooltip: l10n.readingDetailToggleTheme,
                 icon: Icon(
                   isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
                 ),
@@ -238,12 +300,15 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                   final nextMode = isDark ? 'light' : 'dark';
                   ref
                       .read(mustardSeedProvider.notifier)
-                      .updateThemeMode(nextMode);
+                      .updateThemeMode(
+                        nextMode,
+                        source: 'reading_detail_toggle',
+                      );
                 },
               ),
               if (widget.isPrimaryTab)
                 IconButton(
-                  tooltip: 'Settings',
+                  tooltip: l10n.settingsTooltip,
                   icon: const Icon(Icons.settings_outlined),
                   onPressed: () => context.push('/settings'),
                 ),
@@ -336,24 +401,26 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                             children: [
                               Chip(
                                 label: Text(
-                                  '${assignment.totalChapters} chapter${assignment.totalChapters == 1 ? '' : 's'}',
+                                  l10n.commonChaptersCount(
+                                    assignment.totalChapters,
+                                  ),
                                 ),
                                 visualDensity: VisualDensity.compact,
                               ),
                               if (assignment.historicalOverview)
-                                const Chip(
-                                  avatar: DiamondMarker(size: 13),
-                                  label: Text('Historical Overview'),
+                                Chip(
+                                  avatar: const DiamondMarker(size: 13),
+                                  label: Text(l10n.historicalOverviewLabel),
                                   visualDensity: VisualDensity.compact,
                                 ),
                               if (assignment.chronologicalOverview)
-                                const Chip(
-                                  avatar: Icon(
+                                Chip(
+                                  avatar: const Icon(
                                     Icons.circle,
                                     size: 13,
                                     color: AppColors.chronologicalBlueDot,
                                   ),
-                                  label: Text('Chronological Overview'),
+                                  label: Text(l10n.chronologicalOverviewLabel),
                                   visualDensity: VisualDensity.compact,
                                 ),
                             ],
@@ -368,6 +435,7 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                                     book: assignment.primaryBook,
                                     chapter: assignment.primaryStartChapter,
                                     listen: false,
+                                    source: 'detail_primary',
                                   ),
                                   style: FilledButton.styleFrom(
                                     padding: const EdgeInsets.symmetric(
@@ -378,14 +446,17 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                   ),
-                                  child: const Row(
+                                  child: Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Icon(Icons.menu_book_rounded, size: 18),
-                                      SizedBox(width: 6),
+                                      const Icon(
+                                        Icons.menu_book_rounded,
+                                        size: 18,
+                                      ),
+                                      const SizedBox(width: 6),
                                       Flexible(
                                         child: Text(
-                                          'Read',
+                                          l10n.commonRead,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                         ),
@@ -402,6 +473,7 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                                     book: assignment.primaryBook,
                                     chapter: assignment.primaryStartChapter,
                                     listen: true,
+                                    source: 'detail_primary',
                                   ),
                                   style: OutlinedButton.styleFrom(
                                     padding: const EdgeInsets.symmetric(
@@ -412,14 +484,17 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                                       borderRadius: BorderRadius.circular(10),
                                     ),
                                   ),
-                                  child: const Row(
+                                  child: Row(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Icon(Icons.headphones_rounded, size: 18),
-                                      SizedBox(width: 6),
+                                      const Icon(
+                                        Icons.headphones_rounded,
+                                        size: 18,
+                                      ),
+                                      const SizedBox(width: 6),
                                       Flexible(
                                         child: Text(
-                                          'Listen',
+                                          l10n.commonListen,
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
                                         ),
@@ -450,7 +525,7 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                         children: [
                           Expanded(
                             child: Text(
-                              'Chapters in This Assignment',
+                              l10n.readingDetailChaptersHeader,
                               style: theme.textTheme.titleSmall?.copyWith(
                                 fontWeight: FontWeight.w700,
                               ),
@@ -481,7 +556,10 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                                   const SizedBox(width: 4),
                                 ],
                                 Text(
-                                  '$readChapterCount/${assignment.totalChapters} read',
+                                  l10n.readingDetailChaptersReadCount(
+                                    readChapterCount,
+                                    assignment.totalChapters,
+                                  ),
                                   style: theme.textTheme.labelSmall?.copyWith(
                                     fontWeight: FontWeight.w700,
                                     color: allChaptersRead
@@ -539,6 +617,7 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                                       book: reading.book,
                                       chapter: ch,
                                       listen: false,
+                                      source: 'chapter_chip',
                                     ),
                                   );
                                 }).toList(),
@@ -548,7 +627,7 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                         );
                       }),
                       Text(
-                        'Scripture text and audio open directly from Watchtower Online Library (wol.jw.org / jw.org) to respect copyright.',
+                        l10n.readingDetailCopyrightNotice,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                           height: 1.4,
@@ -595,10 +674,10 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
                     Flexible(
                       child: Text(
                         isCompleted
-                            ? 'Reading Completed'
+                            ? l10n.readingDetailReadingCompleted
                             : (_isCompleting
-                                  ? 'Completing...'
-                                  : 'Complete Reading & Nourish Seed'),
+                                  ? l10n.commonCompleting
+                                  : l10n.readingDetailCompleteAndNourish),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -613,7 +692,8 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
               ChapterNavigation(
                 previous: prev,
                 next: next,
-                onSelect: _navigateToAssignment,
+                onSelect: (target) =>
+                    _navigateToAssignment(target, current: assignment),
               ),
             ],
           ),
@@ -642,6 +722,7 @@ class _ChapterReadChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final backgroundColor = isRead
@@ -656,8 +737,10 @@ class _ChapterReadChip extends StatelessWidget {
         ? theme.colorScheme.onPrimaryContainer
         : theme.colorScheme.onSurface;
     final toggleTooltip = isAssignmentCompleted
-        ? '$book $chapter read'
-        : (isRead ? 'Mark $book $chapter unread' : 'Mark $book $chapter read');
+        ? l10n.chapterChipReadTooltip(book, chapter)
+        : (isRead
+              ? l10n.chapterChipMarkUnreadTooltip(book, chapter)
+              : l10n.chapterChipMarkReadTooltip(book, chapter));
 
     return Material(
       color: backgroundColor,
@@ -694,13 +777,13 @@ class _ChapterReadChip extends StatelessWidget {
           ),
           Container(width: 1, height: 18, color: borderColor),
           Tooltip(
-            message: 'Open $book $chapter on WOL',
+            message: l10n.chapterChipOpenWolTooltip(book, chapter),
             child: InkWell(
               onTap: onOpenChapter,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(10, 9, 12, 9),
                 child: Text(
-                  'Ch $chapter',
+                  l10n.chapterChipLabel(chapter),
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
