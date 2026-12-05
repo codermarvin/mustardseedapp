@@ -1,7 +1,7 @@
 name: mustard_seed
 description: "Mustard Seed — Start small. Grow steadily. Stay rooted. A peaceful gamified Bible-reading habit app."
-publish_to: 'none'
-version: 1.0.0+1
+publish_to: "none"
+version: 1.0.0+2
 
 environment:
   sdk: ^3.12.0
