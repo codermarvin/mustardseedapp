@@ -2,6 +2,9 @@ import 'dart:convert';
 
 import '../../features/bible/domain/bible_version.dart';
 import '../../features/bible/domain/wol_language.dart';
+import '../../features/garden/domain/plant_species.dart';
+import '../../features/goals/domain/entities/reading_goal.dart';
+import '../theme/goal_colors.dart';
 import 'migrations.dart';
 
 /// Exception thrown when a backup file or JSON payload fails schema or field validation.
@@ -29,6 +32,7 @@ class UserProfile {
     required this.createdAt,
     required this.onboardingCompleted,
     required this.selectedPlanId,
+    this.activeGoalId = ReadingGoal.defaultOneYearGoalId,
   });
 
   final String id;
@@ -36,17 +40,20 @@ class UserProfile {
   final DateTime createdAt;
   final bool onboardingCompleted;
   final String selectedPlanId;
+  final String activeGoalId;
 
   UserProfile copyWith({
     String? displayName,
     bool? onboardingCompleted,
     String? selectedPlanId,
+    String? activeGoalId,
   }) => UserProfile(
     id: id,
     displayName: displayName ?? this.displayName,
     createdAt: createdAt,
     onboardingCompleted: onboardingCompleted ?? this.onboardingCompleted,
     selectedPlanId: selectedPlanId ?? this.selectedPlanId,
+    activeGoalId: activeGoalId ?? this.activeGoalId,
   );
 
   Map<String, dynamic> toJson() => {
@@ -55,6 +62,7 @@ class UserProfile {
     'createdAt': createdAt.toIso8601String(),
     'onboardingCompleted': onboardingCompleted,
     'selectedPlanId': selectedPlanId,
+    'activeGoalId': activeGoalId,
   };
 
   factory UserProfile.fromJson(Map<String, dynamic> json) => UserProfile(
@@ -77,6 +85,14 @@ class UserProfile {
       'profile.selectedPlanId',
       allowEmpty: false,
     ),
+    activeGoalId:
+        _optionalString(
+          json,
+          'activeGoalId',
+          'profile.activeGoalId',
+          allowEmpty: false,
+        ) ??
+        ReadingGoal.defaultOneYearGoalId,
   );
 }
 
@@ -104,6 +120,7 @@ class UserSettings {
     this.bibleLanguageRsconf = 'r1',
     this.bibleLanguageLib = 'lp-e',
     this.bibleVersionId = 'nwt',
+    this.lastOpenedAssignmentByGoal = const {},
   });
 
   final String themeMode;
@@ -127,6 +144,16 @@ class UserSettings {
   final String bibleLanguageRsconf;
   final String bibleLanguageLib;
   final String bibleVersionId;
+  final Map<String, String> lastOpenedAssignmentByGoal;
+
+  String? lastOpenedAssignmentForGoal(String goalId) {
+    final mapped = lastOpenedAssignmentByGoal[goalId];
+    if (mapped != null && mapped.isNotEmpty) return mapped;
+    if (goalId == ReadingGoal.defaultOneYearGoalId) {
+      return lastOpenedAssignmentId;
+    }
+    return null;
+  }
 
   /// Resolved [BibleVersion] for opening Scripture on WOL / jw.org.
   BibleVersion get bibleVersion => BibleVersion.fromId(bibleVersionId);
@@ -172,6 +199,7 @@ class UserSettings {
     String? bibleLanguageRsconf,
     String? bibleLanguageLib,
     String? bibleVersionId,
+    Map<String, String>? lastOpenedAssignmentByGoal,
   }) => UserSettings(
     themeMode: themeMode ?? this.themeMode,
     readingFontSize: readingFontSize ?? this.readingFontSize,
@@ -202,6 +230,8 @@ class UserSettings {
     bibleLanguageRsconf: bibleLanguageRsconf ?? this.bibleLanguageRsconf,
     bibleLanguageLib: bibleLanguageLib ?? this.bibleLanguageLib,
     bibleVersionId: bibleVersionId ?? this.bibleVersionId,
+    lastOpenedAssignmentByGoal:
+        lastOpenedAssignmentByGoal ?? this.lastOpenedAssignmentByGoal,
   );
 
   Map<String, dynamic> toJson() => {
@@ -226,6 +256,7 @@ class UserSettings {
     'bibleLanguageRsconf': bibleLanguageRsconf,
     'bibleLanguageLib': bibleLanguageLib,
     'bibleVersionId': bibleVersionId,
+    'lastOpenedAssignmentByGoal': lastOpenedAssignmentByGoal,
   };
 
   factory UserSettings.fromJson(Map<String, dynamic> json) {
@@ -407,6 +438,11 @@ class UserSettings {
           ? rawLanguageLib
           : WolLanguage.english.lib,
       bibleVersionId: bibleVersion.id,
+      lastOpenedAssignmentByGoal: _optionalStringMap(
+        json,
+        'lastOpenedAssignmentByGoal',
+        'settings.lastOpenedAssignmentByGoal',
+      ),
     );
   }
 }
@@ -877,6 +913,9 @@ class BackupPayload {
     required this.streakHistory,
     required this.bookmarks,
     required this.reflections,
+    this.goals = const [],
+    this.growthStatesByGoal = const {},
+    this.chapterProgress = const {},
   });
 
   /// 10 MB upper bound to prevent memory exhaustion on untrusted backup files.
@@ -898,6 +937,9 @@ class BackupPayload {
   final List<StreakRecord> streakHistory;
   final List<Bookmark> bookmarks;
   final List<Reflection> reflections;
+  final List<ReadingGoal> goals;
+  final Map<String, UserGrowthState> growthStatesByGoal;
+  final Map<String, int> chapterProgress;
 
   /// Parses and validates [jsonString] into typed models without mutating Hive.
   /// Throws [BackupValidationException] on size, syntax, schema, or type errors.
@@ -1006,6 +1048,50 @@ class BackupPayload {
       keySelector: (item) => item.assignmentId,
     );
 
+    final goals = json.containsKey('goals') && json['goals'] != null
+        ? _parseObjectList(
+            json,
+            'goals',
+            _readingGoalFromJson,
+            keySelector: (item) => item.id,
+          )
+        : <ReadingGoal>[
+            ReadingGoal.defaultOneYear(createdAt: profile.createdAt),
+          ];
+
+    final growthStatesByGoal = <String, UserGrowthState>{};
+    if (json.containsKey('growthStatesByGoal') &&
+        json['growthStatesByGoal'] != null) {
+      final rawMap = _requireMap(
+        json['growthStatesByGoal'],
+        'growthStatesByGoal',
+      );
+      for (final entry in rawMap.entries) {
+        growthStatesByGoal[entry.key] = UserGrowthState.fromJson(
+          _requireMap(entry.value, 'growthStatesByGoal.${entry.key}'),
+        );
+      }
+    } else {
+      growthStatesByGoal[ReadingGoal.defaultOneYearGoalId] = growthState;
+    }
+
+    final chapterProgress = <String, int>{};
+    if (json.containsKey('chapterProgress') &&
+        json['chapterProgress'] != null) {
+      final rawChapters = _requireMap(
+        json['chapterProgress'],
+        'chapterProgress',
+      );
+      for (final entry in rawChapters.entries) {
+        if (entry.value is! int || (entry.value as int) < 0) {
+          throw BackupValidationException(
+            'Invalid backup field "chapterProgress.${entry.key}": expected a non-negative timestamp.',
+          );
+        }
+        chapterProgress[entry.key] = entry.value as int;
+      }
+    }
+
     return BackupPayload(
       app: app,
       bundleId: bundleId,
@@ -1020,8 +1106,71 @@ class BackupPayload {
       streakHistory: streakHistory,
       bookmarks: bookmarks,
       reflections: reflections,
+      goals: goals,
+      growthStatesByGoal: growthStatesByGoal,
+      chapterProgress: chapterProgress,
     );
   }
+}
+
+ReadingGoal _readingGoalFromJson(Map<String, dynamic> json) {
+  final sourceTypeRaw = _requireString(
+    json,
+    'sourceType',
+    'goals.sourceType',
+    allowEmpty: false,
+  );
+  if (!GoalSourceType.isValidId(sourceTypeRaw)) {
+    throw const BackupValidationException(
+      'Invalid backup field "goals.sourceType": unsupported source type.',
+    );
+  }
+  final plantSpeciesId =
+      _optionalString(
+        json,
+        'plantSpeciesId',
+        'goals.plantSpeciesId',
+        allowEmpty: false,
+      ) ??
+      PlantSpecies.defaultSpecies.id;
+  final colorId =
+      _optionalString(json, 'colorId', 'goals.colorId', allowEmpty: false) ??
+      GoalColors.defaultColorId;
+
+  return ReadingGoal(
+    id: _requireString(json, 'id', 'goals.id', allowEmpty: false),
+    title: _requireString(json, 'title', 'goals.title', allowEmpty: false),
+    sourceType: GoalSourceType.fromId(sourceTypeRaw),
+    orderedItemIds: _optionalStringList(
+      json,
+      'orderedItemIds',
+      'goals.orderedItemIds',
+    ),
+    chaptersPerDay:
+        json.containsKey('chaptersPerDay') && json['chaptersPerDay'] != null
+        ? _requireInt(
+            json,
+            'chaptersPerDay',
+            'goals.chaptersPerDay',
+            min: ReadingGoal.minChaptersPerDay,
+            max: ReadingGoal.maxChaptersPerDay,
+          )
+        : ReadingGoal.defaultChaptersPerDay,
+    plantSpeciesId: PlantSpecies.isValidId(plantSpeciesId)
+        ? plantSpeciesId
+        : PlantSpecies.defaultSpecies.id,
+    colorId: GoalColors.isValidId(colorId)
+        ? colorId
+        : GoalColors.defaultColorId,
+    createdAt: _requireDateTime(json, 'createdAt', 'goals.createdAt'),
+    archivedAt: _optionalDateTime(json, 'archivedAt', 'goals.archivedAt'),
+    sortOrder: json.containsKey('sortOrder') && json['sortOrder'] != null
+        ? _requireInt(json, 'sortOrder', 'goals.sortOrder', min: 0, max: 10000)
+        : 0,
+    isDefault: json.containsKey('isDefault') && json['isDefault'] != null
+        ? _requireBool(json, 'isDefault', 'goals.isDefault')
+        : false,
+  );
 }
 
 final RegExp _dateKeyPattern = RegExp(r'^\d{4}-\d{2}-\d{2}$');
@@ -1364,4 +1513,25 @@ List<String> _optionalStringList(
     return const [];
   }
   return _requireStringList(json, key, fieldPath);
+}
+
+Map<String, String> _optionalStringMap(
+  Map<String, dynamic> json,
+  String key,
+  String fieldPath,
+) {
+  if (!json.containsKey(key) || json[key] == null) {
+    return const {};
+  }
+  final map = _requireMap(json[key], fieldPath);
+  final result = <String, String>{};
+  for (final entry in map.entries) {
+    if (entry.value is! String || (entry.value as String).trim().isEmpty) {
+      throw BackupValidationException(
+        'Invalid backup field "$fieldPath.${entry.key}": expected a non-empty string.',
+      );
+    }
+    result[entry.key] = entry.value as String;
+  }
+  return Map<String, String>.unmodifiable(result);
 }

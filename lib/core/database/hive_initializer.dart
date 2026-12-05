@@ -4,6 +4,7 @@ import 'dart:developer' as developer;
 import 'package:flutter/foundation.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 
+import '../../features/goals/domain/entities/reading_goal.dart';
 import 'database_boxes.dart';
 import 'hive_adapters.dart';
 import 'hive_models.dart';
@@ -26,7 +27,6 @@ class HiveInitializer {
     registerHiveAdapters();
 
     final metaBox = await _openBoxSafe<dynamic>(DatabaseBoxes.schemaMeta);
-    await HiveMigrationRunner().run(metaBox);
 
     await Future.wait([
       _openBoxSafe<UserProfile>(DatabaseBoxes.userProfile),
@@ -38,7 +38,11 @@ class HiveInitializer {
       _openBoxSafe<GrowthMilestone>(DatabaseBoxes.achievements),
       _openBoxSafe<Bookmark>(DatabaseBoxes.bookmarks),
       _openBoxSafe<Reflection>(DatabaseBoxes.reflections),
+      _openBoxSafe<ReadingGoal>(DatabaseBoxes.readingGoals),
+      _openBoxSafe<int>(DatabaseBoxes.chapterProgress),
     ]);
+
+    await HiveMigrationRunner().run(metaBox);
 
     _initialized = true;
   }

@@ -35,6 +35,15 @@ abstract final class AnalyticsEventNames {
   static const String planFilterSelected = 'plan_filter_selected';
   static const String gardenProgressCardTapped = 'garden_progress_card_tapped';
 
+  // Multi-goal management (privacy-strict: never log raw user goal title)
+  static const String goalCreated = 'goal_created';
+  static const String goalUpdated = 'goal_updated';
+  static const String goalSwitched = 'goal_switched';
+  static const String goalArchived = 'goal_archived';
+  static const String goalUnarchived = 'goal_unarchived';
+  static const String goalDeleted = 'goal_deleted';
+  static const String goalProgressReset = 'goal_progress_reset';
+
   // Study tools (privacy-strict: never log raw user text)
   static const String bookmarkToggled = 'bookmark_toggled';
   static const String reflectionSaved = 'reflection_saved';

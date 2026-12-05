@@ -4,6 +4,8 @@ import 'dart:developer' as developer;
 
 import 'package:hive_ce/hive.dart';
 
+import '../../features/goals/domain/entities/reading_goal.dart';
+import '../../features/goals/domain/goal_plan_resolver.dart';
 import 'database_boxes.dart';
 import 'hive_models.dart';
 import 'migrations.dart';
@@ -87,6 +89,8 @@ class HiveUserDataRepository {
       streaks: Map<dynamic, StreakRecord>.from(_streakBox.toMap()),
       bookmarks: Map<dynamic, Bookmark>.from(_bookmarksBox.toMap()),
       reflections: Map<dynamic, Reflection>.from(_reflectionsBox.toMap()),
+      goals: Map<dynamic, ReadingGoal>.from(_goalsBox.toMap()),
+      chapterProgress: Map<dynamic, int>.from(_chapterProgressBox.toMap()),
     );
   }
 
@@ -101,6 +105,8 @@ class HiveUserDataRepository {
       _streakBox.clear(),
       _bookmarksBox.clear(),
       _reflectionsBox.clear(),
+      _goalsBox.clear(),
+      _chapterProgressBox.clear(),
     ]);
     await Future.wait([
       if (snapshot.profile.isNotEmpty) _profileBox.putAll(snapshot.profile),
@@ -115,6 +121,9 @@ class HiveUserDataRepository {
         _bookmarksBox.putAll(snapshot.bookmarks),
       if (snapshot.reflections.isNotEmpty)
         _reflectionsBox.putAll(snapshot.reflections),
+      if (snapshot.goals.isNotEmpty) _goalsBox.putAll(snapshot.goals),
+      if (snapshot.chapterProgress.isNotEmpty)
+        _chapterProgressBox.putAll(snapshot.chapterProgress),
     ]);
   }
 
@@ -136,6 +145,107 @@ class HiveUserDataRepository {
       Hive.box<Bookmark>(DatabaseBoxes.bookmarks);
   Box<Reflection> get _reflectionsBox =>
       Hive.box<Reflection>(DatabaseBoxes.reflections);
+  Box<ReadingGoal> get _goalsBox =>
+      Hive.box<ReadingGoal>(DatabaseBoxes.readingGoals);
+  Box<int> get _chapterProgressBox =>
+      Hive.box<int>(DatabaseBoxes.chapterProgress);
+
+  // --- Reading Goals ---
+
+  List<ReadingGoal> getGoals() {
+    final goals = _goalsBox.values.toList();
+    if (!goals.any((g) => g.id == ReadingGoal.defaultOneYearGoalId)) {
+      goals.insert(
+        0,
+        ReadingGoal.defaultOneYear(createdAt: getProfile().createdAt),
+      );
+    }
+    goals.sort((a, b) {
+      final orderCmp = a.sortOrder.compareTo(b.sortOrder);
+      if (orderCmp != 0) return orderCmp;
+      return a.createdAt.compareTo(b.createdAt);
+    });
+    return goals;
+  }
+
+  ReadingGoal? getGoalById(String goalId) {
+    final stored = _goalsBox.get(goalId);
+    if (stored != null) return stored;
+    if (goalId == ReadingGoal.defaultOneYearGoalId) {
+      return ReadingGoal.defaultOneYear(createdAt: getProfile().createdAt);
+    }
+    return null;
+  }
+
+  Future<void> saveGoal(ReadingGoal goal) {
+    return runSerialized(() => _goalsBox.put(goal.id, goal));
+  }
+
+  Future<void> deleteGoal(String goalId) {
+    return runSerialized(() async {
+      final existing = _goalsBox.get(goalId);
+      if (existing == null || existing.isDefault) {
+        return;
+      }
+      await _goalsBox.delete(goalId);
+      await _growthBox.delete(goalId);
+    });
+  }
+
+  // --- Canonical Chapter Progress (Shared Across Goals) ---
+
+  Set<String> getReadChapterKeys() {
+    final keys = <String>{};
+    for (final key in _chapterProgressBox.keys) {
+      if (key is String && key.isNotEmpty) {
+        keys.add(key);
+      }
+    }
+    return keys;
+  }
+
+  Map<String, int> getChapterProgressMap() {
+    final result = <String, int>{};
+    for (final entry in _chapterProgressBox.toMap().entries) {
+      if (entry.key is String) {
+        result[entry.key as String] = entry.value;
+      }
+    }
+    return result;
+  }
+
+  /// Marks canonical `Book:Chapter` keys as read. Returns the count of chapters
+  /// that were newly marked (not already read).
+  Future<int> markChaptersRead(
+    Iterable<String> chapterKeys, {
+    required DateTime completedAt,
+  }) {
+    return runSerialized(() async {
+      final ts = completedAt.millisecondsSinceEpoch;
+      final updates = <String, int>{};
+      for (final key in chapterKeys) {
+        if (key.trim().isEmpty) continue;
+        if (!_chapterProgressBox.containsKey(key)) {
+          updates[key] = ts;
+        }
+      }
+      if (updates.isNotEmpty) {
+        await _chapterProgressBox.putAll(updates);
+      }
+      return updates.length;
+    });
+  }
+
+  Future<void> unmarkChaptersRead(Iterable<String> chapterKeys) {
+    return runSerialized(() async {
+      final keysToDelete = chapterKeys
+          .where((k) => _chapterProgressBox.containsKey(k))
+          .toList(growable: false);
+      if (keysToDelete.isNotEmpty) {
+        await _chapterProgressBox.deleteAll(keysToDelete);
+      }
+    });
+  }
 
   // --- Profile ---
 
@@ -222,9 +332,20 @@ class HiveUserDataRepository {
       if (updated.contains(chapterKey)) {
         updated.remove(chapterKey);
         isNowRead = false;
+        await _chapterProgressBox.delete(chapterKey);
       } else {
         updated.add(chapterKey);
         isNowRead = true;
+        final isSplitPsalm =
+            assignmentId == GoalPlanResolver.psalm119Part1Id ||
+            assignmentId == GoalPlanResolver.psalm119Part2Id;
+        if (!(isSplitPsalm &&
+            chapterKey == ReadingProgress.chapterKey('Psalms', 119))) {
+          await _chapterProgressBox.put(
+            chapterKey,
+            DateTime.now().millisecondsSinceEpoch,
+          );
+        }
       }
 
       if (updated.isEmpty) {
@@ -280,6 +401,22 @@ class HiveUserDataRepository {
       );
       await _progressBox.put(assignmentId, progress);
 
+      // Sync canonical chapters across all goals (with Psalm 119 split safeguard).
+      final isSplitPsalm =
+          assignmentId == GoalPlanResolver.psalm119Part1Id ||
+          assignmentId == GoalPlanResolver.psalm119Part2Id;
+      final psalm119Key = ReadingProgress.chapterKey('Psalms', 119);
+      final psalm119BothDone =
+          isAssignmentCompleted(GoalPlanResolver.psalm119Part1Id) &&
+          isAssignmentCompleted(GoalPlanResolver.psalm119Part2Id);
+      final chaptersToSync = <String>[
+        for (final key in mergedReadChapters)
+          if (!(isSplitPsalm && key == psalm119Key && !psalm119BothDone)) key,
+      ];
+      if (chaptersToSync.isNotEmpty) {
+        await markChaptersRead(chaptersToSync, completedAt: completedAt);
+      }
+
       final existingHistory = _historyBox.get(localDateKey);
       final updatedSessionIds = <String>[
         ...?existingHistory?.sessionIds,
@@ -322,12 +459,82 @@ class HiveUserDataRepository {
 
   // --- Growth State ---
 
-  UserGrowthState getGrowthState() {
-    return _growthBox.get(_defaultKey) ?? const UserGrowthState();
+  UserGrowthState getGrowthState({String? goalId}) {
+    final resolvedId = goalId ?? ReadingGoal.defaultOneYearGoalId;
+    final direct = _growthBox.get(resolvedId);
+    if (direct != null) return direct;
+    if (resolvedId == ReadingGoal.defaultOneYearGoalId) {
+      return _growthBox.get(_defaultKey) ?? const UserGrowthState();
+    }
+    return const UserGrowthState();
   }
 
-  Future<void> saveGrowthState(UserGrowthState state) {
-    return runSerialized(() => _growthBox.put(_defaultKey, state));
+  Map<String, UserGrowthState> getAllGrowthStates() {
+    final result = <String, UserGrowthState>{};
+    for (final goal in getGoals()) {
+      result[goal.id] = getGrowthState(goalId: goal.id);
+    }
+    return result;
+  }
+
+  Future<void> saveGrowthState(UserGrowthState state, {String? goalId}) {
+    return runSerialized(() async {
+      final resolvedId = goalId ?? ReadingGoal.defaultOneYearGoalId;
+      await _growthBox.put(resolvedId, state);
+      if (resolvedId == ReadingGoal.defaultOneYearGoalId) {
+        await _growthBox.put(_defaultKey, state);
+      }
+    });
+  }
+
+  Future<void> resetGoalGrowthState(String goalId) {
+    return runSerialized(() async {
+      const fresh = UserGrowthState();
+      await _growthBox.put(goalId, fresh);
+      if (goalId == ReadingGoal.defaultOneYearGoalId) {
+        await _growthBox.put(_defaultKey, fresh);
+      }
+    });
+  }
+
+  Future<void> clearChaptersAndProgressForGoal({
+    required Set<String> chapterKeys,
+    required Set<String> assignmentIds,
+  }) {
+    return runSerialized(() async {
+      if (chapterKeys.isNotEmpty) {
+        await unmarkChaptersRead(chapterKeys);
+      }
+      final toDelete = <String>[];
+      final toUpdate = <String, ReadingProgress>{};
+      for (final entry in _progressBox.toMap().entries) {
+        final key = entry.key;
+        final progress = entry.value;
+        if (key is! String) continue;
+        final matchesAssignment = assignmentIds.contains(progress.assignmentId);
+        final remainingChapters = progress.readChapters
+            .where((ch) => !chapterKeys.contains(ch))
+            .toList(growable: false);
+        if (matchesAssignment ||
+            (progress.readChapters.isNotEmpty &&
+                remainingChapters.length < progress.readChapters.length)) {
+          if (remainingChapters.isEmpty) {
+            toDelete.add(key);
+          } else {
+            toUpdate[key] = progress.copyWith(
+              completed: false,
+              readChapters: remainingChapters,
+            );
+          }
+        }
+      }
+      if (toDelete.isNotEmpty) {
+        await _progressBox.deleteAll(toDelete);
+      }
+      if (toUpdate.isNotEmpty) {
+        await _progressBox.putAll(toUpdate);
+      }
+    });
   }
 
   // --- Milestones / Achievements ---
@@ -450,10 +657,14 @@ class HiveUserDataRepository {
   Future<void> resetReadingPlanProgress() {
     return runSerialized(() async {
       await _progressBox.clear();
+      await _chapterProgressBox.clear();
       final settings = getSettings();
       await _settingsBox.put(
         _defaultKey,
-        settings.copyWith(clearLastOpenedAssignment: true),
+        settings.copyWith(
+          clearLastOpenedAssignment: true,
+          lastOpenedAssignmentByGoal: const {},
+        ),
       );
     });
   }
@@ -461,6 +672,7 @@ class HiveUserDataRepository {
   // --- Data Export ---
 
   String exportAllUserDataJson() {
+    final growthByGoal = getAllGrowthStates();
     final payload = {
       'app': 'Mustard Seed',
       'bundleId': 'com.marvinaquino.mustardseed.app',
@@ -469,6 +681,12 @@ class HiveUserDataRepository {
       'profile': getProfile().toJson(),
       'settings': getSettings().toJson(),
       'growthState': getGrowthState().toJson(),
+      'goals': getGoals().map((e) => e.toJson()).toList(),
+      'growthStatesByGoal': {
+        for (final entry in growthByGoal.entries)
+          entry.key: entry.value.toJson(),
+      },
+      'chapterProgress': getChapterProgressMap(),
       'readingProgress': _progressBox.values.map((e) => e.toJson()).toList(),
       'readingHistory': getReadingHistory().map((e) => e.toJson()).toList(),
       'milestones': getMilestones().map((e) => e.toJson()).toList(),
@@ -524,12 +742,56 @@ class HiveUserDataRepository {
           _streakBox.clear(),
           _bookmarksBox.clear(),
           _reflectionsBox.clear(),
+          _goalsBox.clear(),
+          _chapterProgressBox.clear(),
         ]);
+
+        final restoredGoals = payload.goals.isNotEmpty
+            ? payload.goals
+            : <ReadingGoal>[
+                ReadingGoal.defaultOneYear(createdAt: payload.profile.createdAt),
+              ];
+        final restoredGrowthByGoal = payload.growthStatesByGoal.isNotEmpty
+            ? payload.growthStatesByGoal
+            : <String, UserGrowthState>{
+                ReadingGoal.defaultOneYearGoalId: payload.growthState,
+              };
+
+        // Backfill chapterProgress when restoring a v1 backup.
+        final restoredChapters = <String, int>{...payload.chapterProgress};
+        if (restoredChapters.isEmpty && payload.readingProgress.isNotEmpty) {
+          final completedIds = {
+            for (final p in payload.readingProgress)
+              if (p.completed) p.assignmentId,
+          };
+          final psalm119BothDone =
+              completedIds.contains(GoalPlanResolver.psalm119Part1Id) &&
+              completedIds.contains(GoalPlanResolver.psalm119Part2Id);
+          final psalm119Key = ReadingProgress.chapterKey('Psalms', 119);
+          for (final p in payload.readingProgress) {
+            final isSplitPsalm =
+                p.assignmentId == GoalPlanResolver.psalm119Part1Id ||
+                p.assignmentId == GoalPlanResolver.psalm119Part2Id;
+            for (final ch in p.readChapters) {
+              if (isSplitPsalm && ch == psalm119Key && !psalm119BothDone) {
+                continue;
+              }
+              restoredChapters.putIfAbsent(
+                ch,
+                () => p.completedAt.millisecondsSinceEpoch,
+              );
+            }
+          }
+        }
 
         await Future.wait([
           _profileBox.put(_defaultKey, payload.profile),
           _settingsBox.put(_defaultKey, payload.settings),
           _growthBox.put(_defaultKey, payload.growthState),
+          _growthBox.putAll(restoredGrowthByGoal),
+          _goalsBox.putAll({for (final g in restoredGoals) g.id: g}),
+          if (restoredChapters.isNotEmpty)
+            _chapterProgressBox.putAll(restoredChapters),
           if (payload.readingProgress.isNotEmpty)
             _progressBox.putAll({
               for (final item in payload.readingProgress) item.assignmentId: item,
@@ -630,6 +892,8 @@ class _HiveBoxesSnapshot {
     required this.streaks,
     required this.bookmarks,
     required this.reflections,
+    required this.goals,
+    required this.chapterProgress,
   });
 
   final Map<dynamic, UserProfile> profile;
@@ -641,4 +905,6 @@ class _HiveBoxesSnapshot {
   final Map<dynamic, StreakRecord> streaks;
   final Map<dynamic, Bookmark> bookmarks;
   final Map<dynamic, Reflection> reflections;
+  final Map<dynamic, ReadingGoal> goals;
+  final Map<dynamic, int> chapterProgress;
 }

@@ -1,5 +1,6 @@
 import 'package:hive_ce/hive.dart';
 
+import '../../features/goals/domain/entities/reading_goal.dart';
 import 'hive_models.dart';
 
 /// Stable Hive TypeAdapter IDs. Never reuse or renumber once released.
@@ -14,6 +15,7 @@ abstract final class HiveTypeIds {
   static const int streakRecord = 8;
   static const int bookmark = 9;
   static const int reflection = 10;
+  static const int readingGoal = 11;
 }
 
 /// Registers all Mustard Seed Hive TypeAdapters idempotently.
@@ -45,6 +47,9 @@ void registerHiveAdapters() {
   if (!Hive.isAdapterRegistered(HiveTypeIds.reflection)) {
     Hive.registerAdapter(ReflectionAdapter());
   }
+  if (!Hive.isAdapterRegistered(HiveTypeIds.readingGoal)) {
+    Hive.registerAdapter(ReadingGoalAdapter());
+  }
 }
 
 class UserProfileAdapter extends TypeAdapter<UserProfile> {
@@ -63,6 +68,10 @@ class UserProfileAdapter extends TypeAdapter<UserProfile> {
           : DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
       onboardingCompleted: fields[3] as bool? ?? false,
       selectedPlanId: fields[4] as String? ?? 'sbr_one_year',
+      activeGoalId:
+          (fields[5] as String?)?.trim().isNotEmpty == true
+              ? fields[5] as String
+              : ReadingGoal.defaultOneYearGoalId,
     );
   }
 
@@ -74,6 +83,7 @@ class UserProfileAdapter extends TypeAdapter<UserProfile> {
       2: obj.createdAt.millisecondsSinceEpoch,
       3: obj.onboardingCompleted,
       4: obj.selectedPlanId,
+      5: obj.activeGoalId,
     });
   }
 }
@@ -113,7 +123,19 @@ class UserSettingsAdapter extends TypeAdapter<UserSettings> {
       bibleLanguageRsconf: fields[18] as String? ?? 'r1',
       bibleLanguageLib: fields[19] as String? ?? 'lp-e',
       bibleVersionId: fields[20] as String? ?? 'nwt',
+      lastOpenedAssignmentByGoal: _readStringMap(fields[21]),
     );
+  }
+
+  static Map<String, String> _readStringMap(Object? raw) {
+    if (raw is! Map) return const {};
+    final result = <String, String>{};
+    for (final entry in raw.entries) {
+      if (entry.key is String && entry.value is String) {
+        result[entry.key as String] = entry.value as String;
+      }
+    }
+    return Map<String, String>.unmodifiable(result);
   }
 
   @override
@@ -140,6 +162,7 @@ class UserSettingsAdapter extends TypeAdapter<UserSettings> {
       18: obj.bibleLanguageRsconf,
       19: obj.bibleLanguageLib,
       20: obj.bibleVersionId,
+      21: obj.lastOpenedAssignmentByGoal,
     });
   }
 }
@@ -359,6 +382,55 @@ class ReflectionAdapter extends TypeAdapter<Reflection> {
       2: obj.content,
       3: obj.createdAt.millisecondsSinceEpoch,
       4: obj.updatedAt.millisecondsSinceEpoch,
+    });
+  }
+}
+
+class ReadingGoalAdapter extends TypeAdapter<ReadingGoal> {
+  @override
+  final int typeId = HiveTypeIds.readingGoal;
+
+  @override
+  ReadingGoal read(BinaryReader reader) {
+    final fields = reader.readMap().cast<int, dynamic>();
+    final createdAtMs = fields[7] as int?;
+    final archivedAtMs = fields[8] as int?;
+    return ReadingGoal(
+      id: fields[0] as String? ?? ReadingGoal.defaultOneYearGoalId,
+      title: fields[1] as String? ?? ReadingGoal.defaultOneYearTitle,
+      sourceType: GoalSourceType.fromId(fields[2] as String?),
+      orderedItemIds:
+          (fields[3] as List?)?.whereType<String>().toList(growable: false) ??
+          const [],
+      chaptersPerDay: (fields[4] as int? ?? ReadingGoal.defaultChaptersPerDay)
+          .clamp(ReadingGoal.minChaptersPerDay, ReadingGoal.maxChaptersPerDay),
+      plantSpeciesId: fields[5] as String? ?? 'mustard_seed',
+      colorId: fields[6] as String? ?? 'forest_sage',
+      createdAt: createdAtMs != null
+          ? DateTime.fromMillisecondsSinceEpoch(createdAtMs)
+          : DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+      archivedAt: archivedAtMs != null
+          ? DateTime.fromMillisecondsSinceEpoch(archivedAtMs)
+          : null,
+      sortOrder: fields[9] as int? ?? 0,
+      isDefault: fields[10] as bool? ?? false,
+    );
+  }
+
+  @override
+  void write(BinaryWriter writer, ReadingGoal obj) {
+    writer.writeMap({
+      0: obj.id,
+      1: obj.title,
+      2: obj.sourceType.id,
+      3: obj.orderedItemIds,
+      4: obj.chaptersPerDay,
+      5: obj.plantSpeciesId,
+      6: obj.colorId,
+      7: obj.createdAt.millisecondsSinceEpoch,
+      8: obj.archivedAt?.millisecondsSinceEpoch,
+      9: obj.sortOrder,
+      10: obj.isDefault,
     });
   }
 }

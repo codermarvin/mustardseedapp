@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/analytics/analytics_events.dart';
 import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/theme/goal_colors.dart';
 import '../../../../core/widgets/app_header.dart';
 import '../../../../core/widgets/botanical_states.dart';
 import '../../../../core/widgets/completion_celebration.dart';
@@ -18,6 +19,7 @@ import '../../../../core/widgets/scripture_verse_card.dart';
 import '../../../../core/widgets/weekly_progress.dart';
 import '../../../bible/data/bible_audio_availability_service.dart';
 import '../../../bible/presentation/screens/trusted_bible_webview_screen.dart';
+import '../../../goals/presentation/widgets/active_goal_title_header.dart';
 import '../../../reading_plan/application/providers/app_providers.dart';
 import '../../../reading_plan/domain/entities/reading_assignment.dart';
 import '../../../../l10n/l10n_extensions.dart';
@@ -70,15 +72,22 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final appState = ref.watch(mustardSeedProvider);
-    final planAsync = ref.watch(readingPlanProvider);
+    final activeGoal = appState.activeGoal;
+    final activeGoals = appState.activeGoals;
+    final planAsync = ref.watch(activeGoalPlanProvider);
     final theme = Theme.of(context);
+    final activeGrowth = appState.growthStateForGoal(activeGoal.id);
+    final activePalette = GoalColors.resolve(
+      activeGoal.colorId,
+      theme.brightness,
+    );
 
     return Scaffold(
       appBar: AppHeader(
         subtitle: _timeGreeting(l10n, appState.profile.displayName),
         title: l10n.appName,
         useEditorialSerif: true,
-        streak: appState.growthState.currentStreak,
+        streak: activeGrowth.currentStreak,
         onSettingsTap: () => context.push('/settings'),
       ),
       body: planAsync.when(
@@ -94,22 +103,38 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
           );
         },
         data: (plan) {
+          final completedIdsForGoal = appState.completedAssignmentIdsForPlan(
+            plan,
+          );
           final todayAssignment = plan.nextIncompleteAssignment(
-            appState.completedAssignmentIds,
+            completedIdsForGoal,
           );
           final totalAssignments = plan.totalAssignments;
-          final completedCount = appState.completedAssignmentIds
-              .where((id) => plan.assignmentById(id) != null)
-              .length;
+          final completedCount = completedIdsForGoal.length;
 
-          final lastOpenedId = appState.settings.lastOpenedAssignmentId;
+          final lastOpenedId = appState.settings.lastOpenedAssignmentForGoal(
+            activeGoal.id,
+          );
           final resumeAssignment =
               (lastOpenedId != null &&
                   todayAssignment != null &&
                   lastOpenedId != todayAssignment.id &&
-                  !appState.isCompleted(lastOpenedId))
+                  !completedIdsForGoal.contains(lastOpenedId))
               ? plan.assignmentById(lastOpenedId)
               : null;
+
+          final proportionalSessions = activeGoal.isDefault
+              ? null
+              : totalAssignments;
+          final activeStage = appState.growthStageForGoal(
+            activeGoal.id,
+            totalGoalSessions: proportionalSessions,
+          );
+          final activeCondition = appState.plantConditionForGoal(activeGoal.id);
+          final activeStageProgress = appState.stageProgressForGoal(
+            activeGoal.id,
+            totalGoalSessions: proportionalSessions,
+          );
 
           final bibleVersion = appState.settings.bibleVersion;
           final bibleLanguage = appState.settings.bibleLanguage;
@@ -149,15 +174,25 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
               physics: const AlwaysScrollableScrollPhysics(),
               padding: AppSpacing.screenPadding,
               children: [
-                // Visual centerpiece: The evolving Mustard Plant
+                ActiveGoalTitleHeader(goal: activeGoal),
+
+                const SizedBox(height: AppSpacing.sm),
+
+                // Visual centerpiece: The evolving Mustard Plant for the active goal
                 GardenGrowthCard(
-                  stage: appState.growthStage,
-                  condition: appState.plantCondition,
-                  stageProgress: appState.stageProgress,
-                  lifetimeSessions: appState.growthState.lifetimeSessions,
-                  currentStreak: appState.growthState.currentStreak,
-                  longestStreak: appState.growthState.longestStreak,
-                  lifetimeChapters: appState.growthState.lifetimeChapters,
+                  stage: activeStage,
+                  condition: activeCondition,
+                  stageProgress: activeStageProgress,
+                  lifetimeSessions: activeGrowth.lifetimeSessions,
+                  currentStreak: activeGrowth.currentStreak,
+                  longestStreak: activeGrowth.longestStreak,
+                  lifetimeChapters: activeGrowth.lifetimeChapters,
+                  goalTitle: activeGoals.length > 1 || !activeGoal.isDefault
+                      ? activeGoal.title
+                      : null,
+                  goalPalette: activeGoals.length > 1 || !activeGoal.isDefault
+                      ? activePalette
+                      : null,
                 ),
 
                 const SizedBox(height: AppSpacing.lg),
@@ -202,7 +237,9 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
                 if (todayAssignment != null)
                   DailyReadingCTA(
                     assignment: todayAssignment,
-                    isCompleted: appState.isCompleted(todayAssignment.id),
+                    isCompleted: completedIdsForGoal.contains(
+                      todayAssignment.id,
+                    ),
                     isCompleting: _isCompleting,
                     onRead: () {
                       unawaited(
@@ -213,13 +250,15 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
                             'day': todayAssignment.day,
                             'section_id': todayAssignment.sectionId,
                             'source': ReadingEntrySource.gardenCta.value,
-                            'is_completed': appState.isCompleted(
+                            'is_completed': completedIdsForGoal.contains(
                               todayAssignment.id,
                             ),
                           },
                         ),
                       );
-                      context.push('/reading/${todayAssignment.id}');
+                      context.push(
+                        '/reading/${activeGoal.id}/${todayAssignment.id}',
+                      );
                     },
                     onListen: (!isSignLanguage && hasTodayAudio)
                         ? () => _openBibleMedia(todayAssignment, watch: false)
@@ -227,7 +266,10 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
                     onWatch: isSignLanguage
                         ? () => _openBibleMedia(todayAssignment, watch: true)
                         : null,
-                    onComplete: () => _completeReading(todayAssignment),
+                    onComplete: () => _completeReading(
+                      todayAssignment,
+                      goalId: activeGoal.id,
+                    ),
                   ),
 
                 if (resumeAssignment != null) ...[
@@ -263,7 +305,9 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
                             },
                           ),
                         );
-                        context.push('/reading/${resumeAssignment.id}');
+                        context.push(
+                          '/reading/${activeGoal.id}/${resumeAssignment.id}',
+                        );
                       },
                     ),
                   ),
@@ -276,11 +320,11 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
 
                 const SizedBox(height: AppSpacing.md),
 
-                // Overall One-Year Schedule Progress
+                // Overall Active Goal Progress
                 ReadingProgressCard(
                   completedCount: completedCount,
                   totalAssignments: totalAssignments,
-                  lifetimeSessions: appState.growthState.lifetimeSessions,
+                  lifetimeSessions: activeGrowth.lifetimeSessions,
                   onTap: () {
                     unawaited(
                       ref.read(analyticsServiceProvider).logEvent(
@@ -434,7 +478,10 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
     }
   }
 
-  Future<void> _completeReading(ReadingAssignment assignment) async {
+  Future<void> _completeReading(
+    ReadingAssignment assignment, {
+    required String goalId,
+  }) async {
     if (_isCompleting) return;
     setState(() => _isCompleting = true);
     try {
@@ -442,6 +489,7 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
           .read(mustardSeedProvider.notifier)
           .completeAssignment(
             assignment,
+            goalId: goalId,
             source: ReadingActionSource.gardenCta,
           );
       if (!mounted) return;
@@ -453,14 +501,29 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
       }
 
       final updated = ref.read(mustardSeedProvider);
+      final updatedGoal = updated.goalById(goalId) ?? updated.activeGoal;
+      final updatedPlan =
+          ref.read(resolvedPlanForGoalProvider(goalId)).valueOrNull;
+      final totalSessions = updatedGoal.isDefault
+          ? null
+          : updatedPlan?.totalAssignments;
+      final updatedGrowth = updated.growthStateForGoal(goalId);
+      final updatedStage = updated.growthStageForGoal(
+        goalId,
+        totalGoalSessions: totalSessions,
+      );
+      final updatedProgress = updated.stageProgressForGoal(
+        goalId,
+        totalGoalSessions: totalSessions,
+      );
       await CompletionCelebration.show(
         context,
         assignmentTitle: assignment.displayTitle,
         feedback: feedback,
-        currentStage: updated.growthStage,
-        stageProgress: updated.stageProgress.progress,
-        currentStreak: updated.growthState.currentStreak,
-        lifetimeSessions: updated.growthState.lifetimeSessions,
+        currentStage: updatedStage,
+        stageProgress: updatedProgress.progress,
+        currentStreak: updatedGrowth.currentStreak,
+        lifetimeSessions: updatedGrowth.lifetimeSessions,
       );
       if (!mounted) return;
       await ref

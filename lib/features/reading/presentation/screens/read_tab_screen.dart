@@ -17,8 +17,9 @@ class ReadTabScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final planAsync = ref.watch(readingPlanProvider);
     final appState = ref.watch(mustardSeedProvider);
+    final activeGoal = appState.activeGoal;
+    final planAsync = ref.watch(activeGoalPlanProvider);
 
     return planAsync.when(
       loading: () => Scaffold(
@@ -37,14 +38,16 @@ class ReadTabScreen extends ConsumerWidget {
         );
       },
       data: (plan) {
-        final lastOpenedId = appState.settings.lastOpenedAssignmentId;
+        final completedIds = appState.completedAssignmentIdsForPlan(plan);
+        final lastOpenedId = appState.settings.lastOpenedAssignmentForGoal(
+          activeGoal.id,
+        );
         final lastOpenedAssignment =
-            (lastOpenedId != null && !appState.isCompleted(lastOpenedId))
-                ? plan.assignmentById(lastOpenedId)
-                : null;
+            (lastOpenedId != null && !completedIds.contains(lastOpenedId))
+            ? plan.assignmentById(lastOpenedId)
+            : null;
         final resolved =
-            lastOpenedAssignment ??
-            plan.nextIncompleteAssignment(appState.completedAssignmentIds);
+            lastOpenedAssignment ?? plan.nextIncompleteAssignment(completedIds);
 
         if (resolved == null) {
           return Scaffold(
@@ -58,6 +61,7 @@ class ReadTabScreen extends ConsumerWidget {
 
         return ReadingDetailScreen(
           assignmentId: resolved.id,
+          goalId: activeGoal.id,
           isPrimaryTab: true,
         );
       },

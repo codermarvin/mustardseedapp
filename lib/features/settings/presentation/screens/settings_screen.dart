@@ -5,6 +5,7 @@ import 'dart:developer' as developer;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../core/analytics/analytics_events.dart';
 import '../../../../core/database/backup_file_service.dart';
@@ -379,6 +380,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   onTap: (_isBackupInFlight || _isResetInFlight)
                       ? null
                       : _restoreBackupFromFile,
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: Icon(
+                    Icons.eco_outlined,
+                    color: theme.colorScheme.primary,
+                  ),
+                  title: const Text(
+                    'Manage Reading Goals',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    '${appState.activeGoals.length} active · Add, reorder, edit, archive, or reset goals',
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => context.push('/goals'),
                 ),
                 const Divider(height: 1),
                 ListTile(

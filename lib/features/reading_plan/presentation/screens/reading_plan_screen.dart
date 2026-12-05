@@ -13,6 +13,7 @@ import '../../../../core/widgets/botanical_states.dart';
 import '../../../../core/widgets/diamond_marker.dart';
 import '../../../../core/widgets/reading_plan_section.dart';
 import '../../../../l10n/l10n_extensions.dart';
+import '../../../goals/presentation/widgets/active_goal_title_header.dart';
 import '../../application/providers/app_providers.dart';
 import '../../domain/entities/reading_assignment.dart';
 
@@ -49,9 +50,21 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final planAsync = ref.watch(readingPlanProvider);
     final appState = ref.watch(mustardSeedProvider);
+    final activeGoal = appState.activeGoal;
+    final planAsync = ref.watch(activeGoalPlanProvider);
     final theme = Theme.of(context);
+    final availableFilters = activeGoal.supportsSbrMarkers
+        ? _PlanFilter.values
+        : const [
+            _PlanFilter.all,
+            _PlanFilter.unfinished,
+            _PlanFilter.completed,
+            _PlanFilter.bookmarked,
+          ];
+    final effectiveFilter = availableFilters.contains(_filter)
+        ? _filter
+        : _PlanFilter.all;
 
     return Scaffold(
       appBar: AppHeader(
@@ -72,9 +85,7 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
           );
         },
         data: (plan) {
-          final completedIds = appState.completedAssignmentIds
-              .where((id) => plan.assignmentById(id) != null)
-              .toSet();
+          final completedIds = appState.completedAssignmentIdsForPlan(plan);
           final bookmarkedIds = appState.bookmarks
               .map((b) => b.assignmentId)
               .toSet();
@@ -86,7 +97,12 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
                   section: section,
                   assignments: section.assignments
                       .where(
-                        (a) => _matchesFilter(a, completedIds, bookmarkedIds),
+                        (a) => _matchesFilter(
+                          a,
+                          completedIds,
+                          bookmarkedIds,
+                          filterOverride: effectiveFilter,
+                        ),
                       )
                       .toList(),
                 ),
@@ -108,21 +124,26 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
 
           return Column(
             children: [
+              ActiveGoalTitleHeader(
+                goal: activeGoal,
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+              ),
+
               // Filter bar
               SizedBox(
                 height: 48,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  itemCount: _PlanFilter.values.length,
+                  itemCount: availableFilters.length,
                   separatorBuilder: (_, _) => const SizedBox(width: 8),
                   itemBuilder: (context, index) {
-                    final f = _PlanFilter.values[index];
+                    final f = availableFilters[index];
                     return ChoiceChip(
                       label: _buildFilterLabel(f, l10n),
-                      selected: _filter == f,
+                      selected: effectiveFilter == f,
                       onSelected: (_) {
-                        if (_filter == f) return;
+                        if (effectiveFilter == f) return;
                         setState(() => _filter = f);
                         final nextMatchCount = plan.sections
                             .where(
@@ -131,6 +152,7 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
                                   a,
                                   completedIds,
                                   bookmarkedIds,
+                                  filterOverride: f,
                                 ),
                               ),
                             )
@@ -189,7 +211,11 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
                               },
                             ),
                           );
-                          context.push('/reading/${todayAssignment.id}');
+                          context.push(
+                            activeGoal.isDefault
+                                ? '/reading/${todayAssignment.id}'
+                                : '/reading/${activeGoal.id}/${todayAssignment.id}',
+                          );
                         },
                         style: TextButton.styleFrom(
                           minimumSize: const Size(0, 36),
@@ -258,7 +284,11 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
                                   },
                                 ),
                               );
-                              context.push('/reading/${assignment.id}');
+                              context.push(
+                                activeGoal.isDefault
+                                    ? '/reading/${assignment.id}'
+                                    : '/reading/${activeGoal.id}/${assignment.id}',
+                              );
                             },
                           );
                         },
@@ -304,9 +334,11 @@ class _ReadingPlanScreenState extends ConsumerState<ReadingPlanScreen> {
   bool _matchesFilter(
     ReadingAssignment a,
     Set<String> completedIds,
-    Set<String> bookmarkedIds,
-  ) {
-    switch (_filter) {
+    Set<String> bookmarkedIds, {
+    _PlanFilter? filterOverride,
+  }) {
+    final active = filterOverride ?? _filter;
+    switch (active) {
       case _PlanFilter.all:
         return true;
       case _PlanFilter.unfinished:

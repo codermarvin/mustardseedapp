@@ -10,6 +10,8 @@ import '../core/analytics/analytics_service.dart';
 import '../core/widgets/app_bottom_navigation.dart';
 import '../features/garden/presentation/screens/growth_history_screen.dart';
 import '../features/garden/presentation/screens/home_garden_screen.dart';
+import '../features/goals/presentation/screens/goal_builder_screen.dart';
+import '../features/goals/presentation/screens/manage_goals_screen.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/reading/presentation/screens/read_tab_screen.dart';
 import '../features/reading/presentation/screens/reading_detail_screen.dart';
@@ -106,6 +108,29 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/settings',
         builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: '/goals',
+        builder: (context, state) => const ManageGoalsScreen(),
+      ),
+      GoRoute(
+        path: '/goals/new',
+        builder: (context, state) => const GoalBuilderScreen(),
+      ),
+      GoRoute(
+        path: '/goals/:goalId/edit',
+        builder: (context, state) {
+          final goalId = state.pathParameters['goalId'] ?? '';
+          return GoalBuilderScreen(goalId: goalId);
+        },
+      ),
+      GoRoute(
+        path: '/reading/:goalId/:assignmentId',
+        builder: (context, state) {
+          final goalId = state.pathParameters['goalId'] ?? '';
+          final id = state.pathParameters['assignmentId'] ?? '';
+          return ReadingDetailScreen(assignmentId: id, goalId: goalId);
+        },
       ),
       GoRoute(
         path: '/reading/:assignmentId',

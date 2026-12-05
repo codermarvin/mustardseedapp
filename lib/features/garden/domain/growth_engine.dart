@@ -249,31 +249,84 @@ class MustardSeedGrowthEngine {
     return parsed;
   }
 
+  /// Target session count for full mature canopy progression (one-year plan).
+  static const int fullCanopySessions = 364;
+
+  static const List<double> _proportionalStageRatios = [
+    0.0,
+    0.02,
+    0.05,
+    0.15,
+    0.35,
+    0.60,
+    0.85,
+  ];
+
+  /// Computes the 7 growth stage minimum-session thresholds for a goal with
+  /// [totalGoalSessions] total assignments.
+  ///
+  /// For the default One-Year goal (`>= 364` sessions) or when omitted, returns
+  /// the fixed canonical thresholds (`0, 3, 7, 30, 60, 90, 180`). For shorter
+  /// custom goals, scales thresholds proportionally so every plant can reach
+  /// [GrowthStage.matureTree] before goal completion.
+  List<int> stageThresholdsForGoal(int? totalGoalSessions) {
+    if (totalGoalSessions == null ||
+        totalGoalSessions <= 0 ||
+        totalGoalSessions >= fullCanopySessions) {
+      return [for (final s in GrowthStage.values) s.minSessions];
+    }
+
+    final thresholds = <int>[0];
+    for (var i = 1; i < GrowthStage.values.length; i++) {
+      final raw = (_proportionalStageRatios[i] * totalGoalSessions).ceil();
+      final minAllowed = (thresholds[i - 1] + 1).clamp(1, totalGoalSessions);
+      final clamped = raw.clamp(minAllowed, totalGoalSessions);
+      thresholds.add(clamped);
+    }
+    return thresholds;
+  }
+
   /// Calculates the growth stage from lifetime completed reading sessions.
-  GrowthStage stageForSessions(int lifetimeSessions) {
+  GrowthStage stageForSessions(
+    int lifetimeSessions, {
+    int? totalGoalSessions,
+  }) {
+    final thresholds = stageThresholdsForGoal(totalGoalSessions);
     var result = GrowthStage.mustardSeed;
-    for (final stage in GrowthStage.values) {
-      if (lifetimeSessions >= stage.minSessions) {
-        result = stage;
+    for (var i = 0; i < GrowthStage.values.length; i++) {
+      if (lifetimeSessions >= thresholds[i]) {
+        result = GrowthStage.values[i];
       }
     }
     return result;
   }
 
-  /// Target session count for full mature canopy progression (one-year plan).
-  static const int fullCanopySessions = 364;
-
   /// Computes continuous intra-stage progress (`0.0..1.0`) for [lifetimeSessions].
-  StageProgressInfo stageProgressForSessions(int lifetimeSessions) {
+  StageProgressInfo stageProgressForSessions(
+    int lifetimeSessions, {
+    int? totalGoalSessions,
+  }) {
     final safeSessions = lifetimeSessions < 0 ? 0 : lifetimeSessions;
-    final current = stageForSessions(safeSessions);
+    final thresholds = stageThresholdsForGoal(totalGoalSessions);
+    final canopyTarget =
+        (totalGoalSessions != null &&
+            totalGoalSessions > 0 &&
+            totalGoalSessions < fullCanopySessions)
+        ? totalGoalSessions
+        : fullCanopySessions;
+    final current = stageForSessions(
+      safeSessions,
+      totalGoalSessions: totalGoalSessions,
+    );
+    final currentMin = thresholds[current.index];
     final nextIndex = current.index + 1;
 
     if (nextIndex < GrowthStage.values.length) {
       final next = GrowthStage.values[nextIndex];
-      final span = next.minSessions - current.minSessions;
-      final inStage = (safeSessions - current.minSessions).clamp(0, span);
-      final remaining = (next.minSessions - safeSessions).clamp(0, span);
+      final nextMin = thresholds[nextIndex];
+      final span = nextMin - currentMin;
+      final inStage = (safeSessions - currentMin).clamp(0, span);
+      final remaining = (nextMin - safeSessions).clamp(0, span);
       final progress = span > 0 ? (inStage / span).clamp(0.0, 1.0) : 1.0;
       return StageProgressInfo(
         currentStage: current,
@@ -285,10 +338,10 @@ class MustardSeedGrowthEngine {
       );
     }
 
-    // Mature tree continues filling out canopy & blossoms from 180 to 364 sessions.
-    final span = fullCanopySessions - current.minSessions;
-    final inStage = (safeSessions - current.minSessions).clamp(0, span);
-    final remaining = (fullCanopySessions - safeSessions).clamp(0, span);
+    // Mature tree continues filling out canopy & blossoms until full canopy target.
+    final span = canopyTarget - currentMin;
+    final inStage = (safeSessions - currentMin).clamp(0, span);
+    final remaining = (canopyTarget - safeSessions).clamp(0, span);
     final progress = span > 0 ? (inStage / span).clamp(0.0, 1.0) : 1.0;
     return StageProgressInfo(
       currentStage: current,
@@ -352,6 +405,8 @@ class MustardSeedGrowthEngine {
     required UserGrowthState currentState,
     required int chaptersRead,
     required DateTime completedAt,
+    int? totalGoalSessions,
+    int sessionsDelta = 1,
   }) {
     final safeChaptersRead = chaptersRead < 0 ? 0 : chaptersRead;
     final evaluated = evaluateForDate(currentState, completedAt);
@@ -407,12 +462,17 @@ class MustardSeedGrowthEngine {
     final newLongestStreak = newStreak > currentState.longestStreak
         ? newStreak
         : currentState.longestStreak;
-    final newLifetimeSessions = currentState.lifetimeSessions + 1;
+    final safeSessionsDelta = sessionsDelta < 1 ? 1 : sessionsDelta;
+    final newLifetimeSessions =
+        currentState.lifetimeSessions + safeSessionsDelta;
     final newLifetimeChapters =
         currentState.lifetimeChapters + safeChaptersRead;
 
     final previousStage = GrowthStage.fromIndex(currentState.stageIndex);
-    final newStage = stageForSessions(newLifetimeSessions);
+    final newStage = stageForSessions(
+      newLifetimeSessions,
+      totalGoalSessions: totalGoalSessions,
+    );
     final stageUpgraded = newStage.index > previousStage.index;
 
     final alreadyUnlocked = currentState.unlockedMilestoneIds.toSet();

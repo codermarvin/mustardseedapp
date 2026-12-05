@@ -10,12 +10,16 @@ import '../../../../core/config/store_config.dart';
 import '../../../../core/database/backup_file_service.dart';
 import '../../../../core/database/hive_models.dart';
 import '../../../../core/database/hive_user_data_repository.dart';
+import '../../../../core/theme/goal_colors.dart';
 import '../../../bible/data/bible_audio_availability_service.dart';
 import '../../../bible/data/wol_language_service.dart';
 import '../../../bible/domain/bible_resource_service.dart';
 import '../../../bible/domain/bible_version.dart';
 import '../../../bible/domain/wol_language.dart';
 import '../../../garden/domain/growth_engine.dart';
+import '../../../garden/domain/plant_species.dart';
+import '../../../goals/domain/entities/reading_goal.dart';
+import '../../../goals/domain/goal_plan_resolver.dart';
 import '../../../notifications/data/reminder_service.dart';
 import '../../../reading/data/speech_dictation_service.dart';
 import '../../../review/data/in_app_review_service.dart';
@@ -117,6 +121,9 @@ class MustardSeedAppState {
     required this.growthState,
     required this.completedAssignmentIds,
     this.readChaptersByAssignment = const {},
+    this.readChapterKeys = const {},
+    this.goals = const [],
+    this.growthStatesByGoal = const {},
     required this.milestones,
     required this.readingHistory,
     required this.streakRecords,
@@ -130,12 +137,90 @@ class MustardSeedAppState {
   final UserGrowthState growthState;
   final Set<String> completedAssignmentIds;
   final Map<String, Set<String>> readChaptersByAssignment;
+  final Set<String> readChapterKeys;
+  final List<ReadingGoal> goals;
+  final Map<String, UserGrowthState> growthStatesByGoal;
   final List<GrowthMilestone> milestones;
   final List<ReadingHistory> readingHistory;
   final List<StreakRecord> streakRecords;
   final List<Bookmark> bookmarks;
   final List<Reflection> reflections;
   final MustardSeedGrowthEngine growthEngine;
+
+  List<ReadingGoal> get activeGoals =>
+      goals.where((g) => g.isActive).toList(growable: false);
+
+  List<ReadingGoal> get archivedGoals =>
+      goals.where((g) => g.isArchived).toList(growable: false);
+
+  ReadingGoal get activeGoal {
+    final active = activeGoals;
+    for (final g in active) {
+      if (g.id == profile.activeGoalId) return g;
+    }
+    if (active.isNotEmpty) return active.first;
+    if (goals.isNotEmpty) return goals.first;
+    return ReadingGoal.defaultOneYear(createdAt: profile.createdAt);
+  }
+
+  ReadingGoal? goalById(String goalId) {
+    for (final g in goals) {
+      if (g.id == goalId) return g;
+    }
+    return null;
+  }
+
+  UserGrowthState growthStateForGoal(String goalId) =>
+      growthStatesByGoal[goalId] ??
+      (goalId == activeGoal.id ? growthState : const UserGrowthState());
+
+  GrowthStage growthStageForGoal(String goalId, {int? totalGoalSessions}) {
+    final gs = growthStateForGoal(goalId);
+    if (totalGoalSessions != null) {
+      return growthEngine.stageForSessions(
+        gs.lifetimeSessions,
+        totalGoalSessions: totalGoalSessions,
+      );
+    }
+    return GrowthStage.fromIndex(gs.stageIndex);
+  }
+
+  PlantCondition plantConditionForGoal(String goalId) =>
+      PlantCondition.fromIndex(growthStateForGoal(goalId).conditionIndex);
+
+  StageProgressInfo stageProgressForGoal(
+    String goalId, {
+    int? totalGoalSessions,
+  }) => growthEngine.stageProgressForSessions(
+    growthStateForGoal(goalId).lifetimeSessions,
+    totalGoalSessions: totalGoalSessions,
+  );
+
+  bool hasCompletedGoalToday(String goalId) {
+    final todayKey = MustardSeedGrowthEngine.toLocalDateKey(DateTime.now());
+    return growthStateForGoal(goalId).lastCompletedDateKey == todayKey;
+  }
+
+  int get wholeGardenUniqueChaptersRead => readChapterKeys.length;
+
+  int get wholeGardenTotalSessions =>
+      readingHistory.fold<int>(0, (sum, h) => sum + h.sessionIds.length);
+
+  int get wholeGardenBestCurrentStreak {
+    var best = growthState.currentStreak;
+    for (final gs in growthStatesByGoal.values) {
+      if (gs.currentStreak > best) best = gs.currentStreak;
+    }
+    return best;
+  }
+
+  int get wholeGardenLongestStreak {
+    var best = growthState.longestStreak;
+    for (final gs in growthStatesByGoal.values) {
+      if (gs.longestStreak > best) best = gs.longestStreak;
+    }
+    return best;
+  }
 
   GrowthStage get growthStage => GrowthStage.fromIndex(growthState.stageIndex);
   PlantCondition get plantCondition =>
@@ -146,20 +231,43 @@ class MustardSeedAppState {
   bool isCompleted(String assignmentId) =>
       completedAssignmentIds.contains(assignmentId);
 
+  bool isAssignmentCompleted(ReadingAssignment assignment) =>
+      GoalPlanResolver.isAssignmentCompleted(
+        assignment: assignment,
+        readChapterKeys: readChapterKeys,
+        completedAssignmentIds: completedAssignmentIds,
+      );
+
+  Set<String> completedAssignmentIdsForPlan(ReadingPlan plan) =>
+      GoalPlanResolver.completedAssignmentIdsForPlan(
+        plan: plan,
+        readChapterKeys: readChapterKeys,
+        completedAssignmentIds: completedAssignmentIds,
+      );
+
   bool isChapterRead(String assignmentId, String book, int chapter) {
     if (isCompleted(assignmentId)) return true;
     final key = ReadingProgress.chapterKey(book, chapter);
+    final isSplitPsalm =
+        assignmentId == GoalPlanResolver.psalm119Part1Id ||
+        assignmentId == GoalPlanResolver.psalm119Part2Id;
+    if (!isSplitPsalm && readChapterKeys.contains(key)) {
+      return true;
+    }
+    if (isSplitPsalm &&
+        key == ReadingProgress.chapterKey('Psalms', 119) &&
+        readChapterKeys.contains(key)) {
+      return true;
+    }
     return readChaptersByAssignment[assignmentId]?.contains(key) ?? false;
   }
 
   int readChapterCountFor(ReadingAssignment assignment) {
-    if (isCompleted(assignment.id)) return assignment.totalChapters;
-    final readSet = readChaptersByAssignment[assignment.id];
-    if (readSet == null || readSet.isEmpty) return 0;
+    if (isAssignmentCompleted(assignment)) return assignment.totalChapters;
     var count = 0;
     for (final reading in assignment.readings) {
       for (final ch in reading.chapters) {
-        if (readSet.contains(ReadingProgress.chapterKey(reading.book, ch))) {
+        if (isChapterRead(assignment.id, reading.book, ch)) {
           count++;
         }
       }
@@ -177,10 +285,14 @@ class MustardSeedAppState {
     return null;
   }
 
-  /// Whether the user has completed at least one scheduled reading on [date].
+  /// Whether the user has completed at least one scheduled reading on [date]
+  /// across any goal.
   bool hasCompletedReadingOnDate(DateTime date) {
     final dateKey = MustardSeedGrowthEngine.toLocalDateKey(date);
     if (growthState.lastCompletedDateKey == dateKey) return true;
+    for (final gs in growthStatesByGoal.values) {
+      if (gs.lastCompletedDateKey == dateKey) return true;
+    }
     return readingHistory.any(
       (entry) => entry.localDateKey == dateKey && entry.sessionIds.isNotEmpty,
     );
@@ -284,6 +396,7 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
     required HiveUserDataRepository repository,
     required MustardSeedGrowthEngine growthEngine,
     required ReminderService reminderService,
+    ReadingPlanRepository? readingPlanRepository,
     BackupFileService backupFileService = const FilePickerBackupFileService(),
     InAppReviewService? inAppReviewService,
     InAppReviewPolicy inAppReviewPolicy = const InAppReviewPolicy(),
@@ -291,6 +404,7 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
   }) : _repo = repository,
        _engine = growthEngine,
        _reminders = reminderService,
+       _planRepo = readingPlanRepository ?? JsonReadingPlanRepository(),
        _backupFiles = backupFileService,
        _reviewService = inAppReviewService ?? PlatformInAppReviewService(),
        _reviewPolicy = inAppReviewPolicy,
@@ -302,6 +416,7 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
   final HiveUserDataRepository _repo;
   final MustardSeedGrowthEngine _engine;
   final ReminderService _reminders;
+  final ReadingPlanRepository _planRepo;
   final BackupFileService _backupFiles;
   final InAppReviewService _reviewService;
   final InAppReviewPolicy _reviewPolicy;
@@ -359,16 +474,33 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
     HiveUserDataRepository repo,
     MustardSeedGrowthEngine engine,
   ) {
-    final evaluatedGrowth = engine.evaluateForDate(
-      repo.getGrowthState(),
-      DateTime.now(),
-    );
+    final now = DateTime.now();
+    final profile = repo.getProfile();
+    final goals = repo.getGoals();
+    final rawGrowthMap = repo.getAllGrowthStates();
+    final evaluatedGrowthMap = <String, UserGrowthState>{
+      for (final entry in rawGrowthMap.entries)
+        entry.key: engine.evaluateForDate(entry.value, now),
+    };
+    final activeGoals = goals.where((g) => g.isActive).toList(growable: false);
+    final activeGoalId = activeGoals.any((g) => g.id == profile.activeGoalId)
+        ? profile.activeGoalId
+        : (activeGoals.isNotEmpty
+              ? activeGoals.first.id
+              : ReadingGoal.defaultOneYearGoalId);
+    final activeGrowth =
+        evaluatedGrowthMap[activeGoalId] ??
+        engine.evaluateForDate(repo.getGrowthState(goalId: activeGoalId), now);
+
     return MustardSeedAppState(
-      profile: repo.getProfile(),
+      profile: profile,
       settings: repo.getSettings(),
-      growthState: evaluatedGrowth,
+      growthState: activeGrowth,
       completedAssignmentIds: repo.getCompletedAssignmentIds(),
       readChaptersByAssignment: repo.getReadChaptersByAssignment(),
+      readChapterKeys: repo.getReadChapterKeys(),
+      goals: goals,
+      growthStatesByGoal: evaluatedGrowthMap,
       milestones: repo.getMilestones(),
       readingHistory: repo.getReadingHistory(),
       streakRecords: repo.getStreakRecords(),
@@ -534,9 +666,21 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
 
       await _repo.runAtomic(() async {
         final currentProfile = _repo.getProfile();
+        final existingDefault = _repo.getGoalById(
+          ReadingGoal.defaultOneYearGoalId,
+        );
+        if (existingDefault == null ||
+            !_repo.getGoals().any(
+              (g) => g.id == ReadingGoal.defaultOneYearGoalId,
+            )) {
+          await _repo.saveGoal(
+            ReadingGoal.defaultOneYear(createdAt: currentProfile.createdAt),
+          );
+        }
         final updatedProfile = currentProfile.copyWith(
           onboardingCompleted: true,
           selectedPlanId: selectedPlanId,
+          activeGoalId: ReadingGoal.defaultOneYearGoalId,
           displayName: normalizedName,
         );
         final freshSettings = _repo.getSettings();
@@ -618,16 +762,19 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
     return trimmed.substring(0, maxDisplayNameLength).trimRight();
   }
 
-  /// Marks [assignment] completed, updates Hive, recalculates streaks & growth,
-  /// and serializes concurrent calls to prevent lost growth state.
+  /// Marks [assignment] completed, updates Hive, syncs canonical chapters across
+  /// overlapping goals, recalculates streaks & proportional growth, and
+  /// serializes concurrent calls to prevent lost growth state.
   Future<CompletionFeedback> completeAssignment(
     ReadingAssignment assignment, {
+    String? goalId,
     DateTime? completedAt,
     ReadingActionSource source = ReadingActionSource.readingDetail,
   }) {
     return _enqueueWrite(
       () => _completeAssignmentImpl(
         assignment,
+        goalId: goalId,
         completedAt: completedAt,
         source: source,
       ),
@@ -684,15 +831,36 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
     return count;
   }
 
+  Future<ReadingPlan?> _loadBasePlanSafe() async {
+    try {
+      return await _planRepo.loadPlan();
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<CompletionFeedback> _completeAssignmentImpl(
     ReadingAssignment assignment, {
+    String? goalId,
     DateTime? completedAt,
     ReadingActionSource source = ReadingActionSource.readingDetail,
   }) async {
     final now = completedAt ?? DateTime.now();
     final dateKey = MustardSeedGrowthEngine.toLocalDateKey(now);
+    final targetGoalId = goalId ?? _repo.getProfile().activeGoalId;
     final completedIdsBefore = _repo.getCompletedAssignmentIds();
     final readChaptersBefore = _repo.getReadChaptersByAssignment();
+    final readChapterKeysBefore = _repo.getReadChapterKeys();
+
+    final alreadyCompletedViaSync = GoalPlanResolver.isAssignmentCompleted(
+      assignment: assignment,
+      readChapterKeys: readChapterKeysBefore,
+      completedAssignmentIds: completedIdsBefore,
+    );
+    if (alreadyCompletedViaSync) {
+      return const CompletionFeedback(newlyCompleted: false);
+    }
+
     final allChaptersCheckedPrior =
         assignment.totalChapters > 0 &&
         _readChapterCountFromMap(
@@ -702,13 +870,37 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
             ) >=
             assignment.totalChapters;
 
-    final allChapterKeys = <String>[
-      for (final reading in assignment.readings)
-        for (final chapter in reading.chapters)
-          ReadingProgress.chapterKey(reading.book, chapter),
-    ];
+    final allChapterKeys = GoalPlanResolver.chapterKeysForAssignment(
+      assignment,
+    );
 
-    final previousState = _repo.getGrowthState();
+    final goals = _repo.getGoals();
+    final activeGoals = goals.where((g) => g.isActive).toList(growable: false);
+    final targetGoal = _repo.getGoalById(targetGoalId);
+    final needsMultiGoalPlanResolution =
+        activeGoals.length > 1 || !(targetGoal?.isDefault ?? true);
+    final basePlan = needsMultiGoalPlanResolution
+        ? await _loadBasePlanSafe()
+        : null;
+    final resolvedPlansByGoal = <String, ReadingPlan>{};
+    final completedCountsBeforeByGoal = <String, int>{};
+    if (basePlan != null) {
+      for (final g in activeGoals) {
+        final plan = GoalPlanResolver.resolve(goal: g, basePlan: basePlan);
+        resolvedPlansByGoal[g.id] = plan;
+        completedCountsBeforeByGoal[g.id] =
+            GoalPlanResolver.completedAssignmentIdsForPlan(
+              plan: plan,
+              readChapterKeys: readChapterKeysBefore,
+              completedAssignmentIds: completedIdsBefore,
+            ).length;
+      }
+    }
+
+    final targetPlanTotalSessions = (targetGoal?.isDefault ?? true)
+        ? null
+        : resolvedPlansByGoal[targetGoalId]?.totalAssignments;
+    final previousState = _repo.getGrowthState(goalId: targetGoalId);
     final selectedPlanId = _repo.getProfile().selectedPlanId;
     final chaptersToCredit = _chaptersToCredit(
       assignment,
@@ -722,6 +914,7 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
       currentState: previousState,
       chaptersRead: chaptersToCredit,
       completedAt: now,
+      totalGoalSessions: targetPlanTotalSessions,
     );
 
     final bool recorded;
@@ -730,7 +923,9 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
         final marked = await _repo.markAssignmentCompleted(
           planId: selectedPlanId,
           assignmentId: assignment.id,
-          chaptersCount: assignment.totalChapters,
+          chaptersCount: chaptersToCredit > 0
+              ? chaptersToCredit
+              : assignment.totalChapters,
           completedAt: now,
           localDateKey: dateKey,
           readChapters: allChapterKeys,
@@ -739,10 +934,46 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
           return false;
         }
 
-        await _repo.saveGrowthState(growthResult.updatedState);
+        await _repo.saveGrowthState(
+          growthResult.updatedState,
+          goalId: targetGoalId,
+        );
 
         for (final milestone in growthResult.newlyUnlockedMilestones) {
           await _repo.saveMilestone(milestone);
+        }
+
+        // Sync growth for any other active goals that gained newly completed
+        // assignments via shared chapter progress.
+        if (basePlan != null) {
+          final updatedReadChapters = _repo.getReadChapterKeys();
+          final updatedCompletedIds = _repo.getCompletedAssignmentIds();
+          for (final g in activeGoals) {
+            if (g.id == targetGoalId) continue;
+            final otherPlan = resolvedPlansByGoal[g.id];
+            if (otherPlan == null) continue;
+            final afterCount = GoalPlanResolver.completedAssignmentIdsForPlan(
+              plan: otherPlan,
+              readChapterKeys: updatedReadChapters,
+              completedAssignmentIds: updatedCompletedIds,
+            ).length;
+            final beforeCount = completedCountsBeforeByGoal[g.id] ?? 0;
+            final delta = afterCount - beforeCount;
+            if (delta > 0) {
+              final otherPrev = _repo.getGrowthState(goalId: g.id);
+              final otherResult = _engine.recordCompletedSession(
+                currentState: otherPrev,
+                chaptersRead: chaptersToCredit,
+                completedAt: now,
+                totalGoalSessions: otherPlan.totalAssignments,
+                sessionsDelta: delta,
+              );
+              await _repo.saveGrowthState(
+                otherResult.updatedState,
+                goalId: g.id,
+              );
+            }
+          }
         }
 
         // Store one StreakRecord per contiguous streak span by updating the active span.
@@ -757,9 +988,24 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
         await _repo.saveStreakRecord(streakRecord);
 
         final freshSettings = _repo.getSettings();
-        if (freshSettings.lastOpenedAssignmentId == assignment.id) {
+        final updatedLastByGoal = Map<String, String>.from(
+          freshSettings.lastOpenedAssignmentByGoal,
+        );
+        var settingsChanged = false;
+        if (updatedLastByGoal[targetGoalId] == assignment.id) {
+          updatedLastByGoal.remove(targetGoalId);
+          settingsChanged = true;
+        }
+        final clearLegacy =
+            freshSettings.lastOpenedAssignmentId == assignment.id;
+        if (settingsChanged || clearLegacy) {
           await _repo.saveSettings(
-            freshSettings.copyWith(clearLastOpenedAssignment: true),
+            freshSettings.copyWith(
+              clearLastOpenedAssignment: clearLegacy,
+              lastOpenedAssignmentByGoal: Map<String, String>.unmodifiable(
+                updatedLastByGoal,
+              ),
+            ),
           );
         }
         return true;
@@ -927,15 +1173,413 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
     );
   }
 
-  Future<void> setLastOpenedAssignment(String assignmentId) {
+  Future<void> setLastOpenedAssignment(String assignmentId, {String? goalId}) {
     return _enqueueWrite(() async {
+      final targetGoalId = goalId ?? _repo.getProfile().activeGoalId;
       final currentSettings = _repo.getSettings();
-      if (currentSettings.lastOpenedAssignmentId == assignmentId) return;
+      final existingForGoal = currentSettings.lastOpenedAssignmentForGoal(
+        targetGoalId,
+      );
+      if (existingForGoal == assignmentId &&
+          (targetGoalId != ReadingGoal.defaultOneYearGoalId ||
+              currentSettings.lastOpenedAssignmentId == assignmentId)) {
+        return;
+      }
+      final updatedMap = Map<String, String>.from(
+        currentSettings.lastOpenedAssignmentByGoal,
+      )..[targetGoalId] = assignmentId;
       await _repo.saveSettings(
-        currentSettings.copyWith(lastOpenedAssignmentId: assignmentId),
+        currentSettings.copyWith(
+          lastOpenedAssignmentId:
+              targetGoalId == ReadingGoal.defaultOneYearGoalId
+              ? assignmentId
+              : currentSettings.lastOpenedAssignmentId,
+          lastOpenedAssignmentByGoal: Map<String, String>.unmodifiable(
+            updatedMap,
+          ),
+        ),
       );
       if (!mounted) return;
       _refreshState();
+    });
+  }
+
+  // --- Multi-Goal Management ---
+
+  Future<void> setActiveGoal(String goalId) {
+    return _enqueueWrite(() async {
+      final goal = _repo.getGoalById(goalId);
+      if (goal == null || goal.isArchived) return;
+      final profile = _repo.getProfile();
+      if (profile.activeGoalId == goalId) return;
+      await _repo.saveProfile(profile.copyWith(activeGoalId: goalId));
+      if (!mounted) return;
+      _refreshState();
+      unawaited(
+        _analytics.logEvent(
+          AnalyticsEventNames.goalSwitched,
+          parameters: {
+            'source_type': goal.sourceType.id,
+            'active_goal_count': state.activeGoals.length,
+          },
+        ),
+      );
+    });
+  }
+
+  Future<ReadingGoal> createGoal({
+    required String title,
+    required GoalSourceType sourceType,
+    required List<String> orderedItemIds,
+    int chaptersPerDay = ReadingGoal.defaultChaptersPerDay,
+    String plantSpeciesId = 'mustard_seed',
+    String colorId = GoalColors.defaultColorId,
+    bool setActive = true,
+  }) {
+    return _enqueueWrite(() async {
+      final trimmedTitle = title.trim();
+      final normalizedTitle = trimmedTitle.length > ReadingGoal.maxTitleLength
+          ? trimmedTitle.substring(0, ReadingGoal.maxTitleLength).trimRight()
+          : trimmedTitle;
+      final existingGoals = _repo.getGoals();
+      final nextSortOrder = existingGoals.isEmpty
+          ? 0
+          : existingGoals
+                    .map((g) => g.sortOrder)
+                    .reduce((a, b) => a > b ? a : b) +
+                1;
+      final now = DateTime.now();
+      final newGoal = ReadingGoal(
+        id: 'goal_${now.microsecondsSinceEpoch}',
+        title: normalizedTitle.isEmpty ? 'Reading Goal' : normalizedTitle,
+        sourceType: sourceType,
+        orderedItemIds: List<String>.unmodifiable(orderedItemIds),
+        chaptersPerDay: chaptersPerDay.clamp(
+          ReadingGoal.minChaptersPerDay,
+          ReadingGoal.maxChaptersPerDay,
+        ),
+        plantSpeciesId: PlantSpecies.isValidId(plantSpeciesId)
+            ? plantSpeciesId
+            : PlantSpecies.defaultSpecies.id,
+        colorId: GoalColors.isValidId(colorId)
+            ? colorId
+            : GoalColors.defaultColorId,
+        createdAt: now,
+        sortOrder: nextSortOrder,
+        isDefault: false,
+      );
+
+      // Initialize growth state to reflect any already-synced completed assignments.
+      final basePlan = await _loadBasePlanSafe();
+      var initialGrowth = const UserGrowthState();
+      if (basePlan != null) {
+        final resolvedPlan = GoalPlanResolver.resolve(
+          goal: newGoal,
+          basePlan: basePlan,
+        );
+        final alreadyCompletedCount =
+            GoalPlanResolver.completedAssignmentIdsForPlan(
+              plan: resolvedPlan,
+              readChapterKeys: _repo.getReadChapterKeys(),
+              completedAssignmentIds: _repo.getCompletedAssignmentIds(),
+            ).length;
+        if (alreadyCompletedCount > 0) {
+          final stage = _engine.stageForSessions(
+            alreadyCompletedCount,
+            totalGoalSessions: resolvedPlan.totalAssignments,
+          );
+          initialGrowth = UserGrowthState(
+            stageIndex: stage.index,
+            conditionIndex: PlantCondition.healthy.index,
+            lifetimeSessions: alreadyCompletedCount,
+          );
+        }
+      }
+
+      await _repo.runAtomic(() async {
+        await _repo.saveGoal(newGoal);
+        await _repo.saveGrowthState(initialGrowth, goalId: newGoal.id);
+        if (setActive) {
+          final profile = _repo.getProfile();
+          await _repo.saveProfile(profile.copyWith(activeGoalId: newGoal.id));
+        }
+      });
+
+      if (mounted) {
+        _refreshState();
+      }
+      unawaited(
+        _analytics.logEvent(
+          AnalyticsEventNames.goalCreated,
+          parameters: {
+            'source_type': newGoal.sourceType.id,
+            'item_count': newGoal.orderedItemIds.length,
+            'chapters_per_day': newGoal.chaptersPerDay,
+            'color_id': newGoal.colorId,
+            'plant_species': newGoal.plantSpeciesId,
+          },
+        ),
+      );
+      return newGoal;
+    });
+  }
+
+  Future<void> updateGoal(ReadingGoal updatedGoal) {
+    return _enqueueWrite(() async {
+      final existing = _repo.getGoalById(updatedGoal.id);
+      if (existing == null) return;
+      final trimmedTitle = updatedGoal.title.trim();
+      final normalized = updatedGoal.copyWith(
+        title: trimmedTitle.isEmpty
+            ? existing.title
+            : (trimmedTitle.length > ReadingGoal.maxTitleLength
+                  ? trimmedTitle
+                        .substring(0, ReadingGoal.maxTitleLength)
+                        .trimRight()
+                  : trimmedTitle),
+      );
+
+      final basePlan = await _loadBasePlanSafe();
+      await _repo.runAtomic(() async {
+        await _repo.saveGoal(normalized);
+        if (basePlan != null) {
+          final resolvedPlan = GoalPlanResolver.resolve(
+            goal: normalized,
+            basePlan: basePlan,
+          );
+          final syncedCompletedCount =
+              GoalPlanResolver.completedAssignmentIdsForPlan(
+                plan: resolvedPlan,
+                readChapterKeys: _repo.getReadChapterKeys(),
+                completedAssignmentIds: _repo.getCompletedAssignmentIds(),
+              ).length;
+          final currentGrowth = _repo.getGrowthState(goalId: normalized.id);
+          final effectiveSessions = syncedCompletedCount;
+          final updatedStage = _engine.stageForSessions(
+            effectiveSessions,
+            totalGoalSessions: resolvedPlan.totalAssignments,
+          );
+          await _repo.saveGrowthState(
+            currentGrowth.copyWith(
+              stageIndex: updatedStage.index,
+              lifetimeSessions: effectiveSessions,
+            ),
+            goalId: normalized.id,
+          );
+        }
+      });
+
+      if (mounted) {
+        _refreshState();
+      }
+      unawaited(
+        _analytics.logEvent(
+          AnalyticsEventNames.goalUpdated,
+          parameters: {
+            'source_type': normalized.sourceType.id,
+            'item_count': normalized.orderedItemIds.length,
+            'chapters_per_day': normalized.chaptersPerDay,
+            'color_id': normalized.colorId,
+          },
+        ),
+      );
+    });
+  }
+
+  Future<bool> archiveGoal(String goalId) {
+    return _enqueueWrite(() async {
+      final goals = _repo.getGoals();
+      final activeGoals = goals.where((g) => g.isActive).toList();
+      if (activeGoals.length <= 1) return false;
+      final target = _repo.getGoalById(goalId);
+      if (target == null || target.isArchived) return false;
+
+      final remainingActive = activeGoals
+          .where((g) => g.id != goalId)
+          .toList();
+      await _repo.runAtomic(() async {
+        await _repo.saveGoal(target.copyWith(archivedAt: DateTime.now()));
+        final profile = _repo.getProfile();
+        if (profile.activeGoalId == goalId && remainingActive.isNotEmpty) {
+          await _repo.saveProfile(
+            profile.copyWith(activeGoalId: remainingActive.first.id),
+          );
+        }
+      });
+
+      if (mounted) {
+        _refreshState();
+      }
+      unawaited(
+        _analytics.logEvent(
+          AnalyticsEventNames.goalArchived,
+          parameters: {'is_default': target.isDefault},
+        ),
+      );
+      return true;
+    });
+  }
+
+  Future<void> unarchiveGoal(String goalId, {bool setActive = true}) {
+    return _enqueueWrite(() async {
+      final target = _repo.getGoalById(goalId);
+      if (target == null || target.isActive) return;
+
+      await _repo.runAtomic(() async {
+        await _repo.saveGoal(target.copyWith(clearArchivedAt: true));
+        if (setActive) {
+          final profile = _repo.getProfile();
+          await _repo.saveProfile(profile.copyWith(activeGoalId: goalId));
+        }
+      });
+
+      if (mounted) {
+        _refreshState();
+      }
+      unawaited(
+        _analytics.logEvent(
+          AnalyticsEventNames.goalUnarchived,
+          parameters: {'is_default': target.isDefault},
+        ),
+      );
+    });
+  }
+
+  Future<bool> deleteGoal(String goalId) {
+    return _enqueueWrite(() async {
+      final target = _repo.getGoalById(goalId);
+      if (target == null || target.isDefault) return false;
+      final activeGoals = _repo.getGoals().where((g) => g.isActive).toList();
+      if (target.isActive && activeGoals.length <= 1) return false;
+
+      final remainingActive = activeGoals
+          .where((g) => g.id != goalId)
+          .toList();
+      await _repo.runAtomic(() async {
+        await _repo.deleteGoal(goalId);
+        final profile = _repo.getProfile();
+        if (profile.activeGoalId == goalId && remainingActive.isNotEmpty) {
+          await _repo.saveProfile(
+            profile.copyWith(activeGoalId: remainingActive.first.id),
+          );
+        }
+        final settings = _repo.getSettings();
+        if (settings.lastOpenedAssignmentByGoal.containsKey(goalId)) {
+          final nextMap = Map<String, String>.from(
+            settings.lastOpenedAssignmentByGoal,
+          )..remove(goalId);
+          await _repo.saveSettings(
+            settings.copyWith(
+              lastOpenedAssignmentByGoal: Map<String, String>.unmodifiable(
+                nextMap,
+              ),
+            ),
+          );
+        }
+      });
+
+      if (mounted) {
+        _refreshState();
+      }
+      unawaited(
+        _analytics.logEvent(
+          AnalyticsEventNames.goalDeleted,
+          parameters: {'source_type': target.sourceType.id},
+        ),
+      );
+      return true;
+    });
+  }
+
+  /// Resets progress for [goalId].
+  ///
+  /// When [clearSharedChapters] is false, resets only this goal's plant growth
+  /// and streak while preserving shared canonical chapter progress.
+  /// When [clearSharedChapters] is true, also clears this goal's chapters from
+  /// shared progress and re-evaluates affected goals' stages.
+  Future<void> resetGoalProgress(
+    String goalId, {
+    required bool clearSharedChapters,
+  }) {
+    return _enqueueWrite(() async {
+      final target = _repo.getGoalById(goalId);
+      if (target == null) return;
+      final basePlan = await _loadBasePlanSafe();
+
+      await _repo.runAtomic(() async {
+        await _repo.resetGoalGrowthState(goalId);
+        final settings = _repo.getSettings();
+        final nextMap = Map<String, String>.from(
+          settings.lastOpenedAssignmentByGoal,
+        )..remove(goalId);
+        await _repo.saveSettings(
+          settings.copyWith(
+            clearLastOpenedAssignment:
+                goalId == ReadingGoal.defaultOneYearGoalId,
+            lastOpenedAssignmentByGoal: Map<String, String>.unmodifiable(
+              nextMap,
+            ),
+          ),
+        );
+
+        if (clearSharedChapters && basePlan != null) {
+          final targetPlan = GoalPlanResolver.resolve(
+            goal: target,
+            basePlan: basePlan,
+          );
+          final chapterKeys = GoalPlanResolver.chapterKeysForPlan(targetPlan);
+          final assignmentIds = targetPlan.allAssignments
+              .map((a) => a.id)
+              .toSet();
+          await _repo.clearChaptersAndProgressForGoal(
+            chapterKeys: chapterKeys,
+            assignmentIds: assignmentIds,
+          );
+
+          // Re-sync stage counts for remaining goals that shared chapters.
+          final remainingChapters = _repo.getReadChapterKeys();
+          final remainingAssignments = _repo.getCompletedAssignmentIds();
+          for (final g in _repo.getGoals()) {
+            if (g.id == goalId) continue;
+            final otherPlan = GoalPlanResolver.resolve(
+              goal: g,
+              basePlan: basePlan,
+            );
+            final syncedCount = GoalPlanResolver.completedAssignmentIdsForPlan(
+              plan: otherPlan,
+              readChapterKeys: remainingChapters,
+              completedAssignmentIds: remainingAssignments,
+            ).length;
+            final otherGrowth = _repo.getGrowthState(goalId: g.id);
+            if (syncedCount < otherGrowth.lifetimeSessions) {
+              final nextStage = _engine.stageForSessions(
+                syncedCount,
+                totalGoalSessions: otherPlan.totalAssignments,
+              );
+              await _repo.saveGrowthState(
+                otherGrowth.copyWith(
+                  stageIndex: nextStage.index,
+                  lifetimeSessions: syncedCount,
+                ),
+                goalId: g.id,
+              );
+            }
+          }
+        }
+      });
+
+      if (mounted) {
+        _refreshState();
+      }
+      unawaited(
+        _analytics.logEvent(
+          AnalyticsEventNames.goalProgressReset,
+          parameters: {
+            'clear_shared_chapters': clearSharedChapters,
+            'is_default': target.isDefault,
+          },
+        ),
+      );
     });
   }
 
@@ -1758,9 +2402,52 @@ final mustardSeedProvider =
         repository: ref.watch(userDataRepositoryProvider),
         growthEngine: ref.watch(growthEngineProvider),
         reminderService: ref.watch(reminderServiceProvider),
+        readingPlanRepository: ref.watch(readingPlanRepositoryProvider),
         backupFileService: ref.watch(backupFileServiceProvider),
         inAppReviewService: ref.watch(inAppReviewServiceProvider),
         inAppReviewPolicy: ref.watch(inAppReviewPolicyProvider),
         analyticsService: ref.watch(analyticsServiceProvider),
       );
     });
+
+/// Resolves the ordered [ReadingPlan] for any [ReadingGoal] ID.
+final resolvedPlanForGoalProvider =
+    Provider.family<AsyncValue<ReadingPlan>, String>((ref, goalId) {
+      final basePlanAsync = ref.watch(readingPlanProvider);
+      final appState = ref.watch(mustardSeedProvider);
+      final goal = appState.goalById(goalId) ?? appState.activeGoal;
+      return basePlanAsync.whenData(
+        (basePlan) => GoalPlanResolver.resolve(goal: goal, basePlan: basePlan),
+      );
+    });
+
+/// Convenience provider for the currently active goal's resolved [ReadingPlan].
+final activeGoalPlanProvider = Provider<AsyncValue<ReadingPlan>>((ref) {
+  final activeGoalId = ref.watch(
+    mustardSeedProvider.select((s) => s.activeGoal.id),
+  );
+  return ref.watch(resolvedPlanForGoalProvider(activeGoalId));
+});
+
+/// Ephemeral goal ID currently being viewed in the UI (tapping a goal pill).
+/// Does not modify the persisted Active goal (`UserProfile.activeGoalId`).
+final viewedGoalIdProvider = StateProvider<String?>((ref) => null);
+
+/// Resolves the currently viewed [ReadingGoal], falling back to the persisted
+/// Active goal when unset or when the previously viewed goal is no longer active.
+final viewedGoalProvider = Provider<ReadingGoal>((ref) {
+  final appState = ref.watch(mustardSeedProvider);
+  final selectedId = ref.watch(viewedGoalIdProvider);
+  if (selectedId != null) {
+    for (final g in appState.activeGoals) {
+      if (g.id == selectedId) return g;
+    }
+  }
+  return appState.activeGoal;
+});
+
+/// Resolved [ReadingPlan] for the currently viewed goal.
+final viewedGoalPlanProvider = Provider<AsyncValue<ReadingPlan>>((ref) {
+  final viewedGoalId = ref.watch(viewedGoalProvider.select((g) => g.id));
+  return ref.watch(resolvedPlanForGoalProvider(viewedGoalId));
+});

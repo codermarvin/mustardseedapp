@@ -13,6 +13,8 @@ abstract final class DatabaseBoxes {
   static const String achievements = 'achievements';
   static const String bookmarks = 'bookmarks';
   static const String reflections = 'reflections';
+  static const String readingGoals = 'reading_goals';
+  static const String chapterProgress = 'chapter_progress';
 
   static const List<String> allBoxNames = [
     schemaMeta,
@@ -25,5 +27,7 @@ abstract final class DatabaseBoxes {
     achievements,
     bookmarks,
     reflections,
+    readingGoals,
+    chapterProgress,
   ];
 }

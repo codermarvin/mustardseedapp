@@ -17,6 +17,8 @@ import '../../../../core/widgets/diamond_marker.dart';
 import '../../../../l10n/l10n_extensions.dart';
 import '../../../bible/data/bible_audio_availability_service.dart';
 import '../../../bible/presentation/screens/trusted_bible_webview_screen.dart';
+import '../../../goals/domain/goal_plan_resolver.dart';
+import '../../../goals/presentation/widgets/active_goal_title_header.dart';
 import '../../../reading_plan/application/providers/app_providers.dart';
 import '../../../reading_plan/domain/entities/reading_assignment.dart';
 import '../widgets/reflection_editor_card.dart';
@@ -27,10 +29,12 @@ class ReadingDetailScreen extends ConsumerStatefulWidget {
   const ReadingDetailScreen({
     super.key,
     required this.assignmentId,
+    this.goalId,
     this.isPrimaryTab = false,
   });
 
   final String assignmentId;
+  final String? goalId;
   final bool isPrimaryTab;
 
   @override
@@ -41,6 +45,9 @@ class ReadingDetailScreen extends ConsumerStatefulWidget {
 class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
   bool _isCompleting = false;
 
+  String get _resolvedGoalId =>
+      widget.goalId ?? ref.read(mustardSeedProvider).activeGoal.id;
+
   @override
   void initState() {
     super.initState();
@@ -50,7 +57,8 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
   @override
   void didUpdateWidget(covariant ReadingDetailScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.assignmentId != widget.assignmentId) {
+    if (oldWidget.assignmentId != widget.assignmentId ||
+        oldWidget.goalId != widget.goalId) {
       _isCompleting = false;
       _syncLastOpened();
     }
@@ -60,13 +68,18 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       try {
-        final plan = await ref.read(readingPlanProvider.future);
+        final goalId = _resolvedGoalId;
+        final basePlan = await ref.read(readingPlanProvider.future);
         if (!mounted) return;
-        if (plan.assignmentById(widget.assignmentId) != null &&
-            !ref.read(mustardSeedProvider).isCompleted(widget.assignmentId)) {
+        final appState = ref.read(mustardSeedProvider);
+        final goal = appState.goalById(goalId) ?? appState.activeGoal;
+        final plan = GoalPlanResolver.resolve(goal: goal, basePlan: basePlan);
+        final assignment = plan.assignmentById(widget.assignmentId);
+        if (assignment != null &&
+            !appState.isAssignmentCompleted(assignment)) {
           await ref
               .read(mustardSeedProvider.notifier)
-              .setLastOpenedAssignment(widget.assignmentId);
+              .setLastOpenedAssignment(widget.assignmentId, goalId: goalId);
         }
       } catch (_) {
         // Ignore plan load errors here; build() displays the error state.
@@ -159,9 +172,10 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
     final completingAssignmentId = assignment.id;
     setState(() => _isCompleting = true);
     try {
+      final goalId = _resolvedGoalId;
       final feedback = await ref
           .read(mustardSeedProvider.notifier)
-          .completeAssignment(assignment);
+          .completeAssignment(assignment, goalId: goalId);
       if (!mounted) return;
       final l10n = context.l10n;
       if (!feedback.newlyCompleted) {
@@ -187,14 +201,26 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
       ).showSnackBar(SnackBar(content: Text(msg.toString())));
 
       final updated = ref.read(mustardSeedProvider);
+      final updatedPlan =
+          ref.read(resolvedPlanForGoalProvider(goalId)).valueOrNull;
+      final totalSessions = updatedPlan?.totalAssignments;
+      final updatedGrowth = updated.growthStateForGoal(goalId);
+      final updatedStage = updated.growthStageForGoal(
+        goalId,
+        totalGoalSessions: totalSessions,
+      );
+      final updatedProgress = updated.stageProgressForGoal(
+        goalId,
+        totalGoalSessions: totalSessions,
+      );
       await CompletionCelebration.show(
         context,
         assignmentTitle: assignment.displayTitle,
         feedback: feedback,
-        currentStage: updated.growthStage,
-        stageProgress: updated.stageProgress.progress,
-        currentStreak: updated.growthState.currentStreak,
-        lifetimeSessions: updated.growthState.lifetimeSessions,
+        currentStage: updatedStage,
+        stageProgress: updatedProgress.progress,
+        currentStreak: updatedGrowth.currentStreak,
+        lifetimeSessions: updatedGrowth.lifetimeSessions,
       );
       if (!mounted) return;
       await ref
@@ -235,7 +261,10 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
     final source = target.day < current.day
         ? ReadingEntrySource.prevNav
         : ReadingEntrySource.nextNav;
-    final isCompleted = ref.read(mustardSeedProvider).isCompleted(target.id);
+    final goalId = _resolvedGoalId;
+    final isCompleted = ref
+        .read(mustardSeedProvider)
+        .isAssignmentCompleted(target);
     unawaited(
       ref.read(analyticsServiceProvider).logEvent(
         AnalyticsEventNames.assignmentOpened,
@@ -250,22 +279,23 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
     );
     if (widget.isPrimaryTab) {
       if (isCompleted) {
-        context.push('/reading/${target.id}');
+        context.push('/reading/$goalId/${target.id}');
       } else {
         ref
             .read(mustardSeedProvider.notifier)
-            .setLastOpenedAssignment(target.id);
+            .setLastOpenedAssignment(target.id, goalId: goalId);
       }
     } else {
-      context.pushReplacement('/reading/${target.id}');
+      context.pushReplacement('/reading/$goalId/${target.id}');
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final planAsync = ref.watch(readingPlanProvider);
     final appState = ref.watch(mustardSeedProvider);
+    final goalId = widget.goalId ?? appState.activeGoal.id;
+    final planAsync = ref.watch(resolvedPlanForGoalProvider(goalId));
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
 
@@ -301,7 +331,7 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
 
         final prev = plan.previousAssignment(assignment.id);
         final next = plan.nextAssignment(assignment.id);
-        final isCompleted = appState.isCompleted(assignment.id);
+        final isCompleted = appState.isAssignmentCompleted(assignment);
         final isBookmarked = appState.isBookmarked(assignment.id);
         final readChapterCount = appState.readChapterCountFor(assignment);
         final allChaptersRead =
@@ -401,6 +431,12 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
           body: ListView(
             padding: AppSpacing.screenPadding,
             children: [
+              if (widget.isPrimaryTab) ...[
+                ActiveGoalTitleHeader(
+                  goal: appState.goalById(goalId) ?? appState.activeGoal,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+              ],
               // Scripture-first editorial header card
               Card(
                 clipBehavior: Clip.antiAlias,

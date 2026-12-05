@@ -4,6 +4,7 @@ import '../../features/garden/domain/growth_engine.dart';
 import '../../features/garden/presentation/widgets/mustard_plant_canvas.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../theme/app_theme.dart';
+import '../theme/book_group_colors.dart';
 import '../theme/design_tokens.dart';
 
 /// Centerpiece botanical hero card on the Garden dashboard.
@@ -18,6 +19,8 @@ class GardenGrowthCard extends StatelessWidget {
     required this.longestStreak,
     required this.lifetimeChapters,
     this.plantSize = 216,
+    this.goalTitle,
+    this.goalPalette,
   });
 
   final GrowthStage stage;
@@ -28,6 +31,8 @@ class GardenGrowthCard extends StatelessWidget {
   final int longestStreak;
   final int lifetimeChapters;
   final double plantSize;
+  final String? goalTitle;
+  final BookGroupPalette? goalPalette;
 
   @override
   Widget build(BuildContext context) {
@@ -41,18 +46,54 @@ class GardenGrowthCard extends StatelessWidget {
         boxShadow: AppShadows.card(theme.brightness),
       ),
       child: Card(
+        color: goalPalette?.tintedCardColor(
+          theme.colorScheme.surface,
+          theme.brightness,
+        ),
         shape: RoundedRectangleBorder(
           borderRadius: AppRadii.heroCard,
           side: BorderSide(
-            color: isDark
-                ? Colors.white.withValues(alpha: 0.08)
-                : AppColors.deepOlive.withValues(alpha: 0.12),
+            color: goalPalette != null
+                ? goalPalette!.border
+                : (isDark
+                      ? Colors.white.withValues(alpha: 0.08)
+                      : AppColors.deepOlive.withValues(alpha: 0.12)),
           ),
         ),
         child: Padding(
           padding: AppSpacing.cardPadding,
           child: Column(
             children: [
+              if (goalTitle != null && goalTitle!.isNotEmpty) ...[
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (goalPalette != null) ...[
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: goalPalette!.accent,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
+                    Flexible(
+                      child: Text(
+                        goalTitle!,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: goalPalette?.onSurface ??
+                              theme.colorScheme.onSurface,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.xs),
+              ],
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [

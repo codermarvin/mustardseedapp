@@ -5,36 +5,67 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/design_tokens.dart';
+import '../../../../core/theme/goal_colors.dart';
 import '../../../../core/widgets/achievement_card.dart';
 import '../../../../core/widgets/app_header.dart';
 import '../../../../core/widgets/weekly_progress.dart';
 import '../../../../l10n/l10n_extensions.dart';
+import '../../../goals/domain/goal_plan_resolver.dart';
+import '../../../goals/presentation/screens/manage_goals_screen.dart';
+import '../../../goals/presentation/widgets/active_goal_title_header.dart';
 import '../../../reading_plan/application/providers/app_providers.dart';
 import '../../domain/growth_engine.dart';
 import '../widgets/mustard_plant_canvas.dart';
 
-class GrowthHistoryScreen extends ConsumerWidget {
+enum _GrowthViewScope { activeGoal, wholeGarden, readingGoals }
+
+class GrowthHistoryScreen extends ConsumerStatefulWidget {
   const GrowthHistoryScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<GrowthHistoryScreen> createState() =>
+      _GrowthHistoryScreenState();
+}
+
+class _GrowthHistoryScreenState extends ConsumerState<GrowthHistoryScreen> {
+  _GrowthViewScope _scope = _GrowthViewScope.activeGoal;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
     final appState = ref.watch(mustardSeedProvider);
     final engine = ref.watch(growthEngineProvider);
+    final basePlan = ref.watch(readingPlanProvider).valueOrNull;
+    final activeGoal = appState.activeGoal;
+    final activePlan = ref.watch(activeGoalPlanProvider).valueOrNull;
+    final totalGoalSessions = activeGoal.isDefault
+        ? null
+        : activePlan?.totalAssignments;
+    final activeGrowth = appState.growthStateForGoal(activeGoal.id);
+    final activeStage = appState.growthStageForGoal(
+      activeGoal.id,
+      totalGoalSessions: totalGoalSessions,
+    );
+    final activeCondition = appState.plantConditionForGoal(activeGoal.id);
+    final activeStageProgress = appState.stageProgressForGoal(
+      activeGoal.id,
+      totalGoalSessions: totalGoalSessions,
+    );
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
-    final unlockedIds = appState.growthState.unlockedMilestoneIds.toSet();
+    final activePalette = GoalColors.resolve(
+      activeGoal.colorId,
+      theme.brightness,
+    );
+    final unlockedIds = activeGrowth.unlockedMilestoneIds.toSet();
     final unlockedCount = engine.milestones
         .where((m) => unlockedIds.contains(m.id))
         .length;
-    final nextMilestone = engine.nextMilestone(
-      appState.growthState.lifetimeSessions,
-    );
-    final nextMilestoneProgress = nextMilestone != null &&
-            nextMilestone.requiredSessions > 0
-        ? (appState.growthState.lifetimeSessions /
-                nextMilestone.requiredSessions)
-            .clamp(0.0, 1.0)
+    final nextMilestone = engine.nextMilestone(activeGrowth.lifetimeSessions);
+    final nextMilestoneProgress =
+        nextMilestone != null && nextMilestone.requiredSessions > 0
+        ? (activeGrowth.lifetimeSessions / nextMilestone.requiredSessions)
+              .clamp(0.0, 1.0)
         : 1.0;
 
     return Scaffold(
@@ -46,6 +77,153 @@ class GrowthHistoryScreen extends ConsumerWidget {
       body: ListView(
         padding: AppSpacing.screenPadding,
         children: [
+          SegmentedButton<_GrowthViewScope>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment<_GrowthViewScope>(
+                value: _GrowthViewScope.activeGoal,
+                icon: Icon(Icons.eco_outlined, size: 17),
+                label: Text('Active Goal'),
+              ),
+              ButtonSegment<_GrowthViewScope>(
+                value: _GrowthViewScope.wholeGarden,
+                icon: Icon(Icons.park_outlined, size: 17),
+                label: Text('Garden'),
+              ),
+              ButtonSegment<_GrowthViewScope>(
+                value: _GrowthViewScope.readingGoals,
+                icon: Icon(Icons.flag_outlined, size: 17),
+                label: Text('Goals'),
+              ),
+            ],
+            selected: {_scope},
+            onSelectionChanged: (selection) =>
+                setState(() => _scope = selection.first),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+
+          if (_scope == _GrowthViewScope.readingGoals) ...[
+            if (basePlan != null)
+              ReadingGoalsListBody(
+                basePlan: basePlan,
+                appState: appState,
+                showNewGoalButton: true,
+              )
+            else
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 32),
+                child: Center(child: CircularProgressIndicator()),
+              ),
+          ] else ...[
+            if (_scope == _GrowthViewScope.activeGoal) ...[
+              ActiveGoalTitleHeader(goal: activeGoal),
+              const SizedBox(height: AppSpacing.sm),
+            ] else ...[
+            Card(
+              shape: RoundedRectangleBorder(borderRadius: AppRadii.heroCard),
+              child: Padding(
+                padding: AppSpacing.cardPadding,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Whole Garden Overview',
+                      style: AppTypography.editorialHeading(
+                        context,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${appState.wholeGardenUniqueChaptersRead} unique chapters read · ${appState.wholeGardenTotalSessions} sessions · ${appState.wholeGardenLongestStreak}d best streak',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.md),
+                    for (final goal in appState.goals) ...[
+                      Builder(
+                        builder: (context) {
+                          final gPlan = basePlan == null
+                              ? null
+                              : GoalPlanResolver.resolve(
+                                  goal: goal,
+                                  basePlan: basePlan,
+                                );
+                          final gTotal = gPlan?.totalAssignments ?? 364;
+                          final gDone = gPlan == null
+                              ? appState
+                                    .growthStateForGoal(goal.id)
+                                    .lifetimeSessions
+                              : appState
+                                    .completedAssignmentIdsForPlan(gPlan)
+                                    .length;
+                          final gPalette = GoalColors.resolve(
+                            goal.colorId,
+                            theme.brightness,
+                          );
+                          final gStage = appState.growthStageForGoal(
+                            goal.id,
+                            totalGoalSessions: gTotal,
+                          );
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 5),
+                                  child: Container(
+                                    width: 10,
+                                    height: 10,
+                                    decoration: BoxDecoration(
+                                      color: gPalette.accent,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        goal.isArchived
+                                            ? '${goal.title} (Archived)'
+                                            : goal.title,
+                                        style: theme.textTheme.bodyMedium
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '$gDone/$gTotal · ${gStage.title}',
+                                        style: theme.textTheme.labelSmall
+                                            ?.copyWith(
+                                              color: theme
+                                                  .colorScheme
+                                                  .onSurfaceVariant,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+          ],
+
           // Botanical Journey Hero Card
           Container(
             decoration: BoxDecoration(
@@ -56,9 +234,11 @@ class GrowthHistoryScreen extends ConsumerWidget {
               shape: RoundedRectangleBorder(
                 borderRadius: AppRadii.heroCard,
                 side: BorderSide(
-                  color: isDark
-                      ? Colors.white.withValues(alpha: 0.08)
-                      : AppColors.deepOlive.withValues(alpha: 0.12),
+                  color: appState.goals.length > 1
+                      ? activePalette.border
+                      : (isDark
+                            ? Colors.white.withValues(alpha: 0.08)
+                            : AppColors.deepOlive.withValues(alpha: 0.12)),
                 ),
               ),
               child: Padding(
@@ -66,15 +246,15 @@ class GrowthHistoryScreen extends ConsumerWidget {
                 child: Column(
                   children: [
                     MustardPlantCanvas(
-                      stage: appState.growthStage,
-                      condition: appState.plantCondition,
-                      stageProgress: appState.stageProgress.progress,
-                      lifetimeSessions: appState.growthState.lifetimeSessions,
+                      stage: activeStage,
+                      condition: activeCondition,
+                      stageProgress: activeStageProgress.progress,
+                      lifetimeSessions: activeGrowth.lifetimeSessions,
                       size: 168,
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
-                      appState.growthStage.localizedTitle(l10n),
+                      activeStage.localizedTitle(l10n),
                       style: AppTypography.editorialHeading(
                         context,
                         fontSize: 22,
@@ -109,7 +289,7 @@ class GrowthHistoryScreen extends ConsumerWidget {
                           const SizedBox(width: 8),
                           Text(
                             l10n.growthSessionsProgress(
-                              appState.growthState.lifetimeSessions,
+                              activeGrowth.lifetimeSessions,
                               nextMilestone.requiredSessions,
                             ),
                             style: theme.textTheme.labelMedium?.copyWith(
@@ -337,6 +517,7 @@ class GrowthHistoryScreen extends ConsumerWidget {
                 }).toList(),
               ),
             ),
+          ],
           ],
         ],
       ),
