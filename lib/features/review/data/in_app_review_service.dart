@@ -4,6 +4,8 @@ import 'dart:developer' as developer;
 import 'package:flutter/foundation.dart';
 import 'package:in_app_review/in_app_review.dart';
 
+import '../../../core/config/store_config.dart';
+
 /// Platform abstraction for native in-app review prompts and store listings.
 abstract class InAppReviewService {
   Future<bool> isAvailable();
@@ -51,23 +53,21 @@ class PlatformInAppReviewService implements InAppReviewService {
   @override
   Future<bool> openStoreListing({String? appStoreId}) async {
     if (kIsWeb) return false;
-    final trimmedId = appStoreId?.trim();
+    final validatedId = StoreConfig.validateIosAppStoreId(appStoreId);
     final isApplePlatform =
         defaultTargetPlatform == TargetPlatform.iOS ||
         defaultTargetPlatform == TargetPlatform.macOS;
-    if (isApplePlatform && (trimmedId == null || trimmedId.isEmpty)) {
+    if (isApplePlatform && validatedId == null) {
       _logWarn(
-        'Cannot open Apple App Store listing because IOS_APP_STORE_ID is empty',
-        StateError('Missing IOS_APP_STORE_ID'),
+        'Cannot open Apple App Store listing because IOS_APP_STORE_ID is missing or invalid',
+        StateError('Invalid or missing IOS_APP_STORE_ID'),
         StackTrace.current,
       );
       return false;
     }
 
     try {
-      await _inAppReview.openStoreListing(
-        appStoreId: (trimmedId == null || trimmedId.isEmpty) ? null : trimmedId,
-      );
+      await _inAppReview.openStoreListing(appStoreId: validatedId);
       return true;
     } catch (error, stackTrace) {
       _logWarn('Failed to open store listing', error, stackTrace);

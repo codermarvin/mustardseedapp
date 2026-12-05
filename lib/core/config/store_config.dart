@@ -10,4 +10,22 @@ abstract final class StoreConfig {
     'IOS_APP_STORE_ID',
     defaultValue: '',
   );
+
+  static final RegExp _numericAppStoreIdPattern = RegExp(r'^\d+$');
+
+  /// Returns a trimmed numeric App Store ID if [rawId] matches `^\d+$`, or `null`.
+  static String? validateIosAppStoreId(String? rawId) {
+    final trimmed = rawId?.trim();
+    if (trimmed == null || !_numericAppStoreIdPattern.hasMatch(trimmed)) {
+      return null;
+    }
+    return trimmed;
+  }
+
+  /// Trimmed [iosAppStoreId] when numeric and non-empty; otherwise `null`.
+  static String? get validatedIosAppStoreId =>
+      validateIosAppStoreId(iosAppStoreId);
+
+  /// Whether [iosAppStoreId] is a valid non-empty numeric App Store ID.
+  static bool get hasValidIosAppStoreId => validatedIosAppStoreId != null;
 }

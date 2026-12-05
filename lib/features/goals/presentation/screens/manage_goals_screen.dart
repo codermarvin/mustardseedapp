@@ -306,22 +306,16 @@ class _GoalManagementCard extends ConsumerWidget {
               children: [
                 if (goal.isActive && !isActiveSelection)
                   FilledButton.tonal(
-                    onPressed: () async {
-                      await ref
-                          .read(mustardSeedProvider.notifier)
-                          .setActiveGoal(goal.id);
-                      ref.read(viewedGoalIdProvider.notifier).state = goal.id;
-                    },
+                    onPressed: () => ref
+                        .read(mustardSeedProvider.notifier)
+                        .setActiveGoal(goal.id),
                     child: Text(l10n.goalsSetAsActiveButton),
                   ),
                 if (goal.isArchived)
                   FilledButton.tonal(
-                    onPressed: () async {
-                      await ref
-                          .read(mustardSeedProvider.notifier)
-                          .unarchiveGoal(goal.id);
-                      ref.read(viewedGoalIdProvider.notifier).state = goal.id;
-                    },
+                    onPressed: () => ref
+                        .read(mustardSeedProvider.notifier)
+                        .unarchiveGoal(goal.id),
                     child: Text(l10n.commonRestore),
                   ),
                 if (!goal.isDefault)
@@ -332,19 +326,18 @@ class _GoalManagementCard extends ConsumerWidget {
                   ),
                 OutlinedButton.icon(
                   onPressed: () async {
+                    final controller = ref.read(mustardSeedProvider.notifier);
                     final choice = await showGoalResetDialog(
                       context,
                       goal: goal,
                       overlappingGoalTitles: _findOverlappingGoalTitles(),
                     );
                     if (choice == null || !context.mounted) return;
-                    await ref
-                        .read(mustardSeedProvider.notifier)
-                        .resetGoalProgress(
-                          goal.id,
-                          clearSharedChapters:
-                              choice == GoalResetChoice.chaptersAndPlant,
-                        );
+                    await controller.resetGoalProgress(
+                      goal.id,
+                      clearSharedChapters:
+                          choice == GoalResetChoice.chaptersAndPlant,
+                    );
                     if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
@@ -373,6 +366,7 @@ class _GoalManagementCard extends ConsumerWidget {
                       foregroundColor: theme.colorScheme.error,
                     ),
                     onPressed: () async {
+                      final controller = ref.read(mustardSeedProvider.notifier);
                       final confirmed = await showDialog<bool>(
                         context: context,
                         builder: (ctx) => AlertDialog(
@@ -395,9 +389,7 @@ class _GoalManagementCard extends ConsumerWidget {
                         ),
                       );
                       if (confirmed != true || !context.mounted) return;
-                      await ref
-                          .read(mustardSeedProvider.notifier)
-                          .deleteGoal(goal.id);
+                      await controller.deleteGoal(goal.id);
                     },
                     icon: const Icon(Icons.delete_outline_rounded, size: 16),
                     label: Text(l10n.commonDelete),

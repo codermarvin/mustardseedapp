@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:developer' as developer;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -54,7 +56,7 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
     final editId = widget.goalId;
     if (editId != null) {
       final existing = ref.read(mustardSeedProvider).goalById(editId);
-      if (existing != null) {
+      if (existing != null && !existing.isDefault) {
         _editingGoal = existing;
         _sourceType = existing.sourceType == GoalSourceType.fullOneYearPlan
             ? GoalSourceType.planSections
@@ -185,6 +187,7 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
 
   Future<void> _saveGoal(ReadingPlan basePlan) async {
     if (_saving || _selectedIds.isEmpty) return;
+    if (widget.isEditing && _editingGoal == null) return;
     setState(() => _saving = true);
     try {
       final controller = ref.read(mustardSeedProvider.notifier);
@@ -203,7 +206,7 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
           ),
         );
       } else {
-        final created = await controller.createGoal(
+        await controller.createGoal(
           title: title,
           sourceType: _sourceType,
           orderedItemIds: List<String>.unmodifiable(_selectedIds),
@@ -212,10 +215,26 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
           colorId: _colorId,
           setActive: true,
         );
-        ref.read(viewedGoalIdProvider.notifier).state = created.id;
       }
       if (!mounted) return;
       context.pop(true);
+    } catch (error, stackTrace) {
+      developer.log(
+        jsonEncode({
+          'timestamp': DateTime.now().toUtc().toIso8601String(),
+          'level': 'error',
+          'message': 'Failed to save reading goal',
+          'errorType': error.runtimeType.toString(),
+          'errorMessage': error.toString(),
+        }),
+        name: 'GoalBuilderScreen',
+        error: error,
+        stackTrace: stackTrace,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.commonPleaseTryAgain)),
+      );
     } finally {
       if (mounted) {
         setState(() => _saving = false);
@@ -226,6 +245,24 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    if (widget.isEditing && _editingGoal == null) {
+      return Scaffold(
+        appBar: AppBar(title: Text(l10n.goalBuilderEditTitle)),
+        body: EmptyState(
+          icon: Icons.eco_outlined,
+          title: l10n.goalsLoadErrorTitle,
+          message: l10n.commonPleaseTryAgain,
+          actionLabel: l10n.commonBack,
+          onAction: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/goals');
+            }
+          },
+        ),
+      );
+    }
     final planAsync = ref.watch(readingPlanProvider);
     final theme = Theme.of(context);
 

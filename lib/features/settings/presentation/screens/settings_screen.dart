@@ -517,13 +517,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     WidgetRef ref, {
     required String message,
   }) {
+    final controller = ref.read(mustardSeedProvider.notifier);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
         action: SnackBarAction(
           label: context.l10n.commonOpenSettings,
           onPressed: () {
-            ref.read(mustardSeedProvider.notifier).openNotificationSettings();
+            controller.openNotificationSettings();
           },
         ),
       ),
@@ -702,7 +703,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
         );
         if (!mounted) return;
-        ref.read(viewedGoalIdProvider.notifier).state = null;
         if (restoreResult.remindersPermissionDenied) {
           _showPermissionDeniedSnackBar(
             context,
@@ -888,6 +888,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   void _confirmLoadSampleData(BuildContext context, WidgetRef ref) {
     if (kReleaseMode || _isDataOpInFlight) return;
     final l10n = context.l10n;
+    final controller = ref.read(mustardSeedProvider.notifier);
     showDialog<void>(
       context: context,
       builder: (ctx) {
@@ -911,15 +912,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           setState(() => _isSampleDataInFlight = true);
                         }
                         try {
-                          await ref
-                              .read(mustardSeedProvider.notifier)
-                              .loadSampleData();
+                          await controller.loadSampleData();
                           if (ctx.mounted) {
                             Navigator.of(ctx).pop();
                           }
                           if (mounted) {
-                            ref.read(viewedGoalIdProvider.notifier).state =
-                                null;
                             ScaffoldMessenger.of(this.context).showSnackBar(
                               SnackBar(
                                 content: Text(
@@ -960,6 +957,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   void _confirmReset(BuildContext context, WidgetRef ref) {
     if (_isDataOpInFlight) return;
     final l10n = context.l10n;
+    final controller = ref.read(mustardSeedProvider.notifier);
     showDialog<void>(
       context: context,
       builder: (ctx) {
@@ -983,9 +981,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           setState(() => _isResetInFlight = true);
                         }
                         try {
-                          await ref
-                              .read(mustardSeedProvider.notifier)
-                              .resetReadingPlan();
+                          await controller.resetReadingPlan();
                           if (ctx.mounted) {
                             Navigator.of(ctx).pop();
                           }

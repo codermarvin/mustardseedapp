@@ -77,101 +77,112 @@ class CompletionCelebration extends StatelessWidget {
                 : AppColors.deepOlive.withValues(alpha: 0.14),
           ),
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 38,
-              height: 4,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.outline,
-                borderRadius: AppRadii.fullPill,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.md),
-            MustardPlantCanvas(
-              stage: currentStage,
-              condition: PlantCondition.healthy,
-              stageProgress: stageProgress,
-              lifetimeSessions: lifetimeSessions,
-              size: 136,
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              headline,
-              textAlign: TextAlign.center,
-              style: AppTypography.editorialHeading(
-                context,
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              l10n.celebrationSummary(assignmentTitle, currentStreak),
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-            if (feedback.unlockedMilestones.isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.md),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
               Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(14),
+                width: 38,
+                height: 4,
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? AppColors.darkGold.withValues(alpha: 0.14)
-                      : AppColors.warmMustardSoft,
-                  borderRadius: AppRadii.control,
+                  color: theme.colorScheme.outline,
+                  borderRadius: AppRadii.fullPill,
                 ),
-                child: Column(
-                  children: feedback.unlockedMilestones.map((m) {
-                    return Row(
-                      children: [
-                        Icon(
-                          Icons.workspace_premium_rounded,
-                          color: isDark
-                              ? AppColors.darkGold
-                              : AppColors.mustardGold,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                l10n.celebrationMilestoneUnlocked(
-                                  m.localizedTitle(l10n),
-                                ),
-                                style: theme.textTheme.labelLarge?.copyWith(
-                                  fontWeight: FontWeight.w700,
-                                ),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              MustardPlantCanvas(
+                stage: currentStage,
+                condition: PlantCondition.healthy,
+                stageProgress: stageProgress,
+                lifetimeSessions: lifetimeSessions,
+                size: 136,
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                headline,
+                textAlign: TextAlign.center,
+                style: AppTypography.editorialHeading(
+                  context,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                l10n.celebrationSummary(assignmentTitle, currentStreak),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              if (feedback.unlockedMilestones.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.md),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? AppColors.darkGold.withValues(alpha: 0.14)
+                        : AppColors.warmMustardSoft,
+                    borderRadius: AppRadii.control,
+                  ),
+                  child: Column(
+                    children: [
+                      for (
+                        var i = 0;
+                        i < feedback.unlockedMilestones.length;
+                        i++
+                      ) ...[
+                        if (i > 0) const SizedBox(height: AppSpacing.sm),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.workspace_premium_rounded,
+                              color: isDark
+                                  ? AppColors.darkGold
+                                  : AppColors.mustardGold,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    l10n.celebrationMilestoneUnlocked(
+                                      feedback.unlockedMilestones[i]
+                                          .localizedTitle(l10n),
+                                    ),
+                                    style: theme.textTheme.labelLarge?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  Text(
+                                    feedback.unlockedMilestones[i]
+                                        .localizedDescription(l10n),
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
                               ),
-                              Text(
-                                m.localizedDescription(l10n),
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ],
-                    );
-                  }).toList(),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.lg),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(l10n.commonContinue),
                 ),
               ),
             ],
-            const SizedBox(height: AppSpacing.lg),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: Text(l10n.commonContinue),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

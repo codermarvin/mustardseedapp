@@ -1,10 +1,10 @@
 # Local environment files
 .env
 
-# Firebase configuration (contains API keys; regenerate with `flutterfire configure`)
-lib/firebase_options.dart
-android/app/google-services.json
-ios/Runner/GoogleService-Info.plist
+# Android signing & keystore secrets
+**/key.properties
+**/*.jks
+**/*.keystore
 
 # Miscellaneous
 *.class

@@ -175,9 +175,10 @@ abstract final class GoalPlanResolver {
   /// Determines whether [assignment] is completed under cross-goal chapter sync.
   ///
   /// For the split Psalm 119 SBR days (`193` and `194`), completion requires
-  /// either the specific assignment ID in [completedAssignmentIds] or full
-  /// `Psalms:119` completion in [readChapterKeys] (set when both halves or a
-  /// Bible-book Psalms 119 assignment are completed).
+  /// either the specific assignment ID in [completedAssignmentIds] or all
+  /// chapters in `assignment.readings` (including `Psalms:119`, which is only
+  /// synced when both halves or a full Bible-book Psalms 119 assignment are
+  /// completed) in [readChapterKeys].
   static bool isAssignmentCompleted({
     required ReadingAssignment assignment,
     required Set<String> readChapterKeys,
@@ -188,9 +189,6 @@ abstract final class GoalPlanResolver {
     }
     if (assignment.readings.isEmpty) {
       return false;
-    }
-    if (isPsalm119SplitAssignment(assignment)) {
-      return readChapterKeys.contains(ReadingProgress.chapterKey('Psalms', 119));
     }
     for (final reading in assignment.readings) {
       for (final chapter in reading.chapters) {

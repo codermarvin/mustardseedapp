@@ -11,6 +11,7 @@ import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/theme/goal_colors.dart';
 import '../../../../core/widgets/achievement_card.dart';
 import '../../../../core/widgets/app_header.dart';
+import '../../../../core/widgets/botanical_states.dart';
 import '../../../../core/widgets/weekly_progress.dart';
 import '../../../../l10n/l10n_extensions.dart';
 import '../../../goals/domain/goal_plan_resolver.dart';
@@ -38,7 +39,8 @@ class _GrowthHistoryScreenState extends ConsumerState<GrowthHistoryScreen> {
     final l10n = context.l10n;
     final appState = ref.watch(mustardSeedProvider);
     final engine = ref.watch(growthEngineProvider);
-    final basePlan = ref.watch(readingPlanProvider).valueOrNull;
+    final basePlanAsync = ref.watch(readingPlanProvider);
+    final basePlan = basePlanAsync.valueOrNull;
     final activeGoal = appState.activeGoal;
     final activePlan = ref.watch(activeGoalPlanProvider).valueOrNull;
     final totalGoalSessions = activeGoal.isDefault
@@ -54,6 +56,7 @@ class _GrowthHistoryScreenState extends ConsumerState<GrowthHistoryScreen> {
       activeGoal.id,
       totalGoalSessions: totalGoalSessions,
     );
+    final stageThresholds = engine.stageThresholdsForGoal(totalGoalSessions);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final activePalette = GoalColors.resolve(
@@ -120,17 +123,21 @@ class _GrowthHistoryScreenState extends ConsumerState<GrowthHistoryScreen> {
           const SizedBox(height: AppSpacing.sm),
 
           if (_scope == _GrowthViewScope.readingGoals) ...[
-            if (basePlan != null)
-              ReadingGoalsListBody(
-                basePlan: basePlan,
+            basePlanAsync.when(
+              loading: () => LoadingState(label: l10n.goalsLoadingLabel),
+              error: (_, _) => EmptyState(
+                icon: Icons.eco_outlined,
+                title: l10n.goalsLoadErrorTitle,
+                message: l10n.commonPleaseTryAgain,
+                actionLabel: l10n.commonRetry,
+                onAction: () => ref.invalidate(readingPlanProvider),
+              ),
+              data: (loadedPlan) => ReadingGoalsListBody(
+                basePlan: loadedPlan,
                 appState: appState,
                 showNewGoalButton: true,
-              )
-            else
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 32),
-                child: Center(child: CircularProgressIndicator()),
               ),
+            ),
           ] else ...[
             if (_scope == _GrowthViewScope.activeGoal) ...[
               ActiveGoalTitleHeader(goal: activeGoal),
@@ -339,20 +346,20 @@ class _GrowthHistoryScreenState extends ConsumerState<GrowthHistoryScreen> {
                       children: [
                         Expanded(
                           child: _MetricColumn(
-                            value: '${appState.growthState.lifetimeSessions}',
+                            value: '${activeGrowth.lifetimeSessions}',
                             label: l10n.growthMetricSessions,
                           ),
                         ),
                         Expanded(
                           child: _MetricColumn(
-                            value: '${appState.growthState.lifetimeChapters}',
+                            value: '${activeGrowth.lifetimeChapters}',
                             label: l10n.growthMetricChapters,
                           ),
                         ),
                         Expanded(
                           child: _MetricColumn(
                             value: l10n.commonDaysShort(
-                              appState.growthState.currentStreak,
+                              activeGrowth.currentStreak,
                             ),
                             label: l10n.growthMetricStreak,
                           ),
@@ -360,7 +367,7 @@ class _GrowthHistoryScreenState extends ConsumerState<GrowthHistoryScreen> {
                         Expanded(
                           child: _MetricColumn(
                             value: l10n.commonDaysShort(
-                              appState.growthState.longestStreak,
+                              activeGrowth.longestStreak,
                             ),
                             label: l10n.growthMetricLongest,
                           ),
@@ -394,8 +401,8 @@ class _GrowthHistoryScreenState extends ConsumerState<GrowthHistoryScreen> {
           Card(
             child: Column(
               children: GrowthStage.values.map((stage) {
-                final reached = appState.growthStage.index >= stage.index;
-                final isCurrent = appState.growthStage == stage;
+                final reached = activeStage.index >= stage.index;
+                final isCurrent = activeStage == stage;
                 return ListTile(
                   leading: CircleAvatar(
                     radius: 17,
@@ -455,7 +462,7 @@ class _GrowthHistoryScreenState extends ConsumerState<GrowthHistoryScreen> {
                   ),
                   subtitle: Text(stage.localizedSubtitle(l10n)),
                   trailing: Text(
-                    l10n.growthStageMinSessions(stage.minSessions),
+                    l10n.growthStageMinSessions(stageThresholds[stage.index]),
                     style: theme.textTheme.labelMedium?.copyWith(
                       color: reached
                           ? theme.colorScheme.primary
@@ -497,7 +504,7 @@ class _GrowthHistoryScreenState extends ConsumerState<GrowthHistoryScreen> {
               child: AchievementCard(
                 milestone: m,
                 unlocked: unlockedIds.contains(m.id),
-                lifetimeSessions: appState.growthState.lifetimeSessions,
+                lifetimeSessions: activeGrowth.lifetimeSessions,
               ),
             );
           }),

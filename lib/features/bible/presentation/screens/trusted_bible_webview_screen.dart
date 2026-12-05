@@ -199,7 +199,7 @@ class _TrustedBibleWebViewScreenState
         canTrackChapter &&
         appState!.isChapterRead(assignment.id, book, chapter);
     final isAssignmentCompleted =
-        canTrackChapter && appState!.isCompleted(assignment.id);
+        canTrackChapter && appState!.isAssignmentCompleted(assignment);
 
     return PopScope(
       canPop: true,

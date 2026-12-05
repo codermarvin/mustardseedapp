@@ -63,45 +63,44 @@ class _SplashOverlayState extends State<SplashOverlay>
 
   @override
   Widget build(BuildContext context) {
-    if (_dismissed) {
-      return widget.child;
-    }
-
     return Stack(
       fit: StackFit.expand,
       children: [
         widget.child,
-        FadeTransition(
-          opacity: _opacity,
-          child: ColoredBox(
-            color: const Color(0xFFFDF8ED),
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Image.asset(
-                  SplashOverlay.assetPath,
-                  fit: BoxFit.cover,
-                  width: double.infinity,
-                  height: double.infinity,
-                  gaplessPlayback: true,
-                  excludeFromSemantics: true,
-                ),
-                const Align(
-                  alignment: Alignment(0, 0.85),
-                  child: SizedBox(
-                    width: 32,
-                    height: 32,
-                    child: CircularProgressIndicator(
-                      color: Colors.white,
-                      strokeWidth: 3.5,
-                      strokeCap: StrokeCap.round,
+        if (!_dismissed)
+          IgnorePointer(
+            child: FadeTransition(
+              opacity: _opacity,
+              child: ColoredBox(
+                color: const Color(0xFFFDF8ED),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Image.asset(
+                      SplashOverlay.assetPath,
+                      fit: BoxFit.cover,
+                      width: double.infinity,
+                      height: double.infinity,
+                      gaplessPlayback: true,
+                      excludeFromSemantics: true,
                     ),
-                  ),
+                    const Align(
+                      alignment: Alignment(0, 0.85),
+                      child: SizedBox(
+                        width: 32,
+                        height: 32,
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 3.5,
+                          strokeCap: StrokeCap.round,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
       ],
     );
   }

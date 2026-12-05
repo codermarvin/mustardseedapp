@@ -3,19 +3,21 @@ import 'package:flutter/material.dart';
 import '../../l10n/l10n_extensions.dart';
 import '../theme/design_tokens.dart';
 
-/// Displays overall One-Year Bible Reading Schedule progress.
+/// Displays reading progress for a goal or overall reading schedule.
 class ReadingProgressCard extends StatelessWidget {
   const ReadingProgressCard({
     super.key,
     required this.completedCount,
     required this.totalAssignments,
     required this.lifetimeSessions,
+    this.title,
     this.onTap,
   });
 
   final int completedCount;
   final int totalAssignments;
   final int lifetimeSessions;
+  final String? title;
   final VoidCallback? onTap;
 
   @override
@@ -41,7 +43,7 @@ class ReadingProgressCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      l10n.readingProgressTitle,
+                      title ?? l10n.readingProgressTitle,
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),

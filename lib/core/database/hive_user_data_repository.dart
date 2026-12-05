@@ -308,6 +308,60 @@ class HiveUserDataRepository {
     return Set<String>.unmodifiable(record.readChapters);
   }
 
+  bool _isChapterOwnedByOtherCompletedAssignment({
+    required String chapterKey,
+    required String excludingAssignmentId,
+  }) {
+    final psalm119Key = ReadingProgress.chapterKey('Psalms', 119);
+    final psalm119BothDone =
+        isAssignmentCompleted(GoalPlanResolver.psalm119Part1Id) &&
+        isAssignmentCompleted(GoalPlanResolver.psalm119Part2Id);
+    for (final progress in _progressBox.values) {
+      if (progress.assignmentId == excludingAssignmentId) continue;
+      if (!progress.completed) continue;
+      if (!progress.readChapters.contains(chapterKey)) continue;
+      final isSplitPsalm =
+          progress.assignmentId == GoalPlanResolver.psalm119Part1Id ||
+          progress.assignmentId == GoalPlanResolver.psalm119Part2Id;
+      // Split Psalm 119 halves only own canonical Psalms:119 when both are complete.
+      if (isSplitPsalm && chapterKey == psalm119Key && !psalm119BothDone) {
+        continue;
+      }
+      return true;
+    }
+    return false;
+  }
+
+  Future<void> _pruneChapterFromIncompleteProgress({
+    required String chapterKey,
+    required String excludingAssignmentId,
+  }) async {
+    final psalm119Key = ReadingProgress.chapterKey('Psalms', 119);
+    final entries = _progressBox.values.toList(growable: false);
+    for (final progress in entries) {
+      if (progress.assignmentId == excludingAssignmentId) continue;
+      if (progress.completed) continue;
+      if (!progress.readChapters.contains(chapterKey)) continue;
+      final isSplitPsalm =
+          progress.assignmentId == GoalPlanResolver.psalm119Part1Id ||
+          progress.assignmentId == GoalPlanResolver.psalm119Part2Id;
+      if (isSplitPsalm && chapterKey == psalm119Key) {
+        continue;
+      }
+      final remaining = progress.readChapters
+          .where((key) => key != chapterKey)
+          .toList(growable: false);
+      if (remaining.isEmpty) {
+        await _progressBox.delete(progress.assignmentId);
+      } else {
+        await _progressBox.put(
+          progress.assignmentId,
+          progress.copyWith(readChapters: remaining),
+        );
+      }
+    }
+  }
+
   /// Toggles whether [chapterKey] is marked read for [assignmentId].
   /// Returns the new read state (`true` if marked read, `false` if unmarked).
   /// Completed assignments keep all chapters read.
@@ -327,20 +381,35 @@ class HiveUserDataRepository {
         return true;
       }
 
+      final isSplitPsalm =
+          assignmentId == GoalPlanResolver.psalm119Part1Id ||
+          assignmentId == GoalPlanResolver.psalm119Part2Id;
+      final psalm119Key = ReadingProgress.chapterKey('Psalms', 119);
+      final isSplitPsalmChapter = isSplitPsalm && chapterKey == psalm119Key;
       final updated = <String>{...?existing?.readChapters};
+      final wasRead =
+          updated.contains(chapterKey) ||
+          _chapterProgressBox.containsKey(chapterKey);
+
       final bool isNowRead;
-      if (updated.contains(chapterKey)) {
+      if (wasRead) {
+        if (_isChapterOwnedByOtherCompletedAssignment(
+          chapterKey: chapterKey,
+          excludingAssignmentId: assignmentId,
+        )) {
+          return true;
+        }
         updated.remove(chapterKey);
         isNowRead = false;
         await _chapterProgressBox.delete(chapterKey);
+        await _pruneChapterFromIncompleteProgress(
+          chapterKey: chapterKey,
+          excludingAssignmentId: assignmentId,
+        );
       } else {
         updated.add(chapterKey);
         isNowRead = true;
-        final isSplitPsalm =
-            assignmentId == GoalPlanResolver.psalm119Part1Id ||
-            assignmentId == GoalPlanResolver.psalm119Part2Id;
-        if (!(isSplitPsalm &&
-            chapterKey == ReadingProgress.chapterKey('Psalms', 119))) {
+        if (!isSplitPsalmChapter) {
           await _chapterProgressBox.put(
             chapterKey,
             DateTime.now().millisecondsSinceEpoch,
@@ -413,21 +482,27 @@ class HiveUserDataRepository {
         for (final key in mergedReadChapters)
           if (!(isSplitPsalm && key == psalm119Key && !psalm119BothDone)) key,
       ];
-      if (chaptersToSync.isNotEmpty) {
-        await markChaptersRead(chaptersToSync, completedAt: completedAt);
-      }
-
-      final existingHistory = _historyBox.get(localDateKey);
-      final updatedSessionIds = <String>[
-        ...?existingHistory?.sessionIds,
-        assignmentId,
+      final newlyAddedChapters = <String>[
+        for (final key in chaptersToSync)
+          if (key.trim().isNotEmpty && !_chapterProgressBox.containsKey(key))
+            key,
       ];
-      final updatedHistory = ReadingHistory(
-        localDateKey: localDateKey,
-        sessionIds: updatedSessionIds,
-        totalChapters: (existingHistory?.totalChapters ?? 0) + chaptersCount,
-      );
+
       try {
+        if (chaptersToSync.isNotEmpty) {
+          await markChaptersRead(chaptersToSync, completedAt: completedAt);
+        }
+
+        final existingHistory = _historyBox.get(localDateKey);
+        final updatedSessionIds = <String>[
+          ...?existingHistory?.sessionIds,
+          assignmentId,
+        ];
+        final updatedHistory = ReadingHistory(
+          localDateKey: localDateKey,
+          sessionIds: updatedSessionIds,
+          totalChapters: (existingHistory?.totalChapters ?? 0) + chaptersCount,
+        );
         await _historyBox.put(localDateKey, updatedHistory);
       } catch (error, stackTrace) {
         _logEvent(
@@ -442,6 +517,12 @@ class HiveUserDataRepository {
             await _progressBox.delete(assignmentId);
           } else {
             await _progressBox.put(assignmentId, existing);
+          }
+          final addedKeysToDelete = newlyAddedChapters
+              .where(_chapterProgressBox.containsKey)
+              .toList(growable: false);
+          if (addedKeysToDelete.isNotEmpty) {
+            await _chapterProgressBox.deleteAll(addedKeysToDelete);
           }
         } catch (rollbackError, rollbackStack) {
           _logEvent(

@@ -152,7 +152,7 @@ class PlatformSpeechDictationService implements SpeechDictationService {
 
   @override
   Future<void> stopListening() async {
-    _sessionGeneration++;
+    final generation = _sessionGeneration;
     _activeListeningGeneration = null;
     _cancelOnAbort = false;
     _onDone = null;
@@ -163,6 +163,12 @@ class PlatformSpeechDictationService implements SpeechDictationService {
       }
     } catch (_) {
       // Ignore platform stop errors during teardown.
+    } finally {
+      // Defer generation bump until after stop() flushes any final onResult
+      // callback, unless startListening/cancelListening already bumped it.
+      if (_sessionGeneration == generation) {
+        _sessionGeneration++;
+      }
     }
   }
 

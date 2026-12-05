@@ -26,6 +26,8 @@ class BackupValidationException implements FormatException {
 
 /// Local user profile persisted in Hive (no account or cloud login required).
 class UserProfile {
+  static const int maxDisplayNameLength = 40;
+
   const UserProfile({
     required this.id,
     required this.displayName,
@@ -65,35 +67,43 @@ class UserProfile {
     'activeGoalId': activeGoalId,
   };
 
-  factory UserProfile.fromJson(Map<String, dynamic> json) => UserProfile(
-    id: _requireString(json, 'id', 'profile.id', allowEmpty: false),
-    displayName: _requireString(
+  factory UserProfile.fromJson(Map<String, dynamic> json) {
+    final displayName = _requireString(
       json,
       'displayName',
       'profile.displayName',
       allowEmpty: true,
-    ),
-    createdAt: _requireDateTime(json, 'createdAt', 'profile.createdAt'),
-    onboardingCompleted: _requireBool(
-      json,
-      'onboardingCompleted',
-      'profile.onboardingCompleted',
-    ),
-    selectedPlanId: _requireString(
-      json,
-      'selectedPlanId',
-      'profile.selectedPlanId',
-      allowEmpty: false,
-    ),
-    activeGoalId:
-        _optionalString(
-          json,
-          'activeGoalId',
-          'profile.activeGoalId',
-          allowEmpty: false,
-        ) ??
-        ReadingGoal.defaultOneYearGoalId,
-  );
+    );
+    if (displayName.length > maxDisplayNameLength) {
+      throw const BackupValidationException(
+        'Invalid backup field "profile.displayName": must be at most $maxDisplayNameLength characters.',
+      );
+    }
+    return UserProfile(
+      id: _requireString(json, 'id', 'profile.id', allowEmpty: false),
+      displayName: displayName,
+      createdAt: _requireDateTime(json, 'createdAt', 'profile.createdAt'),
+      onboardingCompleted: _requireBool(
+        json,
+        'onboardingCompleted',
+        'profile.onboardingCompleted',
+      ),
+      selectedPlanId: _requireString(
+        json,
+        'selectedPlanId',
+        'profile.selectedPlanId',
+        allowEmpty: false,
+      ),
+      activeGoalId:
+          _optionalString(
+            json,
+            'activeGoalId',
+            'profile.activeGoalId',
+            allowEmpty: false,
+          ) ??
+          ReadingGoal.defaultOneYearGoalId,
+    );
+  }
 }
 
 /// Local user preferences persisted in Hive.
@@ -1197,10 +1207,23 @@ ReadingGoal _readingGoalFromJson(Map<String, dynamic> json) {
     );
   }
 
+  final id = _requireString(json, 'id', 'goals.id', allowEmpty: false);
+  final sourceType = GoalSourceType.fromId(sourceTypeRaw);
+  final isDefault =
+      json.containsKey('isDefault') && json['isDefault'] != null
+      ? _requireBool(json, 'isDefault', 'goals.isDefault')
+      : false;
+  if ((id == ReadingGoal.defaultOneYearGoalId) != isDefault ||
+      (isDefault && sourceType != GoalSourceType.fullOneYearPlan)) {
+    throw const BackupValidationException(
+      'Invalid backup field "goals": only the default goal may have isDefault=true and it must use sourceType=full_one_year_plan.',
+    );
+  }
+
   return ReadingGoal(
-    id: _requireString(json, 'id', 'goals.id', allowEmpty: false),
+    id: id,
     title: title,
-    sourceType: GoalSourceType.fromId(sourceTypeRaw),
+    sourceType: sourceType,
     orderedItemIds: _optionalStringList(
       json,
       'orderedItemIds',
@@ -1227,9 +1250,7 @@ ReadingGoal _readingGoalFromJson(Map<String, dynamic> json) {
     sortOrder: json.containsKey('sortOrder') && json['sortOrder'] != null
         ? _requireInt(json, 'sortOrder', 'goals.sortOrder', min: 0, max: 10000)
         : 0,
-    isDefault: json.containsKey('isDefault') && json['isDefault'] != null
-        ? _requireBool(json, 'isDefault', 'goals.isDefault')
-        : false,
+    isDefault: isDefault,
   );
 }
 
@@ -1614,6 +1635,11 @@ Map<String, String> _optionalStringMap(
   final map = _requireMap(json[key], fieldPath);
   final result = <String, String>{};
   for (final entry in map.entries) {
+    if (entry.key.trim().isEmpty) {
+      throw BackupValidationException(
+        'Invalid backup field "$fieldPath": map keys must not be empty.',
+      );
+    }
     if (entry.value is! String || (entry.value as String).trim().isEmpty) {
       throw BackupValidationException(
         'Invalid backup field "$fieldPath.${entry.key}": expected a non-empty string.',

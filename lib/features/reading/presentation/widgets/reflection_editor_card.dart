@@ -410,9 +410,18 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
 
     try {
       final started = await _dictationService.startListening(
-        onResult: _onDictationResult,
-        onDone: _onDictationDone,
-        onError: _onDictationError,
+        onResult: (recognizedWords, isFinal) {
+          if (generation != _dictationGeneration) return;
+          _onDictationResult(recognizedWords, isFinal);
+        },
+        onDone: () {
+          if (generation != _dictationGeneration) return;
+          _onDictationDone();
+        },
+        onError: (message) {
+          if (generation != _dictationGeneration) return;
+          _onDictationError(message);
+        },
       );
 
       if (!mounted ||
@@ -457,7 +466,7 @@ class _ReflectionEditorCardState extends ConsumerState<ReflectionEditorCard> {
   }
 
   void _onDictationResult(String recognizedWords, bool isFinal) {
-    if (!mounted || !_isListening) return;
+    if (!mounted || (!_isListening && !_isStartingDictation)) return;
     final base = _dictationBaseValue ?? _textController.value;
     var updated = composeDictatedText(base, recognizedWords);
     if (updated.text.length > _maxReflectionLength) {

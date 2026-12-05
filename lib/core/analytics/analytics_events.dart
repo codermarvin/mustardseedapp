@@ -244,9 +244,6 @@ abstract final class AnalyticsSanitizer {
         'Unsupported analytics parameter type: ${value.runtimeType}',
       );
     }
-    final str = value.toString();
-    return str.length <= maxStringValueLength
-        ? str
-        : str.substring(0, maxStringValueLength);
+    return null;
   }
 }

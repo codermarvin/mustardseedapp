@@ -56,7 +56,9 @@ class HiveInitializer {
     } catch (error, stackTrace) {
       if (error is! HiveError &&
           error is! RangeError &&
-          error is! FormatException) {
+          error is! FormatException &&
+          error is! TypeError &&
+          error is! ArgumentError) {
         rethrow;
       }
       if (kDebugMode) {

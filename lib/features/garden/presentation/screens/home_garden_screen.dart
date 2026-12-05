@@ -322,6 +322,7 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
                   completedCount: completedCount,
                   totalAssignments: totalAssignments,
                   lifetimeSessions: activeGrowth.lifetimeSessions,
+                  title: activeGoal.isDefault ? null : activeGoal.title,
                   onTap: () {
                     unawaited(
                       ref.read(analyticsServiceProvider).logEvent(

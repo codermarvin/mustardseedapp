@@ -284,7 +284,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           ),
         );
         if (!mounted) return;
-        ref.read(viewedGoalIdProvider.notifier).state = null;
+        final controller = ref.read(mustardSeedProvider.notifier);
         if (restoreResult.remindersPermissionDenied) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
@@ -292,9 +292,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               action: SnackBarAction(
                 label: l10n.commonOpenSettings,
                 onPressed: () {
-                  ref
-                      .read(mustardSeedProvider.notifier)
-                      .openNotificationSettings(source: 'onboarding_restore');
+                  controller.openNotificationSettings(
+                    source: 'onboarding_restore',
+                  );
                 },
               ),
             ),
@@ -348,6 +348,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             ctaType: ctaType,
           );
       if (!mounted) return;
+      final controller = ref.read(mustardSeedProvider.notifier);
       if (effectiveReminders && !remindersActive) {
         final l10n = context.l10n;
         ScaffoldMessenger.of(context).showSnackBar(
@@ -356,9 +357,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             action: SnackBarAction(
               label: l10n.commonOpenSettings,
               onPressed: () {
-                ref
-                    .read(mustardSeedProvider.notifier)
-                    .openNotificationSettings(source: 'onboarding');
+                controller.openNotificationSettings(source: 'onboarding');
               },
             ),
           ),
