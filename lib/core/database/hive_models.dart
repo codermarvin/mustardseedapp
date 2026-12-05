@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../../features/bible/domain/bible_version.dart';
 import '../../features/bible/domain/wol_language.dart';
 import 'migrations.dart';
 
@@ -102,6 +103,7 @@ class UserSettings {
     this.bibleLanguageLocale = 'en',
     this.bibleLanguageRsconf = 'r1',
     this.bibleLanguageLib = 'lp-e',
+    this.bibleVersionId = 'nwt',
   });
 
   final String themeMode;
@@ -124,16 +126,25 @@ class UserSettings {
   final String bibleLanguageLocale;
   final String bibleLanguageRsconf;
   final String bibleLanguageLib;
+  final String bibleVersionId;
+
+  /// Resolved [BibleVersion] for opening Scripture on WOL / jw.org.
+  BibleVersion get bibleVersion => BibleVersion.fromId(bibleVersionId);
 
   /// Resolved [WolLanguage] for Bible reading and listening URLs.
-  WolLanguage get bibleLanguage => WolLanguage(
-    mepsSymbol: bibleLanguageCode,
-    locale: bibleLanguageLocale,
-    rsconf: bibleLanguageRsconf,
-    lib: bibleLanguageLib,
-    name: bibleLanguageName,
-    vernacularName: bibleLanguageName,
-  );
+  WolLanguage get bibleLanguage {
+    if (!bibleVersion.supportsMultipleLanguages) {
+      return WolLanguage.english;
+    }
+    return WolLanguage(
+      mepsSymbol: bibleLanguageCode,
+      locale: bibleLanguageLocale,
+      rsconf: bibleLanguageRsconf,
+      lib: bibleLanguageLib,
+      name: bibleLanguageName,
+      vernacularName: bibleLanguageName,
+    );
+  }
 
   UserSettings copyWith({
     String? themeMode,
@@ -160,6 +171,7 @@ class UserSettings {
     String? bibleLanguageLocale,
     String? bibleLanguageRsconf,
     String? bibleLanguageLib,
+    String? bibleVersionId,
   }) => UserSettings(
     themeMode: themeMode ?? this.themeMode,
     readingFontSize: readingFontSize ?? this.readingFontSize,
@@ -189,6 +201,7 @@ class UserSettings {
     bibleLanguageLocale: bibleLanguageLocale ?? this.bibleLanguageLocale,
     bibleLanguageRsconf: bibleLanguageRsconf ?? this.bibleLanguageRsconf,
     bibleLanguageLib: bibleLanguageLib ?? this.bibleLanguageLib,
+    bibleVersionId: bibleVersionId ?? this.bibleVersionId,
   );
 
   Map<String, dynamic> toJson() => {
@@ -212,6 +225,7 @@ class UserSettings {
     'bibleLanguageLocale': bibleLanguageLocale,
     'bibleLanguageRsconf': bibleLanguageRsconf,
     'bibleLanguageLib': bibleLanguageLib,
+    'bibleVersionId': bibleVersionId,
   };
 
   factory UserSettings.fromJson(Map<String, dynamic> json) {
@@ -226,6 +240,54 @@ class UserSettings {
         'Invalid backup field "settings.themeMode": expected system, light, or dark.',
       );
     }
+    final rawBibleVersionId = _optionalWolToken(
+      json,
+      'bibleVersionId',
+      'settings.bibleVersionId',
+    );
+    if (rawBibleVersionId != null &&
+        !BibleVersion.isValidId(rawBibleVersionId)) {
+      throw const BackupValidationException(
+        'Invalid backup field "settings.bibleVersionId": unsupported Bible version.',
+      );
+    }
+    final bibleVersion = BibleVersion.fromId(rawBibleVersionId);
+    final rawLanguageCode =
+        _optionalWolToken(
+          json,
+          'bibleLanguageCode',
+          'settings.bibleLanguageCode',
+        ) ??
+        WolLanguage.english.mepsSymbol;
+    final rawLanguageName =
+        _optionalBoundedString(
+          json,
+          'bibleLanguageName',
+          'settings.bibleLanguageName',
+          maxLength: 120,
+        ) ??
+        WolLanguage.english.name;
+    final rawLanguageLocale =
+        _optionalWolToken(
+          json,
+          'bibleLanguageLocale',
+          'settings.bibleLanguageLocale',
+        ) ??
+        WolLanguage.english.locale;
+    final rawLanguageRsconf =
+        _optionalWolToken(
+          json,
+          'bibleLanguageRsconf',
+          'settings.bibleLanguageRsconf',
+        ) ??
+        WolLanguage.english.rsconf;
+    final rawLanguageLib =
+        _optionalWolToken(
+          json,
+          'bibleLanguageLib',
+          'settings.bibleLanguageLib',
+        ) ??
+        WolLanguage.english.lib;
     return UserSettings(
       themeMode: themeMode,
       readingFontSize: _requireDouble(
@@ -329,42 +391,22 @@ class UserSettings {
               'settings.analyticsEnabled',
             )
           : true,
-      bibleLanguageCode:
-          _optionalWolToken(
-            json,
-            'bibleLanguageCode',
-            'settings.bibleLanguageCode',
-          ) ??
-          WolLanguage.english.mepsSymbol,
-      bibleLanguageName:
-          _optionalBoundedString(
-            json,
-            'bibleLanguageName',
-            'settings.bibleLanguageName',
-            maxLength: 120,
-          ) ??
-          WolLanguage.english.name,
-      bibleLanguageLocale:
-          _optionalWolToken(
-            json,
-            'bibleLanguageLocale',
-            'settings.bibleLanguageLocale',
-          ) ??
-          WolLanguage.english.locale,
-      bibleLanguageRsconf:
-          _optionalWolToken(
-            json,
-            'bibleLanguageRsconf',
-            'settings.bibleLanguageRsconf',
-          ) ??
-          WolLanguage.english.rsconf,
-      bibleLanguageLib:
-          _optionalWolToken(
-            json,
-            'bibleLanguageLib',
-            'settings.bibleLanguageLib',
-          ) ??
-          WolLanguage.english.lib,
+      bibleLanguageCode: bibleVersion.supportsMultipleLanguages
+          ? rawLanguageCode
+          : WolLanguage.english.mepsSymbol,
+      bibleLanguageName: bibleVersion.supportsMultipleLanguages
+          ? rawLanguageName
+          : WolLanguage.english.name,
+      bibleLanguageLocale: bibleVersion.supportsMultipleLanguages
+          ? rawLanguageLocale
+          : WolLanguage.english.locale,
+      bibleLanguageRsconf: bibleVersion.supportsMultipleLanguages
+          ? rawLanguageRsconf
+          : WolLanguage.english.rsconf,
+      bibleLanguageLib: bibleVersion.supportsMultipleLanguages
+          ? rawLanguageLib
+          : WolLanguage.english.lib,
+      bibleVersionId: bibleVersion.id,
     );
   }
 }

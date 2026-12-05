@@ -773,6 +773,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsSectionReadingPreferences => 'Reading Preferences';
 
   @override
+  String get settingsBibleVersionTitle => 'Bible Version';
+
+  @override
+  String get settingsBibleVersionSubtitle =>
+      'Translation used when opening Scripture on wol.jw.org';
+
+  @override
+  String get settingsBibleVersionPickerTitle => 'Select Bible Version';
+
+  @override
+  String get settingsBibleVersionAllLanguages => 'All available languages';
+
+  @override
+  String get settingsBibleVersionEnglishOnly => 'English only';
+
+  @override
+  String settingsBibleVersionUpdated(String version) {
+    return 'Bible version set to $version.';
+  }
+
+  @override
+  String settingsBibleVersionUpdatedWithEnglishReset(String version) {
+    return 'Bible version set to $version. Language reset to English.';
+  }
+
+  @override
   String get settingsBibleLanguageTitle => 'Bible Language';
 
   @override
@@ -791,6 +817,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsBibleLanguageEmpty => 'No languages match your search.';
+
+  @override
+  String settingsBibleLanguageEnglishOnlyNotice(String version) {
+    return '$version is available in English only.';
+  }
 
   @override
   String settingsBibleLanguageUpdated(String language) {
@@ -1107,6 +1138,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsBibleLanguageSaveError =>
       'Could not update Bible language. Please try again.';
+
+  @override
+  String get settingsBibleVersionSaveError =>
+      'Could not update Bible version. Please try again.';
 
   @override
   String get settingsBackupErrorEmpty => 'The selected backup file is empty.';

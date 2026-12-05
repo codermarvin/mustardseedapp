@@ -12,6 +12,7 @@ import '../../../../core/database/hive_models.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../l10n/l10n_extensions.dart';
+import '../../../bible/domain/bible_version.dart';
 import '../../../bible/domain/wol_language.dart';
 import '../../../notifications/data/reminder_service.dart';
 import '../../../reading_plan/application/providers/app_providers.dart';
@@ -311,37 +312,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           Card(
             child: Column(
               children: [
-                ListTile(
-                  leading: Icon(
-                    Icons.translate_rounded,
-                    color: theme.colorScheme.primary,
-                  ),
-                  title: Text(
-                    l10n.settingsBibleLanguageTitle,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: Text(l10n.settingsBibleLanguageSubtitle),
-                  trailing: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 140),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            settings.bibleLanguageName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.w700,
-                              color: theme.colorScheme.primary,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 4),
-                        const Icon(Icons.chevron_right_rounded),
-                      ],
-                    ),
-                  ),
+                _PreferencePickerTile(
+                  icon: Icons.menu_book_rounded,
+                  title: l10n.settingsBibleVersionTitle,
+                  selectedValue: settings.bibleVersion.name,
+                  subtitle: l10n.settingsBibleVersionSubtitle,
+                  onTap: () => _openBibleVersionPicker(context, settings),
+                ),
+                const Divider(height: 1),
+                _PreferencePickerTile(
+                  icon: Icons.translate_rounded,
+                  title: l10n.settingsBibleLanguageTitle,
+                  selectedValue: settings.bibleLanguage.name,
+                  subtitle: l10n.settingsBibleLanguageSubtitle,
                   onTap: () => _openBibleLanguagePicker(context, settings),
                 ),
                 const Divider(height: 1),
@@ -783,6 +766,43 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
+  Future<void> _openBibleVersionPicker(
+    BuildContext context,
+    UserSettings settings,
+  ) async {
+    final selected = await showModalBottomSheet<BibleVersion>(
+      context: context,
+      useSafeArea: true,
+      builder: (_) => _BibleVersionPickerSheet(
+        selectedVersion: settings.bibleVersion,
+      ),
+    );
+    if (!mounted || selected == null) return;
+    if (selected == settings.bibleVersion) return;
+
+    try {
+      final languageReset = await ref
+          .read(mustardSeedProvider.notifier)
+          .updateBibleVersion(selected);
+      if (!mounted) return;
+      ScaffoldMessenger.of(this.context).showSnackBar(
+        SnackBar(
+          content: Text(
+            languageReset
+                ? this.context.l10n.settingsBibleVersionUpdatedWithEnglishReset(
+                    selected.name,
+                  )
+                : this.context.l10n.settingsBibleVersionUpdated(selected.name),
+          ),
+        ),
+      );
+    } catch (error, stackTrace) {
+      _logError('Failed to save Bible version', error, stackTrace);
+      if (!mounted) return;
+      _showErrorSnackBar(this.context.l10n.settingsBibleVersionSaveError);
+    }
+  }
+
   Future<void> _openBibleLanguagePicker(
     BuildContext context,
     UserSettings settings,
@@ -792,11 +812,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       isScrollControlled: true,
       useSafeArea: true,
       builder: (_) => _BibleLanguagePickerSheet(
-        selectedMepsSymbol: settings.bibleLanguageCode,
+        selectedMepsSymbol: settings.bibleLanguage.mepsSymbol,
+        bibleVersion: settings.bibleVersion,
       ),
     );
     if (!mounted || selected == null) return;
-    if (selected.mepsSymbol == settings.bibleLanguageCode) return;
+    if (selected.mepsSymbol == settings.bibleLanguage.mepsSymbol) return;
 
     try {
       await ref
@@ -882,10 +903,82 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 }
 
+class _BibleVersionPickerSheet extends StatelessWidget {
+  const _BibleVersionPickerSheet({required this.selectedVersion});
+
+  final BibleVersion selectedVersion;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  l10n.settingsBibleVersionPickerTitle,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: l10n.commonCancel,
+                icon: const Icon(Icons.close_rounded),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ],
+          ),
+        ),
+        const Divider(height: 1),
+        Flexible(
+          child: ListView.separated(
+            shrinkWrap: true,
+            itemCount: BibleVersion.values.length,
+            separatorBuilder: (_, _) => const Divider(height: 1),
+            itemBuilder: (context, index) {
+              final version = BibleVersion.values[index];
+              final isSelected = version == selectedVersion;
+              return ListTile(
+                title: Text(
+                  version.name,
+                  style: TextStyle(
+                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    color: isSelected ? theme.colorScheme.primary : null,
+                  ),
+                ),
+                subtitle: Text(
+                  version.supportsMultipleLanguages
+                      ? l10n.settingsBibleVersionAllLanguages
+                      : l10n.settingsBibleVersionEnglishOnly,
+                ),
+                trailing: isSelected
+                    ? Icon(Icons.check_rounded, color: theme.colorScheme.primary)
+                    : null,
+                onTap: () => Navigator.of(context).pop(version),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _BibleLanguagePickerSheet extends ConsumerStatefulWidget {
-  const _BibleLanguagePickerSheet({required this.selectedMepsSymbol});
+  const _BibleLanguagePickerSheet({
+    required this.selectedMepsSymbol,
+    required this.bibleVersion,
+  });
 
   final String selectedMepsSymbol;
+  final BibleVersion bibleVersion;
 
   @override
   ConsumerState<_BibleLanguagePickerSheet> createState() =>
@@ -907,12 +1000,16 @@ class _BibleLanguagePickerSheetState
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final languagesAsync = ref.watch(wolLanguagesProvider);
+    final supportsMultipleLanguages =
+        widget.bibleVersion.supportsMultipleLanguages;
+    final languagesAsync = supportsMultipleLanguages
+        ? ref.watch(wolLanguagesProvider)
+        : const AsyncValue<List<WolLanguage>>.data([WolLanguage.english]);
 
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: FractionallySizedBox(
-        heightFactor: 0.85,
+        heightFactor: supportsMultipleLanguages ? 0.85 : 0.45,
         child: Column(
           children: [
             Padding(
@@ -935,30 +1032,63 @@ class _BibleLanguagePickerSheetState
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: TextField(
-                controller: _searchController,
-                decoration: InputDecoration(
-                  hintText: l10n.settingsBibleLanguageSearchHint,
-                  prefixIcon: const Icon(Icons.search_rounded),
-                  suffixIcon: _query.isNotEmpty
-                      ? IconButton(
-                          icon: const Icon(Icons.clear_rounded),
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() => _query = '');
-                          },
-                        )
-                      : null,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
+            if (supportsMultipleLanguages)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: TextField(
+                  controller: _searchController,
+                  decoration: InputDecoration(
+                    hintText: l10n.settingsBibleLanguageSearchHint,
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: _query.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.clear_rounded),
+                            onPressed: () {
+                              _searchController.clear();
+                              setState(() => _query = '');
+                            },
+                          )
+                        : null,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    isDense: true,
                   ),
-                  isDense: true,
+                  onChanged: (value) => setState(() => _query = value),
                 ),
-                onChanged: (value) => setState(() => _query = value),
+              )
+            else
+              Material(
+                color: theme.colorScheme.surfaceContainerHighest.withValues(
+                  alpha: 0.6,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 10,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.info_outline_rounded,
+                        size: 18,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          l10n.settingsBibleLanguageEnglishOnlyNotice(
+                            widget.bibleVersion.name,
+                          ),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
-            ),
             const Divider(height: 1),
             Expanded(
               child: languagesAsync.when(
@@ -1074,6 +1204,50 @@ class _BibleLanguagePickerSheetState
           onTap: () => Navigator.of(context).pop(lang),
         );
       },
+    );
+  }
+}
+
+class _PreferencePickerTile extends StatelessWidget {
+  const _PreferencePickerTile({
+    required this.icon,
+    required this.title,
+    required this.selectedValue,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String selectedValue;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      leading: Icon(icon, color: theme.colorScheme.primary),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const SizedBox(height: 4),
+          Text(
+            selectedValue,
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: theme.colorScheme.primary,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(subtitle),
+        ],
+      ),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: onTap,
     );
   }
 }

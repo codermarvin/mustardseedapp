@@ -112,6 +112,7 @@ class UserSettingsAdapter extends TypeAdapter<UserSettings> {
       bibleLanguageLocale: fields[17] as String? ?? 'en',
       bibleLanguageRsconf: fields[18] as String? ?? 'r1',
       bibleLanguageLib: fields[19] as String? ?? 'lp-e',
+      bibleVersionId: fields[20] as String? ?? 'nwt',
     );
   }
 
@@ -138,6 +139,7 @@ class UserSettingsAdapter extends TypeAdapter<UserSettings> {
       17: obj.bibleLanguageLocale,
       18: obj.bibleLanguageRsconf,
       19: obj.bibleLanguageLib,
+      20: obj.bibleVersionId,
     });
   }
 }

@@ -85,6 +85,7 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
     final settings = ref.read(mustardSeedProvider).settings;
     final preferEmbedded = settings.preferEmbeddedReader;
     final bibleLanguage = settings.bibleLanguage;
+    final bibleVersion = settings.bibleVersion;
     final analytics = ref.read(analyticsServiceProvider);
     unawaited(
       analytics.logEvent(
@@ -94,6 +95,7 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
           'book': book,
           'chapter': chapter,
           'mode': mode.name,
+          'bible_version': bibleVersion.id,
           'reader_type': preferEmbedded
               ? 'embedded_webview'
               : 'external_browser',
@@ -106,6 +108,7 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
         book: book,
         chapter: chapter,
         language: bibleLanguage,
+        version: bibleVersion,
       ),
       _ChapterOpenMode.listen => service.buildListeningUri(
         book: book,
@@ -313,9 +316,10 @@ class _ReadingDetailScreenState extends ConsumerState<ReadingDetailScreen> {
         final dayProgress = plan.totalAssignments > 0
             ? (assignment.day / plan.totalAssignments).clamp(0.0, 1.0)
             : 0.0;
+        final bibleVersion = appState.settings.bibleVersion;
         final bibleLanguage = appState.settings.bibleLanguage;
         final isSignLanguage = bibleLanguage.isSignLanguage;
-        final hasAudio = isSignLanguage
+        final hasAudio = isSignLanguage || !bibleVersion.supportsAudio
             ? false
             : (ref
                       .watch(

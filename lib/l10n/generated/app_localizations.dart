@@ -1304,6 +1304,48 @@ abstract class AppLocalizations {
   /// **'Reading Preferences'**
   String get settingsSectionReadingPreferences;
 
+  /// No description provided for @settingsBibleVersionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bible Version'**
+  String get settingsBibleVersionTitle;
+
+  /// No description provided for @settingsBibleVersionSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation used when opening Scripture on wol.jw.org'**
+  String get settingsBibleVersionSubtitle;
+
+  /// No description provided for @settingsBibleVersionPickerTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Bible Version'**
+  String get settingsBibleVersionPickerTitle;
+
+  /// No description provided for @settingsBibleVersionAllLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'All available languages'**
+  String get settingsBibleVersionAllLanguages;
+
+  /// No description provided for @settingsBibleVersionEnglishOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'English only'**
+  String get settingsBibleVersionEnglishOnly;
+
+  /// No description provided for @settingsBibleVersionUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Bible version set to {version}.'**
+  String settingsBibleVersionUpdated(String version);
+
+  /// No description provided for @settingsBibleVersionUpdatedWithEnglishReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Bible version set to {version}. Language reset to English.'**
+  String settingsBibleVersionUpdatedWithEnglishReset(String version);
+
   /// No description provided for @settingsBibleLanguageTitle.
   ///
   /// In en, this message translates to:
@@ -1339,6 +1381,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No languages match your search.'**
   String get settingsBibleLanguageEmpty;
+
+  /// No description provided for @settingsBibleLanguageEnglishOnlyNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'{version} is available in English only.'**
+  String settingsBibleLanguageEnglishOnlyNotice(String version);
 
   /// No description provided for @settingsBibleLanguageUpdated.
   ///
@@ -1885,6 +1933,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not update Bible language. Please try again.'**
   String get settingsBibleLanguageSaveError;
+
+  /// No description provided for @settingsBibleVersionSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update Bible version. Please try again.'**
+  String get settingsBibleVersionSaveError;
 
   /// No description provided for @settingsBackupErrorEmpty.
   ///

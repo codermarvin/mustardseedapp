@@ -13,6 +13,7 @@ import '../../../../core/database/hive_user_data_repository.dart';
 import '../../../bible/data/bible_audio_availability_service.dart';
 import '../../../bible/data/wol_language_service.dart';
 import '../../../bible/domain/bible_resource_service.dart';
+import '../../../bible/domain/bible_version.dart';
 import '../../../bible/domain/wol_language.dart';
 import '../../../garden/domain/growth_engine.dart';
 import '../../../notifications/data/reminder_service.dart';
@@ -419,6 +420,12 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
       _analytics.setUserProperty(
         name: AnalyticsUserProperties.bibleLanguage,
         value: currentSettings.bibleLanguageCode,
+      ),
+    );
+    unawaited(
+      _analytics.setUserProperty(
+        name: AnalyticsUserProperties.bibleVersion,
+        value: currentSettings.bibleVersion.id,
       ),
     );
     unawaited(
@@ -1025,13 +1032,17 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
   Future<void> updateBibleLanguage(WolLanguage language) {
     return _enqueueWrite(() async {
       final currentSettings = _repo.getSettings();
+      final effectiveLanguage =
+          currentSettings.bibleVersion.supportsMultipleLanguages
+          ? language
+          : WolLanguage.english;
       await _repo.saveSettings(
         currentSettings.copyWith(
-          bibleLanguageCode: language.mepsSymbol,
-          bibleLanguageName: language.name,
-          bibleLanguageLocale: language.locale,
-          bibleLanguageRsconf: language.rsconf,
-          bibleLanguageLib: language.lib,
+          bibleLanguageCode: effectiveLanguage.mepsSymbol,
+          bibleLanguageName: effectiveLanguage.name,
+          bibleLanguageLocale: effectiveLanguage.locale,
+          bibleLanguageRsconf: effectiveLanguage.rsconf,
+          bibleLanguageLib: effectiveLanguage.lib,
         ),
       );
       if (!mounted) return;
@@ -1039,18 +1050,67 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
       unawaited(
         _analytics.setUserProperty(
           name: AnalyticsUserProperties.bibleLanguage,
-          value: language.mepsSymbol,
+          value: effectiveLanguage.mepsSymbol,
         ),
       );
       unawaited(
         _analytics.logEvent(
           AnalyticsEventNames.bibleLanguageChanged,
           parameters: {
-            'language_code': language.mepsSymbol,
-            'locale': language.locale,
+            'language_code': effectiveLanguage.mepsSymbol,
+            'locale': effectiveLanguage.locale,
           },
         ),
       );
+    });
+  }
+
+  /// Updates the preferred [BibleVersion]. When switching to an English-only
+  /// translation, resets the Bible language to English automatically.
+  /// Returns `true` if the Bible language was reset to English.
+  Future<bool> updateBibleVersion(BibleVersion version) {
+    return _enqueueWrite(() async {
+      final currentSettings = _repo.getSettings();
+      final shouldResetLanguage =
+          !version.supportsMultipleLanguages &&
+          !currentSettings.bibleLanguage.isEnglish;
+      final updatedSettings = shouldResetLanguage
+          ? currentSettings.copyWith(
+              bibleVersionId: version.id,
+              bibleLanguageCode: WolLanguage.english.mepsSymbol,
+              bibleLanguageName: WolLanguage.english.name,
+              bibleLanguageLocale: WolLanguage.english.locale,
+              bibleLanguageRsconf: WolLanguage.english.rsconf,
+              bibleLanguageLib: WolLanguage.english.lib,
+            )
+          : currentSettings.copyWith(bibleVersionId: version.id);
+      await _repo.saveSettings(updatedSettings);
+      if (!mounted) return shouldResetLanguage;
+      _refreshState();
+      unawaited(
+        _analytics.setUserProperty(
+          name: AnalyticsUserProperties.bibleVersion,
+          value: version.id,
+        ),
+      );
+      if (shouldResetLanguage) {
+        unawaited(
+          _analytics.setUserProperty(
+            name: AnalyticsUserProperties.bibleLanguage,
+            value: WolLanguage.english.mepsSymbol,
+          ),
+        );
+      }
+      unawaited(
+        _analytics.logEvent(
+          AnalyticsEventNames.bibleVersionChanged,
+          parameters: {
+            'bible_version': version.id,
+            'language_reset_to_english': shouldResetLanguage,
+          },
+        ),
+      );
+      return shouldResetLanguage;
     });
   }
 

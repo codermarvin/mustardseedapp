@@ -85,6 +85,12 @@ Future<void> main() async {
     ),
   );
   unawaited(
+    analyticsService.setUserProperty(
+      name: AnalyticsUserProperties.bibleVersion,
+      value: savedSettings.bibleVersion.id,
+    ),
+  );
+  unawaited(
     analyticsService.logEvent(
       AnalyticsEventNames.appOpened,
       parameters: {

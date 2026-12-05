@@ -3,6 +3,7 @@ import 'dart:developer' as developer;
 
 import 'package:url_launcher/url_launcher.dart';
 
+import 'bible_version.dart';
 import 'wol_language.dart';
 
 /// Authorized Bible reading & listening URL builder and validator.
@@ -95,27 +96,31 @@ class BibleResourceService {
   };
 
   /// Returns a validated HTTPS [Uri] for reading [book] chapter [chapter] on WOL
-  /// in the selected [language] (defaults to English).
+  /// in the selected [version] and [language] (defaults to New World Translation
+  /// in English).
   Uri buildReadingUri({
     required String book,
     required int chapter,
     WolLanguage language = WolLanguage.english,
+    BibleVersion version = BibleVersion.newWorldTranslation,
   }) {
-    final safeLanguage = _sanitizeLanguage(language);
+    final effectiveLanguage = version.supportsMultipleLanguages
+        ? _sanitizeLanguage(language)
+        : WolLanguage.english;
     final bookNum = bookNumbers[book];
     if (bookNum == null || chapter <= 0) {
-      if (safeLanguage.isEnglish) {
+      if (effectiveLanguage.isEnglish) {
         return Uri.parse(primaryBibleBaseUrl);
       }
       return Uri.https(
         'wol.jw.org',
-        '/${safeLanguage.locale}/wol/bibles/${safeLanguage.rsconf}/${safeLanguage.lib}',
+        '/${effectiveLanguage.locale}/wol/bibles/${effectiveLanguage.rsconf}/${effectiveLanguage.lib}',
       );
     }
-    final edition = safeLanguage.isEnglish ? 'nwtsty' : 'nwt';
+    final edition = version.wolEditionFor(effectiveLanguage);
     return Uri.https(
       'wol.jw.org',
-      '/${safeLanguage.locale}/wol/b/${safeLanguage.rsconf}/${safeLanguage.lib}/$edition/$bookNum/$chapter',
+      '/${effectiveLanguage.locale}/wol/b/${effectiveLanguage.rsconf}/${effectiveLanguage.lib}/$edition/$bookNum/$chapter',
     );
   }
 

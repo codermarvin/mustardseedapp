@@ -111,9 +111,13 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
               ? plan.assignmentById(lastOpenedId)
               : null;
 
+          final bibleVersion = appState.settings.bibleVersion;
           final bibleLanguage = appState.settings.bibleLanguage;
           final isSignLanguage = bibleLanguage.isSignLanguage;
-          final hasTodayAudio = todayAssignment == null || isSignLanguage
+          final hasTodayAudio =
+              todayAssignment == null ||
+                  isSignLanguage ||
+                  !bibleVersion.supportsAudio
               ? false
               : (ref
                         .watch(
@@ -305,6 +309,7 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
     final settings = ref.read(mustardSeedProvider).settings;
     final preferEmbedded = settings.preferEmbeddedReader;
     final bibleLanguage = settings.bibleLanguage;
+    final bibleVersion = settings.bibleVersion;
     final analytics = ref.read(analyticsServiceProvider);
     unawaited(
       analytics.logEvent(
@@ -312,6 +317,7 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
         parameters: {
           'book': verse.book,
           'chapter': verse.chapter,
+          'bible_version': bibleVersion.id,
           'reader_type': preferEmbedded
               ? 'embedded_webview'
               : 'external_browser',
@@ -322,6 +328,7 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
       book: verse.book,
       chapter: verse.chapter,
       language: bibleLanguage,
+      version: bibleVersion,
     );
     if (preferEmbedded) {
       await Navigator.of(context, rootNavigator: true).push(

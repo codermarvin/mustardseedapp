@@ -486,12 +486,35 @@
   "settingsTestNotificationFailed": "Could not send test notification. Please enable notifications in system settings.",
   "settingsPermissionDenied": "Notification permission denied. Please enable notifications in system settings.",
   "settingsSectionReadingPreferences": "Reading Preferences",
+  "settingsBibleVersionTitle": "Bible Version",
+  "settingsBibleVersionSubtitle": "Translation used when opening Scripture on wol.jw.org",
+  "settingsBibleVersionPickerTitle": "Select Bible Version",
+  "settingsBibleVersionAllLanguages": "All available languages",
+  "settingsBibleVersionEnglishOnly": "English only",
+  "settingsBibleVersionUpdated": "Bible version set to {version}.",
+  "@settingsBibleVersionUpdated": {
+    "placeholders": {
+      "version": { "type": "String" }
+    }
+  },
+  "settingsBibleVersionUpdatedWithEnglishReset": "Bible version set to {version}. Language reset to English.",
+  "@settingsBibleVersionUpdatedWithEnglishReset": {
+    "placeholders": {
+      "version": { "type": "String" }
+    }
+  },
   "settingsBibleLanguageTitle": "Bible Language",
   "settingsBibleLanguageSubtitle": "Language used when opening Scripture on wol.jw.org & jw.org",
   "settingsBibleLanguagePickerTitle": "Select Bible Language",
   "settingsBibleLanguageSearchHint": "Search languages...",
   "settingsBibleLanguageLoading": "Loading languages from wol.jw.org...",
   "settingsBibleLanguageEmpty": "No languages match your search.",
+  "settingsBibleLanguageEnglishOnlyNotice": "{version} is available in English only.",
+  "@settingsBibleLanguageEnglishOnlyNotice": {
+    "placeholders": {
+      "version": { "type": "String" }
+    }
+  },
   "settingsBibleLanguageUpdated": "Bible language set to {language}.",
   "@settingsBibleLanguageUpdated": {
     "placeholders": {
@@ -603,6 +626,7 @@
   "settingsResetError": "Could not reset the reading plan. Please try again.",
   "settingsBibleLanguageLoadError": "Could not load the full language list. Showing English only.",
   "settingsBibleLanguageSaveError": "Could not update Bible language. Please try again.",
+  "settingsBibleVersionSaveError": "Could not update Bible version. Please try again.",
   "settingsBackupErrorEmpty": "The selected backup file is empty.",
   "settingsBackupErrorTooLarge": "The selected backup file exceeds the 10 MB size limit.",
   "settingsBackupErrorInvalidJson": "The selected file is not valid JSON.",
