@@ -7,12 +7,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/analytics/analytics_events.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../core/theme/design_tokens.dart';
+import '../../../core/database/backup_file_service.dart';
+import '../../../core/database/hive_models.dart';
 import '../../../l10n/l10n_extensions.dart';
-import '../../garden/domain/growth_engine.dart';
-import '../../garden/presentation/widgets/mustard_plant_canvas.dart';
+import '../../bible/domain/bible_version.dart';
+import '../../bible/domain/wol_language.dart';
+import '../../bible/presentation/widgets/bible_preference_pickers.dart';
 import '../../reading_plan/application/providers/app_providers.dart';
+import 'widgets/onboarding_bible_setup_step.dart';
+import 'widgets/onboarding_growth_step.dart';
+import 'widgets/onboarding_reminder_step.dart';
+import 'widgets/onboarding_step_indicator.dart';
+import 'widgets/onboarding_welcome_step.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
@@ -22,21 +28,113 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 }
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
+  static const List<String> _stepNames = [
+    'welcome',
+    'growth',
+    'bible_setup',
+    'reminders',
+  ];
+
+  final PageController _pageController = PageController();
+  final TextEditingController _nameController = TextEditingController();
+
+  int _currentStep = 0;
+  BibleVersion _selectedVersion = BibleVersion.defaultVersion;
+  WolLanguage _selectedLanguage = WolLanguage.english;
   bool _enableReminders = false;
-  TimeOfDay _reminderTime = const TimeOfDay(hour: 7, minute: 30);
+  TimeOfDay _reminderTime = OnboardingReminderPreset.morning.timeOfDay;
   bool _submitting = false;
+  bool _restoringBackup = false;
+
+  bool get _isBusy => _submitting || _restoringBackup;
 
   @override
   void initState() {
     super.initState();
-    unawaited(
-      ref
-          .read(analyticsServiceProvider)
-          .logEvent(AnalyticsEventNames.onboardingStarted),
+    final initialState = ref.read(mustardSeedProvider);
+    _selectedVersion = initialState.settings.bibleVersion;
+    _selectedLanguage = initialState.settings.bibleLanguage;
+    final existingName = initialState.profile.displayName.trim();
+    if (existingName.isNotEmpty && existingName.toLowerCase() != 'reader') {
+      _nameController.text = existingName;
+    }
+
+    final analytics = ref.read(analyticsServiceProvider);
+    unawaited(analytics.logEvent(AnalyticsEventNames.onboardingStarted));
+    unawaited(_logStepViewed(0));
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _logStepViewed(int stepIndex) {
+    return ref
+        .read(analyticsServiceProvider)
+        .logEvent(
+          AnalyticsEventNames.onboardingStepViewed,
+          parameters: {
+            'step_index': stepIndex,
+            'step_name': _stepNames[stepIndex],
+          },
+        );
+  }
+
+  Future<void> _goToStep(int targetStep) async {
+    if (_isBusy) return;
+    if (targetStep < 0 || targetStep >= _stepNames.length) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    await _pageController.animateToPage(
+      targetStep,
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
     );
   }
 
+  void _onPageChanged(int index) {
+    if (index == _currentStep) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    setState(() => _currentStep = index);
+    unawaited(_logStepViewed(index));
+  }
+
+  Future<void> _openBibleVersionPicker() async {
+    if (_isBusy) return;
+    final selected = await showModalBottomSheet<BibleVersion>(
+      context: context,
+      useSafeArea: true,
+      builder: (_) =>
+          BibleVersionPickerSheet(selectedVersion: _selectedVersion),
+    );
+    if (!mounted || selected == null) return;
+    setState(() {
+      _selectedVersion = selected;
+      if (!selected.supportsMultipleLanguages) {
+        _selectedLanguage = WolLanguage.english;
+      }
+    });
+  }
+
+  Future<void> _openBibleLanguagePicker() async {
+    if (_isBusy) return;
+    final selected = await showModalBottomSheet<WolLanguage>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => BibleLanguagePickerSheet(
+        selectedMepsSymbol: _selectedLanguage.mepsSymbol,
+        bibleVersion: _selectedVersion,
+      ),
+    );
+    if (!mounted || selected == null) return;
+    setState(() => _selectedLanguage = selected);
+  }
+
   Future<void> _pickTime() async {
+    if (_isBusy) return;
     final picked = await showTimePicker(
       context: context,
       initialTime: _reminderTime,
@@ -45,21 +143,191 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     setState(() => _reminderTime = picked);
   }
 
-  Future<void> _beginJourney({String ctaType = 'plant_seed'}) async {
-    if (_submitting) return;
+  Future<void> _restoreBackupFromFile() async {
+    if (_isBusy) return;
+    setState(() => _restoringBackup = true);
+    final analytics = ref.read(analyticsServiceProvider);
+    final l10n = context.l10n;
+    try {
+      final ValidatedBackupSelection selection;
+      try {
+        selection = await ref
+            .read(mustardSeedProvider.notifier)
+            .pickAndValidateBackupFile();
+      } on BackupValidationException catch (error) {
+        unawaited(
+          analytics.logEvent(
+            AnalyticsEventNames.onboardingBackupRestored,
+            parameters: {'outcome': 'validation_error'},
+          ),
+        );
+        if (!mounted) return;
+        _showSnackBar(_localizedBackupValidationError(l10n, error));
+        return;
+      } on FormatException catch (error) {
+        unawaited(
+          analytics.logEvent(
+            AnalyticsEventNames.onboardingBackupRestored,
+            parameters: {'outcome': 'validation_error'},
+          ),
+        );
+        if (!mounted) return;
+        _showSnackBar(_localizedBackupValidationError(l10n, error));
+        return;
+      } on BackupFileException catch (error, stackTrace) {
+        unawaited(
+          analytics.logEvent(
+            AnalyticsEventNames.onboardingBackupRestored,
+            parameters: {'outcome': 'file_error'},
+          ),
+        );
+        _logError(
+          'Backup file open error during onboarding',
+          error,
+          stackTrace,
+        );
+        if (!mounted) return;
+        _showSnackBar(l10n.settingsBackupOpenError);
+        return;
+      } catch (error, stackTrace) {
+        unawaited(
+          analytics.logEvent(
+            AnalyticsEventNames.onboardingBackupRestored,
+            parameters: {'outcome': 'unexpected_error'},
+          ),
+        );
+        _logError(
+          'Unexpected error picking backup during onboarding',
+          error,
+          stackTrace,
+        );
+        if (!mounted) return;
+        _showSnackBar(l10n.settingsBackupOpenError);
+        return;
+      }
+
+      if (!mounted) return;
+      final payload = selection.payload;
+      if (selection.isCancelled || payload == null) {
+        unawaited(
+          analytics.logEvent(
+            AnalyticsEventNames.onboardingBackupRestored,
+            parameters: {'outcome': 'cancelled_pick'},
+          ),
+        );
+        return;
+      }
+
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(l10n.settingsRestoreDialogTitle),
+          content: Text(
+            l10n.settingsRestoreDialogContent(
+              selection.fileName ?? l10n.settingsBackupDefaultFileName,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(l10n.settingsRestoreDialogConfirm),
+            ),
+          ],
+        ),
+      );
+
+      if (!mounted || confirmed != true) {
+        unawaited(
+          analytics.logEvent(
+            AnalyticsEventNames.onboardingBackupRestored,
+            parameters: {'outcome': 'cancelled_confirm'},
+          ),
+        );
+        return;
+      }
+
+      try {
+        final restoreResult = await ref
+            .read(mustardSeedProvider.notifier)
+            .restoreBackupPayload(payload, ensureOnboardingCompleted: true);
+        unawaited(
+          analytics.logEvent(
+            AnalyticsEventNames.onboardingBackupRestored,
+            parameters: {
+              'outcome': 'restored',
+              'reminders_permission_denied':
+                  restoreResult.remindersPermissionDenied,
+            },
+          ),
+        );
+        if (!mounted) return;
+        if (restoreResult.remindersPermissionDenied) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(l10n.settingsRestoreSuccessPermissionDenied),
+              action: SnackBarAction(
+                label: l10n.commonOpenSettings,
+                onPressed: () {
+                  ref
+                      .read(mustardSeedProvider.notifier)
+                      .openNotificationSettings(source: 'onboarding_restore');
+                },
+              ),
+            ),
+          );
+        } else {
+          _showSnackBar(l10n.settingsRestoreSuccess);
+        }
+        context.go('/garden');
+      } catch (error, stackTrace) {
+        unawaited(
+          analytics.logEvent(
+            AnalyticsEventNames.onboardingBackupRestored,
+            parameters: {'outcome': 'unexpected_error'},
+          ),
+        );
+        _logError(
+          'Unexpected error restoring backup during onboarding',
+          error,
+          stackTrace,
+        );
+        if (!mounted) return;
+        _showSnackBar(l10n.settingsRestoreError);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _restoringBackup = false);
+      }
+    }
+  }
+
+  Future<void> _beginJourney({
+    String ctaType = 'plant_seed',
+    bool forceDisableReminders = false,
+  }) async {
+    if (_isBusy) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    final effectiveReminders = forceDisableReminders ? false : _enableReminders;
     setState(() => _submitting = true);
     try {
       final remindersActive = await ref
           .read(mustardSeedProvider.notifier)
           .completeOnboarding(
             selectedPlanId: 'sbr_one_year',
-            enableReminders: _enableReminders,
+            enableReminders: effectiveReminders,
             reminderHour: _reminderTime.hour,
             reminderMinute: _reminderTime.minute,
+            displayName: _nameController.text,
+            bibleVersion: _selectedVersion,
+            bibleLanguage: _selectedLanguage,
             ctaType: ctaType,
           );
       if (!mounted) return;
-      if (_enableReminders && !remindersActive) {
+      if (effectiveReminders && !remindersActive) {
         final l10n = context.l10n;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -79,14 +347,39 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     } catch (error, stackTrace) {
       _logError('Failed to complete onboarding', error, stackTrace);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.onboardingSaveError)),
-      );
+      _showSnackBar(context.l10n.onboardingSaveError);
     } finally {
       if (mounted) {
         setState(() => _submitting = false);
       }
     }
+  }
+
+  void _showSnackBar(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  static String _localizedBackupValidationError(
+    AppLocalizations l10n,
+    FormatException error,
+  ) {
+    final msg = error.message;
+    if (msg.contains('Backup file is empty')) {
+      return l10n.settingsBackupErrorEmpty;
+    }
+    if (msg.contains('10 MB')) {
+      return l10n.settingsBackupErrorTooLarge;
+    }
+    if (msg.contains('not valid JSON') || msg.contains('not valid UTF-8')) {
+      return l10n.settingsBackupErrorInvalidJson;
+    }
+    if (msg.contains('not a Mustard Seed backup') ||
+        msg.contains('bundle identifier')) {
+      return l10n.settingsBackupErrorWrongApp;
+    }
+    return l10n.settingsBackupErrorInvalidFormat;
   }
 
   static void _logError(String message, Object error, StackTrace stackTrace) {
@@ -107,180 +400,100 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final canGoBack = _currentStep > 0;
+    final canSkip = _currentStep == 1 || _currentStep == 2;
 
-    return Scaffold(
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+    return PopScope(
+      canPop: !canGoBack,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && canGoBack) {
+          unawaited(_goToStep(_currentStep - 1));
+        }
+      },
+      child: Scaffold(
+        body: SafeArea(
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SizedBox(height: 8),
-              Center(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? AppColors.darkGold.withValues(alpha: 0.16)
-                        : AppColors.warmMustardSoft,
-                    borderRadius: AppRadii.fullPill,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(5),
-                        child: Image.asset(
-                          'assets/icon/app_icon.png',
-                          width: 18,
-                          height: 18,
-                          semanticLabel: l10n.appLogoSemanticLabel,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Text(
-                        l10n.appNameUppercase,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 1.5,
-                          color: isDark
-                              ? AppColors.darkGold
-                              : AppColors.earthBrown,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-              const Center(
-                child: MustardPlantCanvas(
-                  stage: GrowthStage.mustardSeed,
-                  condition: PlantCondition.healthy,
-                  size: 184,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                l10n.appTagline,
-                textAlign: TextAlign.center,
-                style: AppTypography.editorialHeading(
-                  context,
-                  fontSize: 26,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                l10n.onboardingIntroBody,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                  height: 1.5,
-                ),
-              ),
-              const SizedBox(height: 22),
-
-              // Compact philosophy & schedule highlights
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(18),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _OnboardingFeatureRow(
-                        icon: Icons.menu_book_rounded,
-                        title: l10n.onboardingFeaturePlanTitle,
-                        subtitle: l10n.onboardingFeaturePlanSubtitle,
-                      ),
-                      const Divider(height: 22),
-                      _OnboardingFeatureRow(
-                        icon: Icons.spa_rounded,
-                        title: l10n.onboardingFeatureGraceTitle,
-                        subtitle: l10n.onboardingFeatureGraceSubtitle,
-                      ),
-                      const Divider(height: 22),
-                      _OnboardingFeatureRow(
-                        icon: Icons.lock_outline_rounded,
-                        title: l10n.onboardingFeaturePrivacyTitle,
-                        subtitle: l10n.onboardingFeaturePrivacySubtitle,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 14),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
-                  ),
-                  child: Column(
-                    children: [
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          l10n.onboardingReminderTitle,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        subtitle: Text(l10n.onboardingReminderSubtitle),
-                        value: _enableReminders,
-                        onChanged: _submitting
-                            ? null
-                            : (v) => setState(() => _enableReminders = v),
-                      ),
-                      if (_enableReminders) ...[
-                        const Divider(height: 16),
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          leading: Icon(
-                            Icons.schedule_rounded,
-                            color: theme.colorScheme.primary,
-                          ),
-                          title: Text(l10n.onboardingReminderTime),
-                          trailing: TextButton(
-                            onPressed: _submitting ? null : _pickTime,
-                            child: Text(
-                              _reminderTime.format(context),
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 72,
+                      child: canGoBack
+                          ? Align(
+                              alignment: Alignment.centerLeft,
+                              child: IconButton(
+                                tooltip: l10n.onboardingBack,
+                                onPressed: _isBusy
+                                    ? null
+                                    : () => _goToStep(_currentStep - 1),
+                                icon: const Icon(Icons.arrow_back_rounded),
                               ),
-                            ),
-                          ),
+                            )
+                          : null,
+                    ),
+                    Expanded(
+                      child: Center(
+                        child: OnboardingStepIndicator(
+                          currentStep: _currentStep,
+                          totalSteps: _stepNames.length,
                         ),
-                      ],
-                    ],
-                  ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 72,
+                      child: canSkip
+                          ? Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton(
+                                onPressed: _isBusy
+                                    ? null
+                                    : () => _beginJourney(
+                                        ctaType: 'skip_defaults',
+                                        forceDisableReminders: true,
+                                      ),
+                                child: Text(l10n.onboardingSkip),
+                              ),
+                            )
+                          : null,
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 22),
-              FilledButton.icon(
-                onPressed: _submitting ? null : _beginJourney,
-                icon: const Icon(Icons.eco_rounded),
-                label: Text(
-                  _submitting
-                      ? l10n.onboardingPlantingButton
-                      : l10n.onboardingPlantButton,
+              Expanded(
+                child: PageView(
+                  controller: _pageController,
+                  onPageChanged: _onPageChanged,
+                  children: [
+                    OnboardingWelcomeStep(
+                      isBusy: _isBusy,
+                      onRestoreBackup: _restoreBackupFromFile,
+                    ),
+                    const OnboardingGrowthStep(),
+                    OnboardingBibleSetupStep(
+                      selectedVersion: _selectedVersion,
+                      selectedLanguage: _selectedLanguage,
+                      nameController: _nameController,
+                      isBusy: _isBusy,
+                      onPickVersion: _openBibleVersionPicker,
+                      onPickLanguage: _openBibleLanguagePicker,
+                    ),
+                    OnboardingReminderStep(
+                      enableReminders: _enableReminders,
+                      reminderTime: _reminderTime,
+                      isBusy: _isBusy,
+                      onToggleReminders: (v) =>
+                          setState(() => _enableReminders = v),
+                      onSelectTime: (t) => setState(() => _reminderTime = t),
+                      onPickCustomTime: _pickTime,
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 6),
-              TextButton(
-                onPressed: _submitting
-                    ? null
-                    : () {
-                        setState(() => _enableReminders = false);
-                        _beginJourney(ctaType: 'skip_reminders');
-                      },
-                child: Text(l10n.onboardingSkipReminders),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
+                child: _buildBottomActions(l10n),
               ),
             ],
           ),
@@ -288,58 +501,53 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       ),
     );
   }
-}
 
-class _OnboardingFeatureRow extends StatelessWidget {
-  const _OnboardingFeatureRow({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 36,
-          height: 36,
-          decoration: BoxDecoration(
-            color: isDark
-                ? AppColors.darkOliveAccent.withValues(alpha: 0.16)
-                : AppColors.softSage,
-            borderRadius: AppRadii.chip,
-          ),
-          child: Icon(icon, size: 19, color: theme.colorScheme.primary),
+  Widget _buildBottomActions(AppLocalizations l10n) {
+    if (_currentStep == 0) {
+      return SizedBox(
+        width: double.infinity,
+        child: FilledButton(
+          onPressed: _isBusy ? null : () => _goToStep(1),
+          child: Text(l10n.onboardingGetStarted),
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                subtitle,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                  height: 1.4,
-                ),
-              ),
-            ],
+      );
+    }
+
+    if (_currentStep < _stepNames.length - 1) {
+      return SizedBox(
+        width: double.infinity,
+        child: FilledButton(
+          onPressed: _isBusy ? null : () => _goToStep(_currentStep + 1),
+          child: Text(l10n.commonContinue),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FilledButton.icon(
+          onPressed: _isBusy ? null : _beginJourney,
+          icon: const Icon(Icons.eco_rounded),
+          label: Text(
+            _submitting
+                ? l10n.onboardingPlantingButton
+                : l10n.onboardingPlantButton,
           ),
+        ),
+        const SizedBox(height: 4),
+        TextButton(
+          onPressed: _isBusy
+              ? null
+              : () {
+                  setState(() => _enableReminders = false);
+                  _beginJourney(
+                    ctaType: 'skip_reminders',
+                    forceDisableReminders: true,
+                  );
+                },
+          child: Text(l10n.onboardingSkipReminders),
         ),
       ],
     );

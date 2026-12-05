@@ -454,6 +454,30 @@
   },
 
   "onboardingIntroBody": "Every completed Bible reading nourishes your mustard seed into a flourishing tree. No accounts, no pressure, and your lifetime progress is always preserved.",
+  "onboardingGetStarted": "Get Started",
+  "onboardingRestoreBackup": "Restore from backup",
+  "onboardingSkip": "Skip",
+  "onboardingBack": "Back",
+  "onboardingStepProgress": "Step {current} of {total}",
+  "@onboardingStepProgress": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "onboardingGrowthTitle": "How Your Garden Grows",
+  "onboardingGrowthSubtitle": "Every completed reading nourishes your plant through 7 botanical stages. Tap a stage to preview your journey.",
+  "onboardingBibleSetupTitle": "Your Bible & Greeting",
+  "onboardingBibleSetupSubtitle": "Choose how you prefer to read Scripture. You can change these anytime in Settings.",
+  "onboardingNameLabel": "Your Name (Optional)",
+  "onboardingNameHint": "What should we call you?",
+  "onboardingNameHelper": "Stored only on this device for your Garden greeting.",
+  "onboardingReminderStepTitle": "Stay Rooted Gently",
+  "onboardingReminderStepSubtitle": "Set an optional local reminder at a calm moment in your day. No account or cloud required.",
+  "onboardingReminderPresetMorning": "Morning",
+  "onboardingReminderPresetMidday": "Midday",
+  "onboardingReminderPresetEvening": "Evening",
+  "onboardingReminderPresetCustom": "Custom",
   "onboardingFeaturePlanTitle": "One-Year Bible Reading Plan",
   "onboardingFeaturePlanSubtitle": "364 daily assignments covering all 66 books and 1,189 chapters, bundled offline.",
   "onboardingFeatureGraceTitle": "Grace Over Guilt",

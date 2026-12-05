@@ -10,6 +10,8 @@ abstract final class AnalyticsEventNames {
 
   // Onboarding
   static const String onboardingStarted = 'onboarding_started';
+  static const String onboardingStepViewed = 'onboarding_step_viewed';
+  static const String onboardingBackupRestored = 'onboarding_backup_restored';
   static const String onboardingCompleted = 'onboarding_completed';
   static const String notificationPermissionDenied =
       'notification_permission_denied';
@@ -45,7 +47,8 @@ abstract final class AnalyticsEventNames {
   static const String reminderSnoozed = 'reminder_snoozed';
   static const String reminderDismissedToday = 'reminder_dismissed_today';
   static const String testNotificationSent = 'test_notification_sent';
-  static const String notificationSettingsOpened = 'notification_settings_opened';
+  static const String notificationSettingsOpened =
+      'notification_settings_opened';
   static const String inAppReviewPrompted = 'in_app_review_prompted';
   static const String storeReviewOpened = 'store_review_opened';
 
@@ -121,11 +124,7 @@ abstract final class AnalyticsSanitizer {
   static final RegExp _validUserPropertyPattern = RegExp(
     r'^[a-zA-Z][a-zA-Z0-9_]{0,23}$',
   );
-  static const List<String> _reservedPrefixes = [
-    'firebase_',
-    'google_',
-    'ga_',
-  ];
+  static const List<String> _reservedPrefixes = ['firebase_', 'google_', 'ga_'];
 
   /// Keys that must never leave the device in analytics payloads.
   static const Set<String> forbiddenKeys = {

@@ -670,6 +670,66 @@ class AppLocalizationsEn extends AppLocalizations {
       'Every completed Bible reading nourishes your mustard seed into a flourishing tree. No accounts, no pressure, and your lifetime progress is always preserved.';
 
   @override
+  String get onboardingGetStarted => 'Get Started';
+
+  @override
+  String get onboardingRestoreBackup => 'Restore from backup';
+
+  @override
+  String get onboardingSkip => 'Skip';
+
+  @override
+  String get onboardingBack => 'Back';
+
+  @override
+  String onboardingStepProgress(int current, int total) {
+    return 'Step $current of $total';
+  }
+
+  @override
+  String get onboardingGrowthTitle => 'How Your Garden Grows';
+
+  @override
+  String get onboardingGrowthSubtitle =>
+      'Every completed reading nourishes your plant through 7 botanical stages. Tap a stage to preview your journey.';
+
+  @override
+  String get onboardingBibleSetupTitle => 'Your Bible & Greeting';
+
+  @override
+  String get onboardingBibleSetupSubtitle =>
+      'Choose how you prefer to read Scripture. You can change these anytime in Settings.';
+
+  @override
+  String get onboardingNameLabel => 'Your Name (Optional)';
+
+  @override
+  String get onboardingNameHint => 'What should we call you?';
+
+  @override
+  String get onboardingNameHelper =>
+      'Stored only on this device for your Garden greeting.';
+
+  @override
+  String get onboardingReminderStepTitle => 'Stay Rooted Gently';
+
+  @override
+  String get onboardingReminderStepSubtitle =>
+      'Set an optional local reminder at a calm moment in your day. No account or cloud required.';
+
+  @override
+  String get onboardingReminderPresetMorning => 'Morning';
+
+  @override
+  String get onboardingReminderPresetMidday => 'Midday';
+
+  @override
+  String get onboardingReminderPresetEvening => 'Evening';
+
+  @override
+  String get onboardingReminderPresetCustom => 'Custom';
+
+  @override
   String get onboardingFeaturePlanTitle => 'One-Year Bible Reading Plan';
 
   @override

@@ -14,6 +14,7 @@ import '../../../../core/theme/design_tokens.dart';
 import '../../../../l10n/l10n_extensions.dart';
 import '../../../bible/domain/bible_version.dart';
 import '../../../bible/domain/wol_language.dart';
+import '../../../bible/presentation/widgets/bible_preference_pickers.dart';
 import '../../../notifications/data/reminder_service.dart';
 import '../../../reading_plan/application/providers/app_providers.dart';
 
@@ -312,7 +313,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           Card(
             child: Column(
               children: [
-                _PreferencePickerTile(
+                PreferencePickerTile(
                   icon: Icons.menu_book_rounded,
                   title: l10n.settingsBibleVersionTitle,
                   selectedValue: settings.bibleVersion.name,
@@ -320,7 +321,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   onTap: () => _openBibleVersionPicker(context, settings),
                 ),
                 const Divider(height: 1),
-                _PreferencePickerTile(
+                PreferencePickerTile(
                   icon: Icons.translate_rounded,
                   title: l10n.settingsBibleLanguageTitle,
                   selectedValue: settings.bibleLanguage.name,
@@ -557,9 +558,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
         );
         if (!mounted) return;
-        _showErrorSnackBar(
-          _localizedBackupValidationError(l10n, error),
-        );
+        _showErrorSnackBar(_localizedBackupValidationError(l10n, error));
         return;
       } on FormatException catch (error) {
         unawaited(
@@ -569,9 +568,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
         );
         if (!mounted) return;
-        _showErrorSnackBar(
-          _localizedBackupValidationError(l10n, error),
-        );
+        _showErrorSnackBar(_localizedBackupValidationError(l10n, error));
         return;
       } on BackupFileException catch (error, stackTrace) {
         unawaited(
@@ -663,9 +660,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             message: l10n.settingsRestoreSuccessPermissionDenied,
           );
         } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(l10n.settingsRestoreSuccess)),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(l10n.settingsRestoreSuccess)));
         }
       } catch (error, stackTrace) {
         unawaited(
@@ -773,9 +770,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final selected = await showModalBottomSheet<BibleVersion>(
       context: context,
       useSafeArea: true,
-      builder: (_) => _BibleVersionPickerSheet(
-        selectedVersion: settings.bibleVersion,
-      ),
+      builder: (_) =>
+          BibleVersionPickerSheet(selectedVersion: settings.bibleVersion),
     );
     if (!mounted || selected == null) return;
     if (selected == settings.bibleVersion) return;
@@ -811,7 +807,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => _BibleLanguagePickerSheet(
+      builder: (_) => BibleLanguagePickerSheet(
         selectedMepsSymbol: settings.bibleLanguage.mepsSymbol,
         bibleVersion: settings.bibleVersion,
       ),
@@ -872,7 +868,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           }
                           if (mounted) {
                             ScaffoldMessenger.of(this.context).showSnackBar(
-                              SnackBar(content: Text(l10n.settingsResetSuccess)),
+                              SnackBar(
+                                content: Text(l10n.settingsResetSuccess),
+                              ),
                             );
                           }
                         } catch (error, stackTrace) {
@@ -899,355 +897,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ),
         );
       },
-    );
-  }
-}
-
-class _BibleVersionPickerSheet extends StatelessWidget {
-  const _BibleVersionPickerSheet({required this.selectedVersion});
-
-  final BibleVersion selectedVersion;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.settingsBibleVersionPickerTitle,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              IconButton(
-                tooltip: l10n.commonCancel,
-                icon: const Icon(Icons.close_rounded),
-                onPressed: () => Navigator.of(context).pop(),
-              ),
-            ],
-          ),
-        ),
-        const Divider(height: 1),
-        Flexible(
-          child: ListView.separated(
-            shrinkWrap: true,
-            itemCount: BibleVersion.values.length,
-            separatorBuilder: (_, _) => const Divider(height: 1),
-            itemBuilder: (context, index) {
-              final version = BibleVersion.values[index];
-              final isSelected = version == selectedVersion;
-              return ListTile(
-                title: Text(
-                  version.name,
-                  style: TextStyle(
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    color: isSelected ? theme.colorScheme.primary : null,
-                  ),
-                ),
-                subtitle: Text(
-                  version.supportsMultipleLanguages
-                      ? l10n.settingsBibleVersionAllLanguages
-                      : l10n.settingsBibleVersionEnglishOnly,
-                ),
-                trailing: isSelected
-                    ? Icon(Icons.check_rounded, color: theme.colorScheme.primary)
-                    : null,
-                onTap: () => Navigator.of(context).pop(version),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _BibleLanguagePickerSheet extends ConsumerStatefulWidget {
-  const _BibleLanguagePickerSheet({
-    required this.selectedMepsSymbol,
-    required this.bibleVersion,
-  });
-
-  final String selectedMepsSymbol;
-  final BibleVersion bibleVersion;
-
-  @override
-  ConsumerState<_BibleLanguagePickerSheet> createState() =>
-      _BibleLanguagePickerSheetState();
-}
-
-class _BibleLanguagePickerSheetState
-    extends ConsumerState<_BibleLanguagePickerSheet> {
-  final TextEditingController _searchController = TextEditingController();
-  String _query = '';
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final supportsMultipleLanguages =
-        widget.bibleVersion.supportsMultipleLanguages;
-    final languagesAsync = supportsMultipleLanguages
-        ? ref.watch(wolLanguagesProvider)
-        : const AsyncValue<List<WolLanguage>>.data([WolLanguage.english]);
-
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: FractionallySizedBox(
-        heightFactor: supportsMultipleLanguages ? 0.85 : 0.45,
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 16, 12, 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      l10n.settingsBibleLanguagePickerTitle,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: l10n.commonCancel,
-                    icon: const Icon(Icons.close_rounded),
-                    onPressed: () => Navigator.of(context).pop(),
-                  ),
-                ],
-              ),
-            ),
-            if (supportsMultipleLanguages)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-                child: TextField(
-                  controller: _searchController,
-                  decoration: InputDecoration(
-                    hintText: l10n.settingsBibleLanguageSearchHint,
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    suffixIcon: _query.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear_rounded),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() => _query = '');
-                            },
-                          )
-                        : null,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    isDense: true,
-                  ),
-                  onChanged: (value) => setState(() => _query = value),
-                ),
-              )
-            else
-              Material(
-                color: theme.colorScheme.surfaceContainerHighest.withValues(
-                  alpha: 0.6,
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 10,
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.info_outline_rounded,
-                        size: 18,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Text(
-                          l10n.settingsBibleLanguageEnglishOnlyNotice(
-                            widget.bibleVersion.name,
-                          ),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            const Divider(height: 1),
-            Expanded(
-              child: languagesAsync.when(
-                loading: () => Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const CircularProgressIndicator(),
-                      const SizedBox(height: 12),
-                      Text(l10n.settingsBibleLanguageLoading),
-                    ],
-                  ),
-                ),
-                error: (_, _) => Column(
-                  children: [
-                    Material(
-                      color: theme.colorScheme.errorContainer,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 10,
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(
-                              Icons.wifi_off_rounded,
-                              size: 18,
-                              color: theme.colorScheme.onErrorContainer,
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Text(
-                                l10n.settingsBibleLanguageLoadError,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onErrorContainer,
-                                ),
-                              ),
-                            ),
-                            TextButton(
-                              onPressed: () =>
-                                  ref.invalidate(wolLanguagesProvider),
-                              child: Text(l10n.commonRetry),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: _buildLanguageList(
-                        context,
-                        const [WolLanguage.english],
-                        theme,
-                        l10n,
-                      ),
-                    ),
-                  ],
-                ),
-                data: (languages) =>
-                    _buildLanguageList(context, languages, theme, l10n),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLanguageList(
-    BuildContext context,
-    List<WolLanguage> languages,
-    ThemeData theme,
-    AppLocalizations l10n,
-  ) {
-    final filtered = _query.trim().isEmpty
-        ? languages
-        : languages.where((lang) => lang.matchesQuery(_query)).toList();
-
-    if (filtered.isEmpty) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Text(
-            l10n.settingsBibleLanguageEmpty,
-            style: theme.textTheme.bodyMedium,
-          ),
-        ),
-      );
-    }
-
-    return ListView.separated(
-      itemCount: filtered.length,
-      separatorBuilder: (_, _) => const Divider(height: 1),
-      itemBuilder: (context, index) {
-        final lang = filtered[index];
-        final isSelected = lang.mepsSymbol == widget.selectedMepsSymbol;
-        final hasDistinctVernacular =
-            lang.vernacularName.trim().isNotEmpty &&
-            lang.vernacularName.trim().toLowerCase() !=
-                lang.name.trim().toLowerCase();
-
-        return ListTile(
-          title: Text(
-            lang.name,
-            style: TextStyle(
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-              color: isSelected ? theme.colorScheme.primary : null,
-            ),
-          ),
-          subtitle: hasDistinctVernacular ? Text(lang.vernacularName) : null,
-          trailing: isSelected
-              ? Icon(Icons.check_rounded, color: theme.colorScheme.primary)
-              : null,
-          onTap: () => Navigator.of(context).pop(lang),
-        );
-      },
-    );
-  }
-}
-
-class _PreferencePickerTile extends StatelessWidget {
-  const _PreferencePickerTile({
-    required this.icon,
-    required this.title,
-    required this.selectedValue,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String selectedValue;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      leading: Icon(icon, color: theme.colorScheme.primary),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const SizedBox(height: 4),
-          Text(
-            selectedValue,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: theme.colorScheme.primary,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(subtitle),
-        ],
-      ),
-      trailing: const Icon(Icons.chevron_right_rounded),
-      onTap: onTap,
     );
   }
 }

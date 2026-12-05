@@ -34,10 +34,12 @@ final readingPlanProvider = FutureProvider<ReadingPlan>((ref) async {
     return await ref.watch(readingPlanRepositoryProvider).loadPlan();
   } catch (error) {
     unawaited(
-      ref.read(analyticsServiceProvider).logEvent(
-        AnalyticsEventNames.readingPlanLoadFailed,
-        parameters: {'error_type': error.runtimeType.toString()},
-      ),
+      ref
+          .read(analyticsServiceProvider)
+          .logEvent(
+            AnalyticsEventNames.readingPlanLoadFailed,
+            parameters: {'error_type': error.runtimeType.toString()},
+          ),
     );
     rethrow;
   }
@@ -338,7 +340,9 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
     if (!mounted) return;
     if (actionId == ReminderService.dismissActionId) {
       unawaited(
-        dismissReminderForToday(source: ReminderActionSource.notificationAction),
+        dismissReminderForToday(
+          source: ReminderActionSource.notificationAction,
+        ),
       );
     } else if (actionId == ReminderService.snoozeActionId) {
       final parsed = ReminderService.parsePayload(payload);
@@ -486,11 +490,16 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
     unawaited(syncDailyReminders());
   }
 
+  static const int maxDisplayNameLength = 40;
+
   Future<bool> completeOnboarding({
     required String selectedPlanId,
     required bool enableReminders,
     required int reminderHour,
     required int reminderMinute,
+    String? displayName,
+    BibleVersion? bibleVersion,
+    WolLanguage? bibleLanguage,
     String ctaType = 'plant_seed',
   }) {
     return _enqueueWrite(() async {
@@ -519,17 +528,33 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
         }
       }
 
+      final normalizedName = _normalizeDisplayName(displayName);
+      late BibleVersion effectiveVersion;
+      late WolLanguage effectiveLanguage;
+
       await _repo.runAtomic(() async {
         final currentProfile = _repo.getProfile();
         final updatedProfile = currentProfile.copyWith(
           onboardingCompleted: true,
           selectedPlanId: selectedPlanId,
+          displayName: normalizedName,
         );
         final freshSettings = _repo.getSettings();
+        effectiveVersion = bibleVersion ?? freshSettings.bibleVersion;
+        final requestedLanguage = bibleLanguage ?? freshSettings.bibleLanguage;
+        effectiveLanguage = effectiveVersion.supportsMultipleLanguages
+            ? requestedLanguage
+            : WolLanguage.english;
         final updatedSettings = freshSettings.copyWith(
           remindersEnabled: remindersActive,
           reminderHour: reminderHour,
           reminderMinute: reminderMinute,
+          bibleVersionId: effectiveVersion.id,
+          bibleLanguageCode: effectiveLanguage.mepsSymbol,
+          bibleLanguageName: effectiveLanguage.name,
+          bibleLanguageLocale: effectiveLanguage.locale,
+          bibleLanguageRsconf: effectiveLanguage.rsconf,
+          bibleLanguageLib: effectiveLanguage.lib,
         );
         await _repo.saveProfile(updatedProfile);
         await _repo.saveSettings(updatedSettings);
@@ -544,6 +569,18 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
         ),
       );
       unawaited(
+        _analytics.setUserProperty(
+          name: AnalyticsUserProperties.bibleVersion,
+          value: effectiveVersion.id,
+        ),
+      );
+      unawaited(
+        _analytics.setUserProperty(
+          name: AnalyticsUserProperties.bibleLanguage,
+          value: effectiveLanguage.mepsSymbol,
+        ),
+      );
+      unawaited(
         _analytics.logEvent(
           AnalyticsEventNames.onboardingCompleted,
           parameters: {
@@ -552,6 +589,12 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
             'reminders_active': remindersActive,
             if (enableReminders) 'reminder_hour': reminderHour,
             'selected_plan_id': selectedPlanId,
+            'bible_version': effectiveVersion.id,
+            'bible_language': effectiveLanguage.mepsSymbol,
+            'has_custom_name':
+                normalizedName != null &&
+                normalizedName.isNotEmpty &&
+                normalizedName.toLowerCase() != 'reader',
           },
         ),
       );
@@ -565,6 +608,14 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
       }
       return remindersActive;
     });
+  }
+
+  static String? _normalizeDisplayName(String? raw) {
+    if (raw == null) return null;
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty) return null;
+    if (trimmed.length <= maxDisplayNameLength) return trimmed;
+    return trimmed.substring(0, maxDisplayNameLength).trimRight();
   }
 
   /// Marks [assignment] completed, updates Hive, recalculates streaks & growth,
@@ -741,7 +792,9 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
     }
     _refreshState();
 
-    final newStage = GrowthStage.fromIndex(growthResult.updatedState.stageIndex);
+    final newStage = GrowthStage.fromIndex(
+      growthResult.updatedState.stageIndex,
+    );
     unawaited(
       _analytics.logEvent(
         AnalyticsEventNames.readingCompleted,
@@ -968,15 +1021,10 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
     });
   }
 
-  Future<void> updateThemeMode(
-    String themeMode, {
-    String source = 'settings',
-  }) {
+  Future<void> updateThemeMode(String themeMode, {String source = 'settings'}) {
     return _enqueueWrite(() async {
       final currentSettings = _repo.getSettings();
-      await _repo.saveSettings(
-        currentSettings.copyWith(themeMode: themeMode),
-      );
+      await _repo.saveSettings(currentSettings.copyWith(themeMode: themeMode));
       if (!mounted) return;
       _refreshState();
       unawaited(
@@ -1307,8 +1355,8 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
     return _enqueueWrite(() async {
       final currentSettings = _repo.getSettings();
       if (!currentSettings.remindersEnabled) return false;
-      final minutes =
-          (snoozeMinutes ?? currentSettings.reminderSnoozeMinutes).clamp(
+      final minutes = (snoozeMinutes ?? currentSettings.reminderSnoozeMinutes)
+          .clamp(
             ReminderService.minSnoozeMinutes,
             ReminderService.maxSnoozeMinutes,
           );
@@ -1592,9 +1640,20 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
 
   /// Replaces all local Hive user data from a validated [payload],
   /// then refreshes app state and re-syncs daily reminder notifications.
-  Future<RestoreBackupResult> restoreBackupPayload(BackupPayload payload) {
+  Future<RestoreBackupResult> restoreBackupPayload(
+    BackupPayload payload, {
+    bool ensureOnboardingCompleted = false,
+  }) {
     return _enqueueWrite(() async {
       await _repo.restoreAllUserData(payload);
+      if (ensureOnboardingCompleted) {
+        final restoredProfile = _repo.getProfile();
+        if (!restoredProfile.onboardingCompleted) {
+          await _repo.saveProfile(
+            restoredProfile.copyWith(onboardingCompleted: true),
+          );
+        }
+      }
       if (mounted) {
         _refreshState();
       }

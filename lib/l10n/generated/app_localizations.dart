@@ -1118,6 +1118,114 @@ abstract class AppLocalizations {
   /// **'Every completed Bible reading nourishes your mustard seed into a flourishing tree. No accounts, no pressure, and your lifetime progress is always preserved.'**
   String get onboardingIntroBody;
 
+  /// No description provided for @onboardingGetStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Get Started'**
+  String get onboardingGetStarted;
+
+  /// No description provided for @onboardingRestoreBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from backup'**
+  String get onboardingRestoreBackup;
+
+  /// No description provided for @onboardingSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get onboardingSkip;
+
+  /// No description provided for @onboardingBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get onboardingBack;
+
+  /// No description provided for @onboardingStepProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {current} of {total}'**
+  String onboardingStepProgress(int current, int total);
+
+  /// No description provided for @onboardingGrowthTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'How Your Garden Grows'**
+  String get onboardingGrowthTitle;
+
+  /// No description provided for @onboardingGrowthSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Every completed reading nourishes your plant through 7 botanical stages. Tap a stage to preview your journey.'**
+  String get onboardingGrowthSubtitle;
+
+  /// No description provided for @onboardingBibleSetupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Bible & Greeting'**
+  String get onboardingBibleSetupTitle;
+
+  /// No description provided for @onboardingBibleSetupSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose how you prefer to read Scripture. You can change these anytime in Settings.'**
+  String get onboardingBibleSetupSubtitle;
+
+  /// No description provided for @onboardingNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Name (Optional)'**
+  String get onboardingNameLabel;
+
+  /// No description provided for @onboardingNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'What should we call you?'**
+  String get onboardingNameHint;
+
+  /// No description provided for @onboardingNameHelper.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored only on this device for your Garden greeting.'**
+  String get onboardingNameHelper;
+
+  /// No description provided for @onboardingReminderStepTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay Rooted Gently'**
+  String get onboardingReminderStepTitle;
+
+  /// No description provided for @onboardingReminderStepSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Set an optional local reminder at a calm moment in your day. No account or cloud required.'**
+  String get onboardingReminderStepSubtitle;
+
+  /// No description provided for @onboardingReminderPresetMorning.
+  ///
+  /// In en, this message translates to:
+  /// **'Morning'**
+  String get onboardingReminderPresetMorning;
+
+  /// No description provided for @onboardingReminderPresetMidday.
+  ///
+  /// In en, this message translates to:
+  /// **'Midday'**
+  String get onboardingReminderPresetMidday;
+
+  /// No description provided for @onboardingReminderPresetEvening.
+  ///
+  /// In en, this message translates to:
+  /// **'Evening'**
+  String get onboardingReminderPresetEvening;
+
+  /// No description provided for @onboardingReminderPresetCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get onboardingReminderPresetCustom;
+
   /// No description provided for @onboardingFeaturePlanTitle.
   ///
   /// In en, this message translates to:
