@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/theme/goal_colors.dart';
 import '../../../../core/widgets/botanical_states.dart';
+import '../../../../l10n/l10n_extensions.dart';
 import '../../../garden/presentation/widgets/mustard_plant_canvas.dart';
 import '../../../reading_plan/application/providers/app_providers.dart';
 import '../../../reading_plan/domain/entities/reading_plan.dart';
@@ -19,28 +20,29 @@ class ManageGoalsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final appState = ref.watch(mustardSeedProvider);
     final basePlanAsync = ref.watch(readingPlanProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Reading Goals'),
+        title: Text(l10n.goalsScreenTitle),
         actions: [
           FilledButton.tonalIcon(
             onPressed: () => context.push('/goals/new'),
             icon: const Icon(Icons.add_rounded, size: 18),
-            label: const Text('New Goal'),
+            label: Text(l10n.goalsNewGoalButton),
           ),
           const SizedBox(width: 12),
         ],
       ),
       body: basePlanAsync.when(
-        loading: () => const LoadingState(label: 'Loading goals...'),
+        loading: () => LoadingState(label: l10n.goalsLoadingLabel),
         error: (_, _) => EmptyState(
           icon: Icons.eco_outlined,
-          title: 'Unable to load goals',
-          message: 'Please try again.',
-          actionLabel: 'Retry',
+          title: l10n.goalsLoadErrorTitle,
+          message: l10n.commonPleaseTryAgain,
+          actionLabel: l10n.commonRetry,
           onAction: () => ref.invalidate(readingPlanProvider),
         ),
         data: (basePlan) {
@@ -75,6 +77,7 @@ class ReadingGoalsListBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final activeGoalId = appState.activeGoal.id;
     final activeGoals = [
@@ -90,7 +93,7 @@ class ReadingGoalsListBody extends StatelessWidget {
           children: [
             Expanded(
               child: Text(
-                'Active Goals (${activeGoals.length})',
+                l10n.goalsActiveSectionTitle(activeGoals.length),
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w700,
                   color: theme.colorScheme.onSurfaceVariant,
@@ -101,7 +104,7 @@ class ReadingGoalsListBody extends StatelessWidget {
               FilledButton.tonalIcon(
                 onPressed: () => context.push('/goals/new'),
                 icon: const Icon(Icons.add_rounded, size: 18),
-                label: const Text('New Goal'),
+                label: Text(l10n.goalsNewGoalButton),
               ),
           ],
         ),
@@ -117,7 +120,7 @@ class ReadingGoalsListBody extends StatelessWidget {
         if (archivedGoals.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.lg),
           Text(
-            'Archived Goals (${archivedGoals.length})',
+            l10n.goalsArchivedSectionTitle(archivedGoals.length),
             style: theme.textTheme.titleSmall?.copyWith(
               fontWeight: FontWeight.w700,
               color: theme.colorScheme.onSurfaceVariant,
@@ -173,6 +176,7 @@ class _GoalManagementCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final palette = GoalColors.resolve(goal.colorId, theme.brightness);
     final resolvedPlan = GoalPlanResolver.resolve(
@@ -258,7 +262,7 @@ class _GoalManagementCard extends ConsumerWidget {
                                 borderRadius: AppRadii.fullPill,
                               ),
                               child: Text(
-                                'Active',
+                                l10n.goalsActiveBadge,
                                 style: theme.textTheme.labelSmall?.copyWith(
                                   color: palette.onSurface,
                                   fontWeight: FontWeight.w700,
@@ -270,7 +274,12 @@ class _GoalManagementCard extends ConsumerWidget {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '$done of $total days · ${growth.currentStreak}d streak · ${stage.title}',
+                        l10n.goalsCardProgressSummary(
+                          done,
+                          total,
+                          growth.currentStreak,
+                          stage.localizedTitle(l10n),
+                        ),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -303,7 +312,7 @@ class _GoalManagementCard extends ConsumerWidget {
                           .setActiveGoal(goal.id);
                       ref.read(viewedGoalIdProvider.notifier).state = goal.id;
                     },
-                    child: const Text('Set as Active'),
+                    child: Text(l10n.goalsSetAsActiveButton),
                   ),
                 if (goal.isArchived)
                   FilledButton.tonal(
@@ -313,13 +322,13 @@ class _GoalManagementCard extends ConsumerWidget {
                           .unarchiveGoal(goal.id);
                       ref.read(viewedGoalIdProvider.notifier).state = goal.id;
                     },
-                    child: const Text('Restore'),
+                    child: Text(l10n.commonRestore),
                   ),
                 if (!goal.isDefault)
                   OutlinedButton.icon(
                     onPressed: () => context.push('/goals/${goal.id}/edit'),
                     icon: const Icon(Icons.edit_outlined, size: 16),
-                    label: const Text('Edit'),
+                    label: Text(l10n.commonEdit),
                   ),
                 OutlinedButton.icon(
                   onPressed: () async {
@@ -339,12 +348,14 @@ class _GoalManagementCard extends ConsumerWidget {
                     if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
-                        content: Text('Progress reset for "${goal.title}".'),
+                        content: Text(
+                          l10n.goalsProgressResetSnackBar(goal.title),
+                        ),
                       ),
                     );
                   },
                   icon: const Icon(Icons.restart_alt_rounded, size: 16),
-                  label: const Text('Reset'),
+                  label: Text(l10n.commonReset),
                 ),
                 if (goal.isActive && canArchiveOrDelete)
                   TextButton.icon(
@@ -354,7 +365,7 @@ class _GoalManagementCard extends ConsumerWidget {
                           .archiveGoal(goal.id);
                     },
                     icon: const Icon(Icons.archive_outlined, size: 16),
-                    label: const Text('Archive'),
+                    label: Text(l10n.commonArchive),
                   ),
                 if (!goal.isDefault && canArchiveOrDelete)
                   TextButton.icon(
@@ -365,14 +376,12 @@ class _GoalManagementCard extends ConsumerWidget {
                       final confirmed = await showDialog<bool>(
                         context: context,
                         builder: (ctx) => AlertDialog(
-                          title: Text('Delete "${goal.title}"?'),
-                          content: const Text(
-                            'This removes the goal and its plant. Shared read chapters remain intact.',
-                          ),
+                          title: Text(l10n.goalsDeleteDialogTitle(goal.title)),
+                          content: Text(l10n.goalsDeleteDialogContent),
                           actions: [
                             TextButton(
                               onPressed: () => Navigator.of(ctx).pop(false),
-                              child: const Text('Cancel'),
+                              child: Text(l10n.commonCancel),
                             ),
                             FilledButton(
                               style: FilledButton.styleFrom(
@@ -380,7 +389,7 @@ class _GoalManagementCard extends ConsumerWidget {
                                 foregroundColor: theme.colorScheme.onError,
                               ),
                               onPressed: () => Navigator.of(ctx).pop(true),
-                              child: const Text('Delete'),
+                              child: Text(l10n.commonDelete),
                             ),
                           ],
                         ),
@@ -391,7 +400,7 @@ class _GoalManagementCard extends ConsumerWidget {
                           .deleteGoal(goal.id);
                     },
                     icon: const Icon(Icons.delete_outline_rounded, size: 16),
-                    label: const Text('Delete'),
+                    label: Text(l10n.commonDelete),
                   ),
               ],
             ),

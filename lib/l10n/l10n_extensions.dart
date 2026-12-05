@@ -3,7 +3,9 @@ import 'dart:ui';
 import 'package:flutter/widgets.dart';
 
 import '../core/database/hive_models.dart';
+import '../core/theme/goal_colors.dart';
 import '../features/garden/domain/growth_engine.dart';
+import '../features/garden/domain/plant_species.dart';
 import 'generated/app_localizations.dart';
 
 export 'generated/app_localizations.dart';
@@ -126,4 +128,36 @@ extension GrowthMilestoneL10n on GrowthMilestone {
 
   String localizedDescription(AppLocalizations l10n) =>
       _localizedMilestoneDescription(id, description, l10n);
+}
+
+/// Localized labels for [PlantSpecies].
+extension PlantSpeciesL10n on PlantSpecies {
+  String localizedName(AppLocalizations l10n) {
+    return switch (this) {
+      PlantSpecies.mustardSeed => l10n.plantSpeciesMustardSeedName,
+    };
+  }
+
+  String localizedSubtitle(AppLocalizations l10n) {
+    return switch (this) {
+      PlantSpecies.mustardSeed => l10n.plantSpeciesMustardSeedSubtitle,
+    };
+  }
+}
+
+/// Localized labels for [GoalColorOption].
+extension GoalColorOptionL10n on GoalColorOption {
+  String localizedLabel(AppLocalizations l10n) {
+    return switch (id) {
+      'forest_sage' => l10n.goalColorForestSage,
+      'olive_gold' => l10n.goalColorOliveGold,
+      'terracotta' => l10n.goalColorTerracotta,
+      'dusk_indigo' => l10n.goalColorDuskIndigo,
+      'plum_berry' => l10n.goalColorPlumBerry,
+      'cedar_teal' => l10n.goalColorCedarTeal,
+      'warm_ochre' => l10n.goalColorWarmOchre,
+      'moss_slate' => l10n.goalColorMossSlate,
+      _ => label,
+    };
+  }
 }

@@ -549,9 +549,16 @@
   "settingsPreferEmbeddedSubtitle": "Restricted to trusted wol.jw.org & jw.org HTTPS pages. Turn off to always use your external browser.",
   "settingsSectionLocalData": "Local Data & Backup",
   "settingsCreateBackupTitle": "Create Backup",
-  "settingsCreateBackupSubtitle": "Save your reading progress, streaks, bookmarks, and reflections to a file",
+  "settingsCreateBackupSubtitle": "Save your reading goals, progress, streaks, bookmarks, and reflections to a file",
   "settingsRestoreBackupTitle": "Restore Backup",
-  "settingsRestoreBackupSubtitle": "Pick a saved backup file to restore your progress, bookmarks, reflections, and settings",
+  "settingsRestoreBackupSubtitle": "Pick a saved backup file to restore your reading goals, progress, bookmarks, reflections, and settings",
+  "settingsManageGoalsTitle": "Manage Reading Goals",
+  "settingsManageGoalsSubtitle": "{count} active · Add, reorder, edit, archive, or reset goals",
+  "@settingsManageGoalsSubtitle": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "settingsResetPlanTitle": "Reset Reading Plan Checkmarks",
   "settingsResetPlanSubtitle": "Starts the 364-day checklist fresh while preserving your lifetime sessions and achievements",
   "settingsSectionPrivacyAbout": "Privacy & About",
@@ -574,7 +581,7 @@
   "settingsBackupOpenError": "Could not open the selected backup file.",
   "settingsBackupDefaultFileName": "this backup",
   "settingsRestoreDialogTitle": "Restore Local Data?",
-  "settingsRestoreDialogContent": "Restoring \"{fileName}\" will replace all current local data on this device, including your reading progress, streaks, milestones, bookmarks, reflections, and settings. This action cannot be undone.",
+  "settingsRestoreDialogContent": "Restoring \"{fileName}\" will replace all current local data on this device, including your reading goals, progress, streaks, milestones, bookmarks, reflections, and settings. This action cannot be undone.",
   "@settingsRestoreDialogContent": {
     "placeholders": {
       "fileName": { "type": "String" }
@@ -655,5 +662,163 @@
   "settingsBackupErrorTooLarge": "The selected backup file exceeds the 10 MB size limit.",
   "settingsBackupErrorInvalidJson": "The selected file is not valid JSON.",
   "settingsBackupErrorWrongApp": "The selected file is not a Mustard Seed backup.",
-  "settingsBackupErrorInvalidFormat": "The selected backup file is invalid or uses an unsupported format."
+  "settingsBackupErrorInvalidFormat": "The selected backup file is invalid or uses an unsupported format.",
+
+  "commonBack": "Back",
+  "commonNext": "Next",
+  "commonDelete": "Delete",
+  "commonEdit": "Edit",
+  "commonReset": "Reset",
+  "commonRestore": "Restore",
+  "commonArchive": "Archive",
+  "commonRemove": "Remove",
+  "commonPleaseTryAgain": "Please try again.",
+
+  "growthScopeActiveGoal": "Active Goal",
+  "growthScopeGarden": "Garden",
+  "growthScopeGoals": "Goals",
+  "growthWholeGardenTitle": "Whole Garden Overview",
+  "growthWholeGardenSummary": "{chapters} unique chapters read · {sessions} sessions · {streak}d best streak",
+  "@growthWholeGardenSummary": {
+    "placeholders": {
+      "chapters": { "type": "int" },
+      "sessions": { "type": "int" },
+      "streak": { "type": "int" }
+    }
+  },
+  "growthGoalArchivedLabel": "{title} (Archived)",
+  "@growthGoalArchivedLabel": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+
+  "goalsScreenTitle": "Reading Goals",
+  "goalsNewGoalButton": "New Goal",
+  "goalsManageTooltip": "Manage goals",
+  "goalsLoadingLabel": "Loading goals...",
+  "goalsLoadErrorTitle": "Unable to load goals",
+  "goalsActiveSectionTitle": "Active Goals ({count})",
+  "@goalsActiveSectionTitle": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "goalsArchivedSectionTitle": "Archived Goals ({count})",
+  "@goalsArchivedSectionTitle": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "goalsActiveBadge": "Active",
+  "goalsCardProgressSummary": "{done} of {total} days · {streak}d streak · {stage}",
+  "@goalsCardProgressSummary": {
+    "placeholders": {
+      "done": { "type": "int" },
+      "total": { "type": "int" },
+      "streak": { "type": "int" },
+      "stage": { "type": "String" }
+    }
+  },
+  "goalsSetAsActiveButton": "Set as Active",
+  "goalsProgressResetSnackBar": "Progress reset for \"{title}\".",
+  "@goalsProgressResetSnackBar": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "goalsDeleteDialogTitle": "Delete \"{title}\"?",
+  "@goalsDeleteDialogTitle": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "goalsDeleteDialogContent": "This removes the goal and its plant. Shared read chapters remain intact.",
+
+  "goalResetDialogTitle": "Reset \"{title}\"?",
+  "@goalResetDialogTitle": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "goalResetDialogPrompt": "Choose how you want to reset this goal:",
+  "goalResetPlantOnlyDescription": "• Plant & streak only: Restarts this plant from a seed while keeping shared read chapters intact.",
+  "goalResetChaptersAndPlantDescription": "• Chapters & plant: Clears this goal's chapters across all synced goals and resets this plant.",
+  "goalResetOverlappingWarning": "Clearing chapters will also update synced progress in: {goals}.",
+  "@goalResetOverlappingWarning": {
+    "placeholders": {
+      "goals": { "type": "String" }
+    }
+  },
+  "goalResetPlantOnlyButton": "Plant & Streak Only",
+  "goalResetChaptersAndPlantButton": "Chapters & Plant",
+
+  "goalBuilderEditTitle": "Edit Goal",
+  "goalBuilderNewTitle": "New Reading Goal",
+  "goalBuilderDefaultTitle": "Custom Reading Goal",
+  "goalBuilderLoadErrorTitle": "Unable to load schedule",
+  "goalBuilderStepReadings": "1. Readings",
+  "goalBuilderStepOrder": "2. Order",
+  "goalBuilderStepSeedColor": "3. Seed & Color",
+  "goalBuilderSelectedCount": "{count} selected",
+  "@goalBuilderSelectedCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "goalBuilderEstimateSummary": "{chapters} chapters · {days} days",
+  "@goalBuilderEstimateSummary": {
+    "placeholders": {
+      "chapters": { "type": "int" },
+      "days": { "type": "int" }
+    }
+  },
+  "goalBuilderSaveChanges": "Save Changes",
+  "goalBuilderPlantGoal": "Plant Goal",
+  "goalBuilderNameLabel": "Goal Name",
+  "goalBuilderNameHint": "e.g., Prophets & Paul, or The Four Gospels",
+  "goalBuilderSourceSections": "Plan Sections",
+  "goalBuilderSourceBooks": "Bible Books",
+  "goalBuilderPickSectionsPrompt": "Pick one or more reading plan sections:",
+  "goalBuilderDailyPaceTitle": "Daily Pace",
+  "goalBuilderChaptersPerDay": "{count, plural, =1{1 chapter per day} other{{count} chapters per day}}",
+  "@goalBuilderChaptersPerDay": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "goalBuilderSearchBooksHint": "Search Bible books (e.g., Matthew, Psalms)",
+  "goalBuilderFilterAllBooks": "All (66)",
+  "goalBuilderFilterHebrewBooks": "Hebrew (39)",
+  "goalBuilderFilterGreekBooks": "Greek (27)",
+  "goalBuilderReadingDaysCount": "{count, plural, =1{1 reading day} other{{count} reading days}}",
+  "@goalBuilderReadingDaysCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "goalBuilderOrderPrompt": "Drag to set your reading order:",
+  "goalBuilderOrderCanonical": "Canonical",
+  "goalBuilderOrderReverse": "Reverse",
+  "goalBuilderChoosePlantTitle": "Choose a Seed / Plant",
+  "goalBuilderAssignColorTitle": "Assign Goal Color",
+  "goalBuilderSuggestedTitleMore": "{prefix} + {remaining} more",
+  "@goalBuilderSuggestedTitleMore": {
+    "placeholders": {
+      "prefix": { "type": "String" },
+      "remaining": { "type": "int" }
+    }
+  },
+
+  "plantSpeciesMustardSeedName": "Mustard Seed",
+  "plantSpeciesMustardSeedSubtitle": "Grows from a tiny seed into a flourishing golden tree.",
+
+  "goalColorForestSage": "Forest Sage",
+  "goalColorOliveGold": "Olive Gold",
+  "goalColorTerracotta": "Terracotta",
+  "goalColorDuskIndigo": "Dusk Indigo",
+  "goalColorPlumBerry": "Plum Berry",
+  "goalColorCedarTeal": "Cedar Teal",
+  "goalColorWarmOchre": "Warm Ochre",
+  "goalColorMossSlate": "Moss Slate"
 }

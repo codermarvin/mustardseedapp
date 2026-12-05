@@ -1529,7 +1529,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsCreateBackupSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Save your reading progress, streaks, bookmarks, and reflections to a file'**
+  /// **'Save your reading goals, progress, streaks, bookmarks, and reflections to a file'**
   String get settingsCreateBackupSubtitle;
 
   /// No description provided for @settingsRestoreBackupTitle.
@@ -1541,8 +1541,20 @@ abstract class AppLocalizations {
   /// No description provided for @settingsRestoreBackupSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Pick a saved backup file to restore your progress, bookmarks, reflections, and settings'**
+  /// **'Pick a saved backup file to restore your reading goals, progress, bookmarks, reflections, and settings'**
   String get settingsRestoreBackupSubtitle;
+
+  /// No description provided for @settingsManageGoalsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage Reading Goals'**
+  String get settingsManageGoalsTitle;
+
+  /// No description provided for @settingsManageGoalsSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} active · Add, reorder, edit, archive, or reset goals'**
+  String settingsManageGoalsSubtitle(int count);
 
   /// No description provided for @settingsResetPlanTitle.
   ///
@@ -1649,7 +1661,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsRestoreDialogContent.
   ///
   /// In en, this message translates to:
-  /// **'Restoring \"{fileName}\" will replace all current local data on this device, including your reading progress, streaks, milestones, bookmarks, reflections, and settings. This action cannot be undone.'**
+  /// **'Restoring \"{fileName}\" will replace all current local data on this device, including your reading goals, progress, streaks, milestones, bookmarks, reflections, and settings. This action cannot be undone.'**
   String settingsRestoreDialogContent(String fileName);
 
   /// No description provided for @settingsRestoreDialogConfirm.
@@ -2077,6 +2089,455 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The selected backup file is invalid or uses an unsupported format.'**
   String get settingsBackupErrorInvalidFormat;
+
+  /// No description provided for @commonBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get commonBack;
+
+  /// No description provided for @commonNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get commonNext;
+
+  /// No description provided for @commonDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get commonDelete;
+
+  /// No description provided for @commonEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get commonEdit;
+
+  /// No description provided for @commonReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get commonReset;
+
+  /// No description provided for @commonRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get commonRestore;
+
+  /// No description provided for @commonArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive'**
+  String get commonArchive;
+
+  /// No description provided for @commonRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get commonRemove;
+
+  /// No description provided for @commonPleaseTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Please try again.'**
+  String get commonPleaseTryAgain;
+
+  /// No description provided for @growthScopeActiveGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Active Goal'**
+  String get growthScopeActiveGoal;
+
+  /// No description provided for @growthScopeGarden.
+  ///
+  /// In en, this message translates to:
+  /// **'Garden'**
+  String get growthScopeGarden;
+
+  /// No description provided for @growthScopeGoals.
+  ///
+  /// In en, this message translates to:
+  /// **'Goals'**
+  String get growthScopeGoals;
+
+  /// No description provided for @growthWholeGardenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole Garden Overview'**
+  String get growthWholeGardenTitle;
+
+  /// No description provided for @growthWholeGardenSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{chapters} unique chapters read · {sessions} sessions · {streak}d best streak'**
+  String growthWholeGardenSummary(int chapters, int sessions, int streak);
+
+  /// No description provided for @growthGoalArchivedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} (Archived)'**
+  String growthGoalArchivedLabel(String title);
+
+  /// No description provided for @goalsScreenTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading Goals'**
+  String get goalsScreenTitle;
+
+  /// No description provided for @goalsNewGoalButton.
+  ///
+  /// In en, this message translates to:
+  /// **'New Goal'**
+  String get goalsNewGoalButton;
+
+  /// No description provided for @goalsManageTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage goals'**
+  String get goalsManageTooltip;
+
+  /// No description provided for @goalsLoadingLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading goals...'**
+  String get goalsLoadingLabel;
+
+  /// No description provided for @goalsLoadErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load goals'**
+  String get goalsLoadErrorTitle;
+
+  /// No description provided for @goalsActiveSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Active Goals ({count})'**
+  String goalsActiveSectionTitle(int count);
+
+  /// No description provided for @goalsArchivedSectionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived Goals ({count})'**
+  String goalsArchivedSectionTitle(int count);
+
+  /// No description provided for @goalsActiveBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get goalsActiveBadge;
+
+  /// No description provided for @goalsCardProgressSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {total} days · {streak}d streak · {stage}'**
+  String goalsCardProgressSummary(
+    int done,
+    int total,
+    int streak,
+    String stage,
+  );
+
+  /// No description provided for @goalsSetAsActiveButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Set as Active'**
+  String get goalsSetAsActiveButton;
+
+  /// No description provided for @goalsProgressResetSnackBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress reset for \"{title}\".'**
+  String goalsProgressResetSnackBar(String title);
+
+  /// No description provided for @goalsDeleteDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete \"{title}\"?'**
+  String goalsDeleteDialogTitle(String title);
+
+  /// No description provided for @goalsDeleteDialogContent.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes the goal and its plant. Shared read chapters remain intact.'**
+  String get goalsDeleteDialogContent;
+
+  /// No description provided for @goalResetDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset \"{title}\"?'**
+  String goalResetDialogTitle(String title);
+
+  /// No description provided for @goalResetDialogPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose how you want to reset this goal:'**
+  String get goalResetDialogPrompt;
+
+  /// No description provided for @goalResetPlantOnlyDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'• Plant & streak only: Restarts this plant from a seed while keeping shared read chapters intact.'**
+  String get goalResetPlantOnlyDescription;
+
+  /// No description provided for @goalResetChaptersAndPlantDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'• Chapters & plant: Clears this goal\'s chapters across all synced goals and resets this plant.'**
+  String get goalResetChaptersAndPlantDescription;
+
+  /// No description provided for @goalResetOverlappingWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Clearing chapters will also update synced progress in: {goals}.'**
+  String goalResetOverlappingWarning(String goals);
+
+  /// No description provided for @goalResetPlantOnlyButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Plant & Streak Only'**
+  String get goalResetPlantOnlyButton;
+
+  /// No description provided for @goalResetChaptersAndPlantButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapters & Plant'**
+  String get goalResetChaptersAndPlantButton;
+
+  /// No description provided for @goalBuilderEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Goal'**
+  String get goalBuilderEditTitle;
+
+  /// No description provided for @goalBuilderNewTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New Reading Goal'**
+  String get goalBuilderNewTitle;
+
+  /// No description provided for @goalBuilderDefaultTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom Reading Goal'**
+  String get goalBuilderDefaultTitle;
+
+  /// No description provided for @goalBuilderLoadErrorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to load schedule'**
+  String get goalBuilderLoadErrorTitle;
+
+  /// No description provided for @goalBuilderStepReadings.
+  ///
+  /// In en, this message translates to:
+  /// **'1. Readings'**
+  String get goalBuilderStepReadings;
+
+  /// No description provided for @goalBuilderStepOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'2. Order'**
+  String get goalBuilderStepOrder;
+
+  /// No description provided for @goalBuilderStepSeedColor.
+  ///
+  /// In en, this message translates to:
+  /// **'3. Seed & Color'**
+  String get goalBuilderStepSeedColor;
+
+  /// No description provided for @goalBuilderSelectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String goalBuilderSelectedCount(int count);
+
+  /// No description provided for @goalBuilderEstimateSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{chapters} chapters · {days} days'**
+  String goalBuilderEstimateSummary(int chapters, int days);
+
+  /// No description provided for @goalBuilderSaveChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Changes'**
+  String get goalBuilderSaveChanges;
+
+  /// No description provided for @goalBuilderPlantGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Plant Goal'**
+  String get goalBuilderPlantGoal;
+
+  /// No description provided for @goalBuilderNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Goal Name'**
+  String get goalBuilderNameLabel;
+
+  /// No description provided for @goalBuilderNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g., Prophets & Paul, or The Four Gospels'**
+  String get goalBuilderNameHint;
+
+  /// No description provided for @goalBuilderSourceSections.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan Sections'**
+  String get goalBuilderSourceSections;
+
+  /// No description provided for @goalBuilderSourceBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Bible Books'**
+  String get goalBuilderSourceBooks;
+
+  /// No description provided for @goalBuilderPickSectionsPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick one or more reading plan sections:'**
+  String get goalBuilderPickSectionsPrompt;
+
+  /// No description provided for @goalBuilderDailyPaceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily Pace'**
+  String get goalBuilderDailyPaceTitle;
+
+  /// No description provided for @goalBuilderChaptersPerDay.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 chapter per day} other{{count} chapters per day}}'**
+  String goalBuilderChaptersPerDay(int count);
+
+  /// No description provided for @goalBuilderSearchBooksHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Bible books (e.g., Matthew, Psalms)'**
+  String get goalBuilderSearchBooksHint;
+
+  /// No description provided for @goalBuilderFilterAllBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'All (66)'**
+  String get goalBuilderFilterAllBooks;
+
+  /// No description provided for @goalBuilderFilterHebrewBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Hebrew (39)'**
+  String get goalBuilderFilterHebrewBooks;
+
+  /// No description provided for @goalBuilderFilterGreekBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Greek (27)'**
+  String get goalBuilderFilterGreekBooks;
+
+  /// No description provided for @goalBuilderReadingDaysCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 reading day} other{{count} reading days}}'**
+  String goalBuilderReadingDaysCount(int count);
+
+  /// No description provided for @goalBuilderOrderPrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to set your reading order:'**
+  String get goalBuilderOrderPrompt;
+
+  /// No description provided for @goalBuilderOrderCanonical.
+  ///
+  /// In en, this message translates to:
+  /// **'Canonical'**
+  String get goalBuilderOrderCanonical;
+
+  /// No description provided for @goalBuilderOrderReverse.
+  ///
+  /// In en, this message translates to:
+  /// **'Reverse'**
+  String get goalBuilderOrderReverse;
+
+  /// No description provided for @goalBuilderChoosePlantTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a Seed / Plant'**
+  String get goalBuilderChoosePlantTitle;
+
+  /// No description provided for @goalBuilderAssignColorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign Goal Color'**
+  String get goalBuilderAssignColorTitle;
+
+  /// No description provided for @goalBuilderSuggestedTitleMore.
+  ///
+  /// In en, this message translates to:
+  /// **'{prefix} + {remaining} more'**
+  String goalBuilderSuggestedTitleMore(String prefix, int remaining);
+
+  /// No description provided for @plantSpeciesMustardSeedName.
+  ///
+  /// In en, this message translates to:
+  /// **'Mustard Seed'**
+  String get plantSpeciesMustardSeedName;
+
+  /// No description provided for @plantSpeciesMustardSeedSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Grows from a tiny seed into a flourishing golden tree.'**
+  String get plantSpeciesMustardSeedSubtitle;
+
+  /// No description provided for @goalColorForestSage.
+  ///
+  /// In en, this message translates to:
+  /// **'Forest Sage'**
+  String get goalColorForestSage;
+
+  /// No description provided for @goalColorOliveGold.
+  ///
+  /// In en, this message translates to:
+  /// **'Olive Gold'**
+  String get goalColorOliveGold;
+
+  /// No description provided for @goalColorTerracotta.
+  ///
+  /// In en, this message translates to:
+  /// **'Terracotta'**
+  String get goalColorTerracotta;
+
+  /// No description provided for @goalColorDuskIndigo.
+  ///
+  /// In en, this message translates to:
+  /// **'Dusk Indigo'**
+  String get goalColorDuskIndigo;
+
+  /// No description provided for @goalColorPlumBerry.
+  ///
+  /// In en, this message translates to:
+  /// **'Plum Berry'**
+  String get goalColorPlumBerry;
+
+  /// No description provided for @goalColorCedarTeal.
+  ///
+  /// In en, this message translates to:
+  /// **'Cedar Teal'**
+  String get goalColorCedarTeal;
+
+  /// No description provided for @goalColorWarmOchre.
+  ///
+  /// In en, this message translates to:
+  /// **'Warm Ochre'**
+  String get goalColorWarmOchre;
+
+  /// No description provided for @goalColorMossSlate.
+  ///
+  /// In en, this message translates to:
+  /// **'Moss Slate'**
+  String get goalColorMossSlate;
 }
 
 class _AppLocalizationsDelegate

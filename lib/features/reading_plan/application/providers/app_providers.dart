@@ -537,8 +537,15 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
 
   void _syncAnalyticsUserProperties() {
     final currentSettings = _repo.getSettings();
+    final currentProfile = _repo.getProfile();
+    final goals = _repo.getGoals();
+    final activeGoals = goals.where((g) => g.isActive).toList();
+    final activeGoal = activeGoals.firstWhere(
+      (g) => g.id == currentProfile.activeGoalId,
+      orElse: () => activeGoals.isNotEmpty ? activeGoals.first : goals.first,
+    );
     final currentStage = GrowthStage.fromIndex(
-      _repo.getGrowthState().stageIndex,
+      _repo.getGrowthState(goalId: activeGoal.id).stageIndex,
     );
     unawaited(
       _analytics.setUserProperty(
@@ -574,6 +581,18 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
       _analytics.setUserProperty(
         name: AnalyticsUserProperties.growthStage,
         value: currentStage.name,
+      ),
+    );
+    unawaited(
+      _analytics.setUserProperty(
+        name: AnalyticsUserProperties.activeGoalsCount,
+        value: activeGoals.length.toString(),
+      ),
+    );
+    unawaited(
+      _analytics.setUserProperty(
+        name: AnalyticsUserProperties.activeGoalSource,
+        value: activeGoal.sourceType.id,
       ),
     );
   }
@@ -1215,6 +1234,7 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
       await _repo.saveProfile(profile.copyWith(activeGoalId: goalId));
       if (!mounted) return;
       _refreshState();
+      _syncAnalyticsUserProperties();
       unawaited(
         _analytics.logEvent(
           AnalyticsEventNames.goalSwitched,
@@ -1308,6 +1328,7 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
       if (mounted) {
         _refreshState();
       }
+      _syncAnalyticsUserProperties();
       unawaited(
         _analytics.logEvent(
           AnalyticsEventNames.goalCreated,
@@ -1372,6 +1393,7 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
       if (mounted) {
         _refreshState();
       }
+      _syncAnalyticsUserProperties();
       unawaited(
         _analytics.logEvent(
           AnalyticsEventNames.goalUpdated,
@@ -1410,6 +1432,7 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
       if (mounted) {
         _refreshState();
       }
+      _syncAnalyticsUserProperties();
       unawaited(
         _analytics.logEvent(
           AnalyticsEventNames.goalArchived,
@@ -1436,6 +1459,7 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
       if (mounted) {
         _refreshState();
       }
+      _syncAnalyticsUserProperties();
       unawaited(
         _analytics.logEvent(
           AnalyticsEventNames.goalUnarchived,
@@ -1481,6 +1505,7 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
       if (mounted) {
         _refreshState();
       }
+      _syncAnalyticsUserProperties();
       unawaited(
         _analytics.logEvent(
           AnalyticsEventNames.goalDeleted,
@@ -1571,6 +1596,7 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
       if (mounted) {
         _refreshState();
       }
+      _syncAnalyticsUserProperties();
       unawaited(
         _analytics.logEvent(
           AnalyticsEventNames.goalProgressReset,
@@ -2345,7 +2371,7 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
         final now = DateTime.now();
         final skipToday =
             _hasCompletedReadingOnDate(
-              _repo.getGrowthState(),
+              _repo.getGrowthState(goalId: _repo.getProfile().activeGoalId),
               _repo.getReadingHistory(),
               now,
             ) ||

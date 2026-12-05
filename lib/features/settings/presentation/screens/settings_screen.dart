@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import '../../../../core/analytics/analytics_events.dart';
 import '../../../../core/database/backup_file_service.dart';
 import '../../../../core/database/hive_models.dart';
+import '../../../../core/database/migrations.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../l10n/l10n_extensions.dart';
@@ -387,12 +388,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     Icons.eco_outlined,
                     color: theme.colorScheme.primary,
                   ),
-                  title: const Text(
-                    'Manage Reading Goals',
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                  title: Text(
+                    l10n.settingsManageGoalsTitle,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(
-                    '${appState.activeGoals.length} active · Add, reorder, edit, archive, or reset goals',
+                    l10n.settingsManageGoalsSubtitle(
+                      appState.activeGoals.length,
+                    ),
                   ),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => context.push('/goals'),
@@ -511,6 +514,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     if (_isBackupInFlight) return;
     setState(() => _isBackupInFlight = true);
     final analytics = ref.read(analyticsServiceProvider);
+    final goalsCount = ref.read(mustardSeedProvider).goals.length;
     try {
       final result = await ref
           .read(mustardSeedProvider.notifier)
@@ -518,7 +522,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       unawaited(
         analytics.logEvent(
           AnalyticsEventNames.backupExported,
-          parameters: {'outcome': result.isSaved ? 'saved' : 'cancelled'},
+          parameters: {
+            'outcome': result.isSaved ? 'saved' : 'cancelled',
+            if (result.isSaved) ...{
+              'schema_version': HiveMigrationRunner.currentSchemaVersion,
+              'goals_count': goalsCount,
+            },
+          },
         ),
       );
       if (!mounted) return;
@@ -664,12 +674,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             AnalyticsEventNames.backupRestored,
             parameters: {
               'outcome': 'restored',
+              'schema_version': payload.schemaVersion,
+              'goals_count': payload.goals.length,
               'reminders_permission_denied':
                   restoreResult.remindersPermissionDenied,
             },
           ),
         );
         if (!mounted) return;
+        ref.read(viewedGoalIdProvider.notifier).state = null;
         if (restoreResult.remindersPermissionDenied) {
           _showPermissionDeniedSnackBar(
             context,

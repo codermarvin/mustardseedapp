@@ -903,14 +903,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsCreateBackupSubtitle =>
-      'Save your reading progress, streaks, bookmarks, and reflections to a file';
+      'Save your reading goals, progress, streaks, bookmarks, and reflections to a file';
 
   @override
   String get settingsRestoreBackupTitle => 'Restore Backup';
 
   @override
   String get settingsRestoreBackupSubtitle =>
-      'Pick a saved backup file to restore your progress, bookmarks, reflections, and settings';
+      'Pick a saved backup file to restore your reading goals, progress, bookmarks, reflections, and settings';
+
+  @override
+  String get settingsManageGoalsTitle => 'Manage Reading Goals';
+
+  @override
+  String settingsManageGoalsSubtitle(int count) {
+    return '$count active · Add, reorder, edit, archive, or reset goals';
+  }
 
   @override
   String get settingsResetPlanTitle => 'Reset Reading Plan Checkmarks';
@@ -974,7 +982,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String settingsRestoreDialogContent(String fileName) {
-    return 'Restoring \"$fileName\" will replace all current local data on this device, including your reading progress, streaks, milestones, bookmarks, reflections, and settings. This action cannot be undone.';
+    return 'Restoring \"$fileName\" will replace all current local data on this device, including your reading goals, progress, streaks, milestones, bookmarks, reflections, and settings. This action cannot be undone.';
   }
 
   @override
@@ -1221,4 +1229,278 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsBackupErrorInvalidFormat =>
       'The selected backup file is invalid or uses an unsupported format.';
+
+  @override
+  String get commonBack => 'Back';
+
+  @override
+  String get commonNext => 'Next';
+
+  @override
+  String get commonDelete => 'Delete';
+
+  @override
+  String get commonEdit => 'Edit';
+
+  @override
+  String get commonReset => 'Reset';
+
+  @override
+  String get commonRestore => 'Restore';
+
+  @override
+  String get commonArchive => 'Archive';
+
+  @override
+  String get commonRemove => 'Remove';
+
+  @override
+  String get commonPleaseTryAgain => 'Please try again.';
+
+  @override
+  String get growthScopeActiveGoal => 'Active Goal';
+
+  @override
+  String get growthScopeGarden => 'Garden';
+
+  @override
+  String get growthScopeGoals => 'Goals';
+
+  @override
+  String get growthWholeGardenTitle => 'Whole Garden Overview';
+
+  @override
+  String growthWholeGardenSummary(int chapters, int sessions, int streak) {
+    return '$chapters unique chapters read · $sessions sessions · ${streak}d best streak';
+  }
+
+  @override
+  String growthGoalArchivedLabel(String title) {
+    return '$title (Archived)';
+  }
+
+  @override
+  String get goalsScreenTitle => 'Reading Goals';
+
+  @override
+  String get goalsNewGoalButton => 'New Goal';
+
+  @override
+  String get goalsManageTooltip => 'Manage goals';
+
+  @override
+  String get goalsLoadingLabel => 'Loading goals...';
+
+  @override
+  String get goalsLoadErrorTitle => 'Unable to load goals';
+
+  @override
+  String goalsActiveSectionTitle(int count) {
+    return 'Active Goals ($count)';
+  }
+
+  @override
+  String goalsArchivedSectionTitle(int count) {
+    return 'Archived Goals ($count)';
+  }
+
+  @override
+  String get goalsActiveBadge => 'Active';
+
+  @override
+  String goalsCardProgressSummary(
+    int done,
+    int total,
+    int streak,
+    String stage,
+  ) {
+    return '$done of $total days · ${streak}d streak · $stage';
+  }
+
+  @override
+  String get goalsSetAsActiveButton => 'Set as Active';
+
+  @override
+  String goalsProgressResetSnackBar(String title) {
+    return 'Progress reset for \"$title\".';
+  }
+
+  @override
+  String goalsDeleteDialogTitle(String title) {
+    return 'Delete \"$title\"?';
+  }
+
+  @override
+  String get goalsDeleteDialogContent =>
+      'This removes the goal and its plant. Shared read chapters remain intact.';
+
+  @override
+  String goalResetDialogTitle(String title) {
+    return 'Reset \"$title\"?';
+  }
+
+  @override
+  String get goalResetDialogPrompt => 'Choose how you want to reset this goal:';
+
+  @override
+  String get goalResetPlantOnlyDescription =>
+      '• Plant & streak only: Restarts this plant from a seed while keeping shared read chapters intact.';
+
+  @override
+  String get goalResetChaptersAndPlantDescription =>
+      '• Chapters & plant: Clears this goal\'s chapters across all synced goals and resets this plant.';
+
+  @override
+  String goalResetOverlappingWarning(String goals) {
+    return 'Clearing chapters will also update synced progress in: $goals.';
+  }
+
+  @override
+  String get goalResetPlantOnlyButton => 'Plant & Streak Only';
+
+  @override
+  String get goalResetChaptersAndPlantButton => 'Chapters & Plant';
+
+  @override
+  String get goalBuilderEditTitle => 'Edit Goal';
+
+  @override
+  String get goalBuilderNewTitle => 'New Reading Goal';
+
+  @override
+  String get goalBuilderDefaultTitle => 'Custom Reading Goal';
+
+  @override
+  String get goalBuilderLoadErrorTitle => 'Unable to load schedule';
+
+  @override
+  String get goalBuilderStepReadings => '1. Readings';
+
+  @override
+  String get goalBuilderStepOrder => '2. Order';
+
+  @override
+  String get goalBuilderStepSeedColor => '3. Seed & Color';
+
+  @override
+  String goalBuilderSelectedCount(int count) {
+    return '$count selected';
+  }
+
+  @override
+  String goalBuilderEstimateSummary(int chapters, int days) {
+    return '$chapters chapters · $days days';
+  }
+
+  @override
+  String get goalBuilderSaveChanges => 'Save Changes';
+
+  @override
+  String get goalBuilderPlantGoal => 'Plant Goal';
+
+  @override
+  String get goalBuilderNameLabel => 'Goal Name';
+
+  @override
+  String get goalBuilderNameHint =>
+      'e.g., Prophets & Paul, or The Four Gospels';
+
+  @override
+  String get goalBuilderSourceSections => 'Plan Sections';
+
+  @override
+  String get goalBuilderSourceBooks => 'Bible Books';
+
+  @override
+  String get goalBuilderPickSectionsPrompt =>
+      'Pick one or more reading plan sections:';
+
+  @override
+  String get goalBuilderDailyPaceTitle => 'Daily Pace';
+
+  @override
+  String goalBuilderChaptersPerDay(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count chapters per day',
+      one: '1 chapter per day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get goalBuilderSearchBooksHint =>
+      'Search Bible books (e.g., Matthew, Psalms)';
+
+  @override
+  String get goalBuilderFilterAllBooks => 'All (66)';
+
+  @override
+  String get goalBuilderFilterHebrewBooks => 'Hebrew (39)';
+
+  @override
+  String get goalBuilderFilterGreekBooks => 'Greek (27)';
+
+  @override
+  String goalBuilderReadingDaysCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count reading days',
+      one: '1 reading day',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get goalBuilderOrderPrompt => 'Drag to set your reading order:';
+
+  @override
+  String get goalBuilderOrderCanonical => 'Canonical';
+
+  @override
+  String get goalBuilderOrderReverse => 'Reverse';
+
+  @override
+  String get goalBuilderChoosePlantTitle => 'Choose a Seed / Plant';
+
+  @override
+  String get goalBuilderAssignColorTitle => 'Assign Goal Color';
+
+  @override
+  String goalBuilderSuggestedTitleMore(String prefix, int remaining) {
+    return '$prefix + $remaining more';
+  }
+
+  @override
+  String get plantSpeciesMustardSeedName => 'Mustard Seed';
+
+  @override
+  String get plantSpeciesMustardSeedSubtitle =>
+      'Grows from a tiny seed into a flourishing golden tree.';
+
+  @override
+  String get goalColorForestSage => 'Forest Sage';
+
+  @override
+  String get goalColorOliveGold => 'Olive Gold';
+
+  @override
+  String get goalColorTerracotta => 'Terracotta';
+
+  @override
+  String get goalColorDuskIndigo => 'Dusk Indigo';
+
+  @override
+  String get goalColorPlumBerry => 'Plum Berry';
+
+  @override
+  String get goalColorCedarTeal => 'Cedar Teal';
+
+  @override
+  String get goalColorWarmOchre => 'Warm Ochre';
+
+  @override
+  String get goalColorMossSlate => 'Moss Slate';
 }

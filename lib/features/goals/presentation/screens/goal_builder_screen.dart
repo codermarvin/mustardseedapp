@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/analytics/analytics_events.dart';
 import '../../../../core/theme/book_group_colors.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/theme/goal_colors.dart';
 import '../../../../core/widgets/botanical_states.dart';
+import '../../../../l10n/l10n_extensions.dart';
 import '../../../bible/domain/bible_book_catalog.dart';
 import '../../../garden/domain/growth_engine.dart';
 import '../../../garden/domain/plant_species.dart';
@@ -63,6 +67,17 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
         _titleManuallyEdited = true;
       }
     }
+    unawaited(
+      ref.read(analyticsServiceProvider).logEvent(
+        AnalyticsEventNames.goalBuilderStepViewed,
+        parameters: {
+          'step_index': 1,
+          'step_name': _stepNames[0],
+          'mode': widget.isEditing ? 'edit' : 'create',
+          'source_type': _sourceType.id,
+        },
+      ),
+    );
   }
 
   @override
@@ -72,26 +87,52 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
     super.dispose();
   }
 
+  static const List<String> _stepNames = ['readings', 'order', 'seed_color'];
+
+  void _goToStep(int nextStep) {
+    if (nextStep == _step || nextStep < 0 || nextStep >= _stepNames.length) {
+      return;
+    }
+    setState(() => _step = nextStep);
+    unawaited(
+      ref.read(analyticsServiceProvider).logEvent(
+        AnalyticsEventNames.goalBuilderStepViewed,
+        parameters: {
+          'step_index': nextStep + 1,
+          'step_name': _stepNames[nextStep],
+          'mode': widget.isEditing ? 'edit' : 'create',
+          'source_type': _sourceType.id,
+        },
+      ),
+    );
+  }
+
   void _syncSuggestedTitle(ReadingPlan basePlan) {
     if (_titleManuallyEdited) return;
     if (_selectedIds.isEmpty) {
       _titleController.text = '';
       return;
     }
+    final l10n = context.l10n;
     if (_sourceType == GoalSourceType.planSections) {
       final titles = {for (final s in basePlan.sections) s.id: s.title};
       final first = titles[_selectedIds.first] ?? _selectedIds.first;
       if (_selectedIds.length == 1) {
         _titleController.text = first;
       } else {
-        _titleController.text = '$first + ${_selectedIds.length - 1} more';
+        _titleController.text = l10n.goalBuilderSuggestedTitleMore(
+          first,
+          _selectedIds.length - 1,
+        );
       }
     } else {
       if (_selectedIds.length <= 3) {
         _titleController.text = _selectedIds.join(', ');
       } else {
-        _titleController.text =
-            '${_selectedIds.take(2).join(', ')} + ${_selectedIds.length - 2} more';
+        _titleController.text = l10n.goalBuilderSuggestedTitleMore(
+          _selectedIds.take(2).join(', '),
+          _selectedIds.length - 2,
+        );
       }
     }
   }
@@ -148,7 +189,7 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
     try {
       final controller = ref.read(mustardSeedProvider.notifier);
       final title = _titleController.text.trim().isEmpty
-          ? 'Custom Reading Goal'
+          ? context.l10n.goalBuilderDefaultTitle
           : _titleController.text.trim();
       if (_editingGoal != null) {
         await controller.updateGoal(
@@ -184,20 +225,23 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final planAsync = ref.watch(readingPlanProvider);
     final theme = Theme.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.isEditing ? 'Edit Goal' : 'New Reading Goal'),
+        title: Text(
+          widget.isEditing ? l10n.goalBuilderEditTitle : l10n.goalBuilderNewTitle,
+        ),
       ),
       body: planAsync.when(
-        loading: () => const LoadingState(label: 'Loading reading schedule...'),
+        loading: () => LoadingState(label: l10n.planLoadingLabel),
         error: (err, _) => EmptyState(
           icon: Icons.menu_book_outlined,
-          title: 'Unable to load schedule',
-          message: 'Please try again.',
-          actionLabel: 'Retry',
+          title: l10n.goalBuilderLoadErrorTitle,
+          message: l10n.commonPleaseTryAgain,
+          actionLabel: l10n.commonRetry,
           onAction: () => ref.invalidate(readingPlanProvider),
         ),
         data: (basePlan) {
@@ -223,26 +267,22 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
                     _StepChip(
                       index: 0,
                       current: _step,
-                      label: '1. Readings',
-                      onTap: () => setState(() => _step = 0),
+                      label: l10n.goalBuilderStepReadings,
+                      onTap: () => _goToStep(0),
                     ),
                     const SizedBox(width: 8),
                     _StepChip(
                       index: 1,
                       current: _step,
-                      label: '2. Order',
-                      onTap: _selectedIds.isNotEmpty
-                          ? () => setState(() => _step = 1)
-                          : null,
+                      label: l10n.goalBuilderStepOrder,
+                      onTap: _selectedIds.isNotEmpty ? () => _goToStep(1) : null,
                     ),
                     const SizedBox(width: 8),
                     _StepChip(
                       index: 2,
                       current: _step,
-                      label: '3. Seed & Color',
-                      onTap: _selectedIds.isNotEmpty
-                          ? () => setState(() => _step = 2)
-                          : null,
+                      label: l10n.goalBuilderStepSeedColor,
+                      onTap: _selectedIds.isNotEmpty ? () => _goToStep(2) : null,
                     ),
                   ],
                 ),
@@ -283,14 +323,17 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              '${_selectedIds.length} selected',
+                              l10n.goalBuilderSelectedCount(_selectedIds.length),
                               style: theme.textTheme.labelMedium?.copyWith(
                                 color: theme.colorScheme.onSurfaceVariant,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
                             Text(
-                              '$estChapters chapters · $estDays days',
+                              l10n.goalBuilderEstimateSummary(
+                                estChapters,
+                                estDays,
+                              ),
                               style: theme.textTheme.labelMedium?.copyWith(
                                 color: theme.colorScheme.primary,
                                 fontWeight: FontWeight.w700,
@@ -306,8 +349,8 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
                             OutlinedButton(
                               onPressed: _saving
                                   ? null
-                                  : () => setState(() => _step -= 1),
-                              child: const Text('Back'),
+                                  : () => _goToStep(_step - 1),
+                              child: Text(l10n.commonBack),
                             ),
                             const SizedBox(width: 12),
                           ],
@@ -317,7 +360,7 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
                                   ? null
                                   : () {
                                       if (_step < 2) {
-                                        setState(() => _step += 1);
+                                        _goToStep(_step + 1);
                                       } else {
                                         _saveGoal(basePlan);
                                       }
@@ -332,10 +375,10 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
                                     )
                                   : Text(
                                       _step < 2
-                                          ? 'Next'
+                                          ? l10n.commonNext
                                           : (widget.isEditing
-                                                ? 'Save Changes'
-                                                : 'Plant Goal'),
+                                                ? l10n.goalBuilderSaveChanges
+                                                : l10n.goalBuilderPlantGoal),
                                     ),
                             ),
                           ),
@@ -353,6 +396,7 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
   }
 
   Widget _buildStep1Content(BuildContext context, ReadingPlan basePlan) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final query = _bookSearchController.text.trim().toLowerCase();
 
@@ -379,10 +423,10 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
           controller: _titleController,
           maxLength: ReadingGoal.maxTitleLength,
           onChanged: (_) => _titleManuallyEdited = true,
-          decoration: const InputDecoration(
-            labelText: 'Goal Name',
-            hintText: 'e.g., Prophets & Paul, or The Four Gospels',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            labelText: l10n.goalBuilderNameLabel,
+            hintText: l10n.goalBuilderNameHint,
+            border: const OutlineInputBorder(),
             counterText: '',
           ),
         ),
@@ -390,16 +434,16 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
 
         // Source type segmented selector
         SegmentedButton<GoalSourceType>(
-          segments: const [
+          segments: [
             ButtonSegment<GoalSourceType>(
               value: GoalSourceType.planSections,
-              icon: Icon(Icons.view_agenda_outlined, size: 18),
-              label: Text('Plan Sections'),
+              icon: const Icon(Icons.view_agenda_outlined, size: 18),
+              label: Text(l10n.goalBuilderSourceSections),
             ),
             ButtonSegment<GoalSourceType>(
               value: GoalSourceType.bibleBooks,
-              icon: Icon(Icons.menu_book_outlined, size: 18),
-              label: Text('Bible Books'),
+              icon: const Icon(Icons.menu_book_outlined, size: 18),
+              label: Text(l10n.goalBuilderSourceBooks),
             ),
           ],
           selected: {_sourceType},
@@ -410,7 +454,7 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
 
         if (_sourceType == GoalSourceType.planSections) ...[
           Text(
-            'Pick one or more reading plan sections:',
+            l10n.goalBuilderPickSectionsPrompt,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -430,13 +474,13 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Daily Pace',
+                          l10n.goalBuilderDailyPaceTitle,
                           style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                         Text(
-                          '$_chaptersPerDay ${_chaptersPerDay == 1 ? 'chapter' : 'chapters'} per day',
+                          l10n.goalBuilderChaptersPerDay(_chaptersPerDay),
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
@@ -473,7 +517,7 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
             controller: _bookSearchController,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
-              hintText: 'Search Bible books (e.g., Matthew, Psalms)',
+              hintText: l10n.goalBuilderSearchBooksHint,
               prefixIcon: const Icon(Icons.search_rounded, size: 20),
               suffixIcon: _bookSearchController.text.isNotEmpty
                   ? IconButton(
@@ -493,20 +537,20 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
             spacing: 8,
             children: [
               ChoiceChip(
-                label: const Text('All (66)'),
+                label: Text(l10n.goalBuilderFilterAllBooks),
                 selected: _testamentFilter == _BookTestamentFilter.all,
                 onSelected: (_) =>
                     setState(() => _testamentFilter = _BookTestamentFilter.all),
               ),
               ChoiceChip(
-                label: const Text('Hebrew (39)'),
+                label: Text(l10n.goalBuilderFilterHebrewBooks),
                 selected: _testamentFilter == _BookTestamentFilter.hebrew,
                 onSelected: (_) => setState(
                   () => _testamentFilter = _BookTestamentFilter.hebrew,
                 ),
               ),
               ChoiceChip(
-                label: const Text('Greek (27)'),
+                label: Text(l10n.goalBuilderFilterGreekBooks),
                 selected: _testamentFilter == _BookTestamentFilter.greek,
                 onSelected: (_) => setState(
                   () => _testamentFilter = _BookTestamentFilter.greek,
@@ -520,9 +564,7 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
               value: _selectedIds.contains(book.name),
               onChanged: (_) => _toggleItem(book.name, basePlan),
               title: Text(book.name),
-              subtitle: Text(
-                '${book.chapterCount} ${book.chapterCount == 1 ? 'chapter' : 'chapters'}',
-              ),
+              subtitle: Text(l10n.commonChaptersCount(book.chapterCount)),
               dense: true,
               controlAffinity: ListTileControlAffinity.leading,
             ),
@@ -536,6 +578,7 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
     dynamic section,
     ReadingPlan basePlan,
   ) {
+    final l10n = context.l10n;
     final brightness = Theme.of(context).brightness;
     final palette = BookGroupColors.forSectionId(section.id as String, brightness);
     final selected = _selectedIds.contains(section.id);
@@ -566,7 +609,11 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
         ),
         subtitle: Padding(
           padding: const EdgeInsets.only(left: 18),
-          child: Text('${section.assignments.length} reading days'),
+          child: Text(
+            l10n.goalBuilderReadingDaysCount(
+              (section.assignments as List).length,
+            ),
+          ),
         ),
         controlAffinity: ListTileControlAffinity.leading,
       ),
@@ -574,6 +621,7 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
   }
 
   Widget _buildStep2Order(BuildContext context, ReadingPlan basePlan) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final sectionTitles = {
       for (final s in basePlan.sections) s.id: s.title,
@@ -591,7 +639,7 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
             children: [
               Expanded(
                 child: Text(
-                  'Drag to set your reading order:',
+                  l10n.goalBuilderOrderPrompt,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -600,12 +648,12 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
               TextButton.icon(
                 onPressed: () => _sortCanonical(basePlan),
                 icon: const Icon(Icons.sort_rounded, size: 16),
-                label: const Text('Canonical'),
+                label: Text(l10n.goalBuilderOrderCanonical),
               ),
               TextButton.icon(
                 onPressed: _reverseOrder,
                 icon: const Icon(Icons.swap_vert_rounded, size: 16),
-                label: const Text('Reverse'),
+                label: Text(l10n.goalBuilderOrderReverse),
               ),
             ],
           ),
@@ -626,8 +674,10 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
                   ? (sectionTitles[id] ?? id)
                   : id;
               final subtitle = _sourceType == GoalSourceType.planSections
-                  ? '${sectionDays[id] ?? 0} reading days'
-                  : '${BibleBookCatalog.byName(id)?.chapterCount ?? 0} chapters';
+                  ? l10n.goalBuilderReadingDaysCount(sectionDays[id] ?? 0)
+                  : l10n.commonChaptersCount(
+                      BibleBookCatalog.byName(id)?.chapterCount ?? 0,
+                    );
 
               return Card(
                 key: ValueKey('order_$id'),
@@ -654,7 +704,7 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
                     children: [
                       if (_selectedIds.length > 1)
                         IconButton(
-                          tooltip: 'Remove',
+                          tooltip: l10n.commonRemove,
                           onPressed: () {
                             setState(() {
                               _selectedIds.removeAt(index);
@@ -685,10 +735,11 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
     required int estChapters,
     required int estDays,
   }) {
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final palette = GoalColors.resolve(_colorId, theme.brightness);
     final previewTitle = _titleController.text.trim().isEmpty
-        ? 'Custom Reading Goal'
+        ? l10n.goalBuilderDefaultTitle
         : _titleController.text.trim();
 
     return ListView(
@@ -730,7 +781,9 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
                           borderRadius: AppRadii.fullPill,
                         ),
                         child: Text(
-                          PlantSpecies.fromId(_plantSpeciesId).displayName,
+                          PlantSpecies.fromId(
+                            _plantSpeciesId,
+                          ).localizedName(l10n),
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: palette.onSurface,
                             fontWeight: FontWeight.w700,
@@ -750,7 +803,7 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        '$estChapters chapters · $estDays days',
+                        l10n.goalBuilderEstimateSummary(estChapters, estDays),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -766,7 +819,7 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
 
         // Plant species picker
         Text(
-          'Choose a Seed / Plant',
+          l10n.goalBuilderChoosePlantTitle,
           style: theme.textTheme.titleSmall?.copyWith(
             fontWeight: FontWeight.w700,
           ),
@@ -783,10 +836,10 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
                 color: palette.accent,
               ),
               title: Text(
-                species.displayName,
+                species.localizedName(l10n),
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
-              subtitle: Text(species.subtitle),
+              subtitle: Text(species.localizedSubtitle(l10n)),
               trailing: Icon(Icons.eco_rounded, color: palette.accent),
             ),
           ),
@@ -794,7 +847,7 @@ class _GoalBuilderScreenState extends ConsumerState<GoalBuilderScreen> {
 
         // Goal color swatches
         Text(
-          'Assign Goal Color',
+          l10n.goalBuilderAssignColorTitle,
           style: theme.textTheme.titleSmall?.copyWith(
             fontWeight: FontWeight.w700,
           ),
@@ -921,7 +974,7 @@ class _ColorSwatchChip extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                option.label,
+                option.localizedLabel(context.l10n),
                 style: theme.textTheme.labelMedium?.copyWith(
                   color: selected
                       ? resolved.onSurface

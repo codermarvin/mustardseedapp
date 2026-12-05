@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/design_tokens.dart';
+import '../../../../l10n/l10n_extensions.dart';
 import '../../domain/entities/reading_goal.dart';
 
 /// User choice returned from [showGoalResetDialog].
@@ -16,29 +17,30 @@ Future<GoalResetChoice?> showGoalResetDialog(
   required ReadingGoal goal,
   List<String> overlappingGoalTitles = const [],
 }) {
+  final l10n = context.l10n;
   final theme = Theme.of(context);
   return showDialog<GoalResetChoice>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text('Reset "${goal.title}"?'),
+      title: Text(l10n.goalResetDialogTitle(goal.title)),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Choose how you want to reset this goal:',
+            l10n.goalResetDialogPrompt,
             style: theme.textTheme.bodyMedium,
           ),
           const SizedBox(height: AppSpacing.md),
           Text(
-            '• Plant & streak only: Restarts this plant from a seed while keeping shared read chapters intact.',
+            l10n.goalResetPlantOnlyDescription,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
           const SizedBox(height: AppSpacing.xs),
           Text(
-            '• Chapters & plant: Clears this goal\'s chapters across all synced goals and resets this plant.',
+            l10n.goalResetChaptersAndPlantDescription,
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
@@ -52,7 +54,9 @@ Future<GoalResetChoice?> showGoalResetDialog(
                 borderRadius: AppRadii.chip,
               ),
               child: Text(
-                'Clearing chapters will also update synced progress in: ${overlappingGoalTitles.join(', ')}.',
+                l10n.goalResetOverlappingWarning(
+                  overlappingGoalTitles.join(', '),
+                ),
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: theme.colorScheme.onErrorContainer,
                 ),
@@ -64,11 +68,11 @@ Future<GoalResetChoice?> showGoalResetDialog(
       actions: [
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(),
-          child: const Text('Cancel'),
+          child: Text(l10n.commonCancel),
         ),
         OutlinedButton(
           onPressed: () => Navigator.of(ctx).pop(GoalResetChoice.plantOnly),
-          child: const Text('Plant & Streak Only'),
+          child: Text(l10n.goalResetPlantOnlyButton),
         ),
         FilledButton(
           style: FilledButton.styleFrom(
@@ -77,7 +81,7 @@ Future<GoalResetChoice?> showGoalResetDialog(
           ),
           onPressed: () =>
               Navigator.of(ctx).pop(GoalResetChoice.chaptersAndPlant),
-          child: const Text('Chapters & Plant'),
+          child: Text(l10n.goalResetChaptersAndPlantButton),
         ),
       ],
     ),

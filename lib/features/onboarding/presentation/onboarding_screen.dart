@@ -259,12 +259,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             AnalyticsEventNames.onboardingBackupRestored,
             parameters: {
               'outcome': 'restored',
+              'schema_version': payload.schemaVersion,
+              'goals_count': payload.goals.length,
               'reminders_permission_denied':
                   restoreResult.remindersPermissionDenied,
             },
           ),
         );
         if (!mounted) return;
+        ref.read(viewedGoalIdProvider.notifier).state = null;
         if (restoreResult.remindersPermissionDenied) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(

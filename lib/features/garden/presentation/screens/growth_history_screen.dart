@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/analytics/analytics_events.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/theme/goal_colors.dart';
@@ -79,26 +82,40 @@ class _GrowthHistoryScreenState extends ConsumerState<GrowthHistoryScreen> {
         children: [
           SegmentedButton<_GrowthViewScope>(
             showSelectedIcon: false,
-            segments: const [
+            segments: [
               ButtonSegment<_GrowthViewScope>(
                 value: _GrowthViewScope.activeGoal,
-                icon: Icon(Icons.eco_outlined, size: 17),
-                label: Text('Active Goal'),
+                icon: const Icon(Icons.eco_outlined, size: 17),
+                label: Text(l10n.growthScopeActiveGoal),
               ),
               ButtonSegment<_GrowthViewScope>(
                 value: _GrowthViewScope.wholeGarden,
-                icon: Icon(Icons.park_outlined, size: 17),
-                label: Text('Garden'),
+                icon: const Icon(Icons.park_outlined, size: 17),
+                label: Text(l10n.growthScopeGarden),
               ),
               ButtonSegment<_GrowthViewScope>(
                 value: _GrowthViewScope.readingGoals,
-                icon: Icon(Icons.flag_outlined, size: 17),
-                label: Text('Goals'),
+                icon: const Icon(Icons.flag_outlined, size: 17),
+                label: Text(l10n.growthScopeGoals),
               ),
             ],
             selected: {_scope},
-            onSelectionChanged: (selection) =>
-                setState(() => _scope = selection.first),
+            onSelectionChanged: (selection) {
+              final nextScope = selection.first;
+              if (nextScope == _scope) return;
+              setState(() => _scope = nextScope);
+              final scopeName = switch (nextScope) {
+                _GrowthViewScope.activeGoal => 'active_goal',
+                _GrowthViewScope.wholeGarden => 'whole_garden',
+                _GrowthViewScope.readingGoals => 'reading_goals',
+              };
+              unawaited(
+                ref.read(analyticsServiceProvider).logEvent(
+                  AnalyticsEventNames.growthScopeSelected,
+                  parameters: {'scope': scopeName},
+                ),
+              );
+            },
           ),
           const SizedBox(height: AppSpacing.sm),
 
@@ -127,7 +144,7 @@ class _GrowthHistoryScreenState extends ConsumerState<GrowthHistoryScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Whole Garden Overview',
+                      l10n.growthWholeGardenTitle,
                       style: AppTypography.editorialHeading(
                         context,
                         fontSize: 20,
@@ -136,7 +153,11 @@ class _GrowthHistoryScreenState extends ConsumerState<GrowthHistoryScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      '${appState.wholeGardenUniqueChaptersRead} unique chapters read · ${appState.wholeGardenTotalSessions} sessions · ${appState.wholeGardenLongestStreak}d best streak',
+                      l10n.growthWholeGardenSummary(
+                        appState.wholeGardenUniqueChaptersRead,
+                        appState.wholeGardenTotalSessions,
+                        appState.wholeGardenLongestStreak,
+                      ),
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,
                       ),
@@ -191,7 +212,9 @@ class _GrowthHistoryScreenState extends ConsumerState<GrowthHistoryScreen> {
                                     children: [
                                       Text(
                                         goal.isArchived
-                                            ? '${goal.title} (Archived)'
+                                            ? l10n.growthGoalArchivedLabel(
+                                                goal.title,
+                                              )
                                             : goal.title,
                                         style: theme.textTheme.bodyMedium
                                             ?.copyWith(
@@ -200,7 +223,7 @@ class _GrowthHistoryScreenState extends ConsumerState<GrowthHistoryScreen> {
                                       ),
                                       const SizedBox(height: 2),
                                       Text(
-                                        '$gDone/$gTotal · ${gStage.title}',
+                                        '$gDone/$gTotal · ${gStage.localizedTitle(l10n)}',
                                         style: theme.textTheme.labelSmall
                                             ?.copyWith(
                                               color: theme

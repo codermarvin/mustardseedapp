@@ -25,6 +25,11 @@ class AnalyticsRouteObserver extends NavigatorObserver {
     if (rawName == '/plan') return 'plan';
     if (rawName == '/growth') return 'growth';
     if (rawName == '/settings') return 'settings';
+    if (rawName == '/goals') return 'manage_goals';
+    if (rawName == '/goals/new' ||
+        (rawName.startsWith('/goals/') && rawName.endsWith('/edit'))) {
+      return 'goal_builder';
+    }
     if (rawName.startsWith('/reading')) return 'reading_detail';
     if (rawName == 'bible_webview') return 'bible_webview';
     return null;

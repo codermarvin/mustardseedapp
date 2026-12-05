@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/design_tokens.dart';
 import '../../../../core/theme/goal_colors.dart';
+import '../../../../l10n/l10n_extensions.dart';
 import '../../domain/entities/reading_goal.dart';
 
 /// Horizontal botanical pill strip for switching between active [ReadingGoal]s,
@@ -61,7 +62,7 @@ class GoalSwitcherBar extends StatelessWidget {
           if (onManageGoals != null) ...[
             const SizedBox(width: AppSpacing.xs),
             IconButton(
-              tooltip: 'Manage goals',
+              tooltip: context.l10n.goalsManageTooltip,
               onPressed: onManageGoals,
               icon: const Icon(Icons.tune_rounded, size: 20),
               visualDensity: VisualDensity.compact,
@@ -105,7 +106,7 @@ class _NewGoalPill extends StatelessWidget {
               ),
               const SizedBox(width: 5),
               Text(
-                'New Goal',
+                context.l10n.goalsNewGoalButton,
                 style: theme.textTheme.labelLarge?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                   fontWeight: FontWeight.w500,

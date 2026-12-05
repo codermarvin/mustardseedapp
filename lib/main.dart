@@ -45,8 +45,14 @@ Future<void> main() async {
   }
   final savedSettings = repo.getSettings();
   final savedProfile = repo.getProfile();
+  final savedGoals = repo.getGoals();
+  final activeGoals = savedGoals.where((g) => g.isActive).toList();
+  final activeGoal = activeGoals.firstWhere(
+    (g) => g.id == savedProfile.activeGoalId,
+    orElse: () => activeGoals.isNotEmpty ? activeGoals.first : savedGoals.first,
+  );
   final evaluatedGrowth = const MustardSeedGrowthEngine().evaluateForDate(
-    repo.getGrowthState(),
+    repo.getGrowthState(goalId: activeGoal.id),
     DateTime.now(),
   );
 
@@ -91,6 +97,18 @@ Future<void> main() async {
     ),
   );
   unawaited(
+    analyticsService.setUserProperty(
+      name: AnalyticsUserProperties.activeGoalsCount,
+      value: activeGoals.length.toString(),
+    ),
+  );
+  unawaited(
+    analyticsService.setUserProperty(
+      name: AnalyticsUserProperties.activeGoalSource,
+      value: activeGoal.sourceType.id,
+    ),
+  );
+  unawaited(
     analyticsService.logEvent(
       AnalyticsEventNames.appOpened,
       parameters: {
@@ -99,6 +117,7 @@ Future<void> main() async {
         'plant_condition':
             PlantCondition.fromIndex(evaluatedGrowth.conditionIndex).name,
         'current_streak': evaluatedGrowth.currentStreak,
+        'active_goal_count': activeGoals.length,
       },
     ),
   );
@@ -107,7 +126,8 @@ Future<void> main() async {
     final now = DateTime.now();
     final todayKey = MustardSeedGrowthEngine.toLocalDateKey(now);
     final completedToday =
-        repo.getGrowthState().lastCompletedDateKey == todayKey ||
+        repo.getGrowthState(goalId: activeGoal.id).lastCompletedDateKey ==
+            todayKey ||
         repo.getReadingHistory().any(
           (entry) =>
               entry.localDateKey == todayKey && entry.sessionIds.isNotEmpty,

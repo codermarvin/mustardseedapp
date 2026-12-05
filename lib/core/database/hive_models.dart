@@ -1067,6 +1067,11 @@ class BackupPayload {
         'growthStatesByGoal',
       );
       for (final entry in rawMap.entries) {
+        if (entry.key.trim().isEmpty) {
+          throw const BackupValidationException(
+            'Invalid backup field "growthStatesByGoal": goal key must not be empty.',
+          );
+        }
         growthStatesByGoal[entry.key] = UserGrowthState.fromJson(
           _requireMap(entry.value, 'growthStatesByGoal.${entry.key}'),
         );
@@ -1083,6 +1088,11 @@ class BackupPayload {
         'chapterProgress',
       );
       for (final entry in rawChapters.entries) {
+        if (entry.key.trim().isEmpty) {
+          throw const BackupValidationException(
+            'Invalid backup field "chapterProgress": chapter key must not be empty.',
+          );
+        }
         if (entry.value is! int || (entry.value as int) < 0) {
           throw BackupValidationException(
             'Invalid backup field "chapterProgress.${entry.key}": expected a non-negative timestamp.',
@@ -1137,9 +1147,16 @@ ReadingGoal _readingGoalFromJson(Map<String, dynamic> json) {
       _optionalString(json, 'colorId', 'goals.colorId', allowEmpty: false) ??
       GoalColors.defaultColorId;
 
+  final title = _requireString(json, 'title', 'goals.title', allowEmpty: false);
+  if (title.length > ReadingGoal.maxTitleLength) {
+    throw const BackupValidationException(
+      'Invalid backup field "goals.title": exceeds maximum length.',
+    );
+  }
+
   return ReadingGoal(
     id: _requireString(json, 'id', 'goals.id', allowEmpty: false),
-    title: _requireString(json, 'title', 'goals.title', allowEmpty: false),
+    title: title,
     sourceType: GoalSourceType.fromId(sourceTypeRaw),
     orderedItemIds: _optionalStringList(
       json,

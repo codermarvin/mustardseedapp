@@ -725,7 +725,7 @@ class HiveUserDataRepository {
     }
   }
 
-  /// Replaces all 9 local Hive user data boxes with a validated [payload].
+  /// Replaces all 11 local Hive user data boxes with a validated [payload].
   /// Snapshots existing box entries before clearing so any write failure rolls back.
   Future<void> restoreAllUserData(BackupPayload payload) {
     return runSerialized(() async {
@@ -746,16 +746,69 @@ class HiveUserDataRepository {
           _chapterProgressBox.clear(),
         ]);
 
-        final restoredGoals = payload.goals.isNotEmpty
-            ? payload.goals
-            : <ReadingGoal>[
-                ReadingGoal.defaultOneYear(createdAt: payload.profile.createdAt),
-              ];
-        final restoredGrowthByGoal = payload.growthStatesByGoal.isNotEmpty
-            ? payload.growthStatesByGoal
-            : <String, UserGrowthState>{
-                ReadingGoal.defaultOneYearGoalId: payload.growthState,
-              };
+        final restoredGoals = <ReadingGoal>[...payload.goals];
+        if (!restoredGoals.any(
+          (g) => g.id == ReadingGoal.defaultOneYearGoalId,
+        )) {
+          restoredGoals.insert(
+            0,
+            ReadingGoal.defaultOneYear(createdAt: payload.profile.createdAt),
+          );
+        }
+
+        // Ensure at least one active goal exists (unarchive default goal if all were archived).
+        var activeRestoredGoals = restoredGoals
+            .where((g) => g.isActive)
+            .toList(growable: false);
+        if (activeRestoredGoals.isEmpty) {
+          final defaultIdx = restoredGoals.indexWhere(
+            (g) => g.id == ReadingGoal.defaultOneYearGoalId,
+          );
+          if (defaultIdx != -1) {
+            restoredGoals[defaultIdx] = restoredGoals[defaultIdx].copyWith(
+              clearArchivedAt: true,
+            );
+            activeRestoredGoals = [restoredGoals[defaultIdx]];
+          }
+        }
+
+        // Ensure restored profile points to an existing, non-archived goal.
+        final hasValidActiveGoal = activeRestoredGoals.any(
+          (g) => g.id == payload.profile.activeGoalId,
+        );
+        final resolvedActiveGoalId = hasValidActiveGoal
+            ? payload.profile.activeGoalId
+            : (activeRestoredGoals.isNotEmpty
+                  ? activeRestoredGoals.first.id
+                  : ReadingGoal.defaultOneYearGoalId);
+        final restoredProfile =
+            resolvedActiveGoalId == payload.profile.activeGoalId
+            ? payload.profile
+            : payload.profile.copyWith(activeGoalId: resolvedActiveGoalId);
+
+        // Backfill per-goal resume map when restoring a v1 backup.
+        final restoredSettings =
+            (payload.settings.lastOpenedAssignmentByGoal.isEmpty &&
+                payload.settings.lastOpenedAssignmentId != null &&
+                payload.settings.lastOpenedAssignmentId!.isNotEmpty)
+            ? payload.settings.copyWith(
+                lastOpenedAssignmentByGoal: {
+                  ReadingGoal.defaultOneYearGoalId:
+                      payload.settings.lastOpenedAssignmentId!,
+                },
+              )
+            : payload.settings;
+
+        final growthEntries = <String, UserGrowthState>{
+          ...payload.growthStatesByGoal,
+        };
+        growthEntries.putIfAbsent(
+          ReadingGoal.defaultOneYearGoalId,
+          () => payload.growthState,
+        );
+        growthEntries[_defaultKey] =
+            growthEntries[ReadingGoal.defaultOneYearGoalId] ??
+            payload.growthState;
 
         // Backfill chapterProgress when restoring a v1 backup.
         final restoredChapters = <String, int>{...payload.chapterProgress};
@@ -785,10 +838,9 @@ class HiveUserDataRepository {
         }
 
         await Future.wait([
-          _profileBox.put(_defaultKey, payload.profile),
-          _settingsBox.put(_defaultKey, payload.settings),
-          _growthBox.put(_defaultKey, payload.growthState),
-          _growthBox.putAll(restoredGrowthByGoal),
+          _profileBox.put(_defaultKey, restoredProfile),
+          _settingsBox.put(_defaultKey, restoredSettings),
+          _growthBox.putAll(growthEntries),
           _goalsBox.putAll({for (final g in restoredGoals) g.id: g}),
           if (restoredChapters.isNotEmpty)
             _chapterProgressBox.putAll(restoredChapters),
@@ -823,6 +875,9 @@ class HiveUserDataRepository {
             'timestamp': DateTime.now().toUtc().toIso8601String(),
             'level': 'info',
             'message': 'Local user data restored from backup',
+            'schemaVersion': payload.schemaVersion,
+            'goalsCount': restoredGoals.length,
+            'chapterProgressCount': restoredChapters.length,
             'progressCount': payload.readingProgress.length,
             'historyCount': payload.readingHistory.length,
             'milestonesCount': payload.milestones.length,
@@ -854,7 +909,7 @@ class HiveUserDataRepository {
     });
   }
 
-  /// Validates [jsonString] completely before clearing and repopulating all 9 Hive boxes.
+  /// Validates [jsonString] completely before clearing and repopulating all 11 Hive boxes.
   Future<void> importAllUserDataJson(String jsonString) async {
     final payload = parseBackupJson(jsonString);
     await restoreAllUserData(payload);

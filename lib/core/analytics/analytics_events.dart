@@ -43,6 +43,8 @@ abstract final class AnalyticsEventNames {
   static const String goalUnarchived = 'goal_unarchived';
   static const String goalDeleted = 'goal_deleted';
   static const String goalProgressReset = 'goal_progress_reset';
+  static const String goalBuilderStepViewed = 'goal_builder_step_viewed';
+  static const String growthScopeSelected = 'growth_scope_selected';
 
   // Study tools (privacy-strict: never log raw user text)
   static const String bookmarkToggled = 'bookmark_toggled';
@@ -85,6 +87,8 @@ abstract final class AnalyticsUserProperties {
   static const String bibleVersion = 'bible_version';
   static const String remindersEnabled = 'reminders_enabled';
   static const String growthStage = 'growth_stage';
+  static const String activeGoalsCount = 'active_goals_count';
+  static const String activeGoalSource = 'active_goal_source';
 }
 
 /// Entry points from which a user can open a reading assignment.
@@ -141,6 +145,7 @@ abstract final class AnalyticsSanitizer {
     'reflection',
     'reflection_text',
     'note',
+    'goal_title',
     'display_name',
     'user_name',
     'user_id',
