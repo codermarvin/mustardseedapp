@@ -1036,6 +1036,29 @@ class AppLocalizationsEn extends AppLocalizations {
       'Reading plan reset. Lifetime achievements preserved.';
 
   @override
+  String get settingsLoadSampleDataTitle => 'Load Sample Data';
+
+  @override
+  String get settingsLoadSampleDataSubtitle =>
+      'Populate sample goals, reading progress, streaks, bookmarks, and reflections for testing';
+
+  @override
+  String get settingsLoadSampleDataDialogTitle => 'Load Sample Data?';
+
+  @override
+  String get settingsLoadSampleDataDialogContent =>
+      'This will replace all current local data on this device with sample reading goals, progress, streaks, milestones, bookmarks, and reflections. This action cannot be undone.';
+
+  @override
+  String get settingsLoadSampleDataDialogConfirm => 'Load Sample Data';
+
+  @override
+  String get settingsLoadSampleDataSuccess => 'Sample data loaded.';
+
+  @override
+  String get settingsLoadSampleDataError => 'Could not load sample data.';
+
+  @override
   String get stageMustardSeedTitle => 'Mustard Seed';
 
   @override

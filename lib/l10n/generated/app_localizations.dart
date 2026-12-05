@@ -1724,6 +1724,48 @@ abstract class AppLocalizations {
   /// **'Reading plan reset. Lifetime achievements preserved.'**
   String get settingsResetSuccess;
 
+  /// No description provided for @settingsLoadSampleDataTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Load Sample Data'**
+  String get settingsLoadSampleDataTitle;
+
+  /// No description provided for @settingsLoadSampleDataSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Populate sample goals, reading progress, streaks, bookmarks, and reflections for testing'**
+  String get settingsLoadSampleDataSubtitle;
+
+  /// No description provided for @settingsLoadSampleDataDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Load Sample Data?'**
+  String get settingsLoadSampleDataDialogTitle;
+
+  /// No description provided for @settingsLoadSampleDataDialogContent.
+  ///
+  /// In en, this message translates to:
+  /// **'This will replace all current local data on this device with sample reading goals, progress, streaks, milestones, bookmarks, and reflections. This action cannot be undone.'**
+  String get settingsLoadSampleDataDialogContent;
+
+  /// No description provided for @settingsLoadSampleDataDialogConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Load Sample Data'**
+  String get settingsLoadSampleDataDialogConfirm;
+
+  /// No description provided for @settingsLoadSampleDataSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Sample data loaded.'**
+  String get settingsLoadSampleDataSuccess;
+
+  /// No description provided for @settingsLoadSampleDataError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load sample data.'**
+  String get settingsLoadSampleDataError;
+
   /// No description provided for @stageMustardSeedTitle.
   ///
   /// In en, this message translates to:

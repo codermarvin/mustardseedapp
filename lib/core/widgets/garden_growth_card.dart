@@ -19,7 +19,6 @@ class GardenGrowthCard extends StatelessWidget {
     required this.longestStreak,
     required this.lifetimeChapters,
     this.plantSize = 216,
-    this.goalTitle,
     this.goalPalette,
   });
 
@@ -31,7 +30,6 @@ class GardenGrowthCard extends StatelessWidget {
   final int longestStreak;
   final int lifetimeChapters;
   final double plantSize;
-  final String? goalTitle;
   final BookGroupPalette? goalPalette;
 
   @override
@@ -64,36 +62,6 @@ class GardenGrowthCard extends StatelessWidget {
           padding: AppSpacing.cardPadding,
           child: Column(
             children: [
-              if (goalTitle != null && goalTitle!.isNotEmpty) ...[
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (goalPalette != null) ...[
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: goalPalette!.accent,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                    ],
-                    Flexible(
-                      child: Text(
-                        goalTitle!,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.labelLarge?.copyWith(
-                          color: goalPalette?.onSurface ??
-                              theme.colorScheme.onSurface,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.xs),
-              ],
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [

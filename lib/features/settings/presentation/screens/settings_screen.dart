@@ -30,13 +30,19 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _isBackupInFlight = false;
   bool _isResetInFlight = false;
+  bool _isSampleDataInFlight = false;
   bool _isOpeningReview = false;
+
+  bool get _isDataOpInFlight =>
+      _isBackupInFlight || _isResetInFlight || _isSampleDataInFlight;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final appState = ref.watch(mustardSeedProvider);
     final settings = appState.settings;
+    final showDeveloperTools =
+        !kReleaseMode && ref.watch(showDeveloperToolsProvider);
     final theme = Theme.of(context);
 
     final reminderTime = TimeOfDay(
@@ -361,10 +367,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(l10n.settingsCreateBackupSubtitle),
-                  enabled: !_isBackupInFlight && !_isResetInFlight,
-                  onTap: (_isBackupInFlight || _isResetInFlight)
-                      ? null
-                      : _exportBackupToFile,
+                  enabled: !_isDataOpInFlight,
+                  onTap: _isDataOpInFlight ? null : _exportBackupToFile,
                 ),
                 const Divider(height: 1),
                 ListTile(
@@ -377,10 +381,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   subtitle: Text(l10n.settingsRestoreBackupSubtitle),
-                  enabled: !_isBackupInFlight && !_isResetInFlight,
-                  onTap: (_isBackupInFlight || _isResetInFlight)
-                      ? null
-                      : _restoreBackupFromFile,
+                  enabled: !_isDataOpInFlight,
+                  onTap: _isDataOpInFlight ? null : _restoreBackupFromFile,
                 ),
                 const Divider(height: 1),
                 ListTile(
@@ -400,6 +402,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => context.push('/goals'),
                 ),
+                if (showDeveloperTools) ...[
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: Icon(
+                      Icons.science_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
+                    title: Text(
+                      l10n.settingsLoadSampleDataTitle,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    subtitle: Text(l10n.settingsLoadSampleDataSubtitle),
+                    enabled: !_isDataOpInFlight,
+                    onTap: _isDataOpInFlight
+                        ? null
+                        : () => _confirmLoadSampleData(context, ref),
+                  ),
+                ],
                 const Divider(height: 1),
                 ListTile(
                   leading: Icon(
@@ -414,8 +434,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ),
                   ),
                   subtitle: Text(l10n.settingsResetPlanSubtitle),
-                  enabled: !_isBackupInFlight && !_isResetInFlight,
-                  onTap: (_isBackupInFlight || _isResetInFlight)
+                  enabled: !_isDataOpInFlight,
+                  onTap: _isDataOpInFlight
                       ? null
                       : () => _confirmReset(context, ref),
                 ),
@@ -865,8 +885,80 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
+  void _confirmLoadSampleData(BuildContext context, WidgetRef ref) {
+    if (kReleaseMode || _isDataOpInFlight) return;
+    final l10n = context.l10n;
+    showDialog<void>(
+      context: context,
+      builder: (ctx) {
+        var isSubmitting = false;
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) => AlertDialog(
+            title: Text(l10n.settingsLoadSampleDataDialogTitle),
+            content: Text(l10n.settingsLoadSampleDataDialogContent),
+            actions: [
+              TextButton(
+                onPressed: isSubmitting ? null : () => Navigator.of(ctx).pop(),
+                child: Text(l10n.commonCancel),
+              ),
+              FilledButton(
+                onPressed: isSubmitting
+                    ? null
+                    : () async {
+                        if (_isSampleDataInFlight) return;
+                        setDialogState(() => isSubmitting = true);
+                        if (mounted) {
+                          setState(() => _isSampleDataInFlight = true);
+                        }
+                        try {
+                          await ref
+                              .read(mustardSeedProvider.notifier)
+                              .loadSampleData();
+                          if (ctx.mounted) {
+                            Navigator.of(ctx).pop();
+                          }
+                          if (mounted) {
+                            ref.read(viewedGoalIdProvider.notifier).state =
+                                null;
+                            ScaffoldMessenger.of(this.context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  l10n.settingsLoadSampleDataSuccess,
+                                ),
+                              ),
+                            );
+                          }
+                        } catch (error, stackTrace) {
+                          _logError(
+                            'Failed to load sample data',
+                            error,
+                            stackTrace,
+                          );
+                          if (ctx.mounted) {
+                            Navigator.of(ctx).pop();
+                          }
+                          if (mounted) {
+                            _showErrorSnackBar(
+                              l10n.settingsLoadSampleDataError,
+                            );
+                          }
+                        } finally {
+                          if (mounted) {
+                            setState(() => _isSampleDataInFlight = false);
+                          }
+                        }
+                      },
+                child: Text(l10n.settingsLoadSampleDataDialogConfirm),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   void _confirmReset(BuildContext context, WidgetRef ref) {
-    if (_isBackupInFlight || _isResetInFlight) return;
+    if (_isDataOpInFlight) return;
     final l10n = context.l10n;
     showDialog<void>(
       context: context,

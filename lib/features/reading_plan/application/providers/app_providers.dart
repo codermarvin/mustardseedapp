@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:developer' as developer;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/analytics/analytics_events.dart';
@@ -10,6 +11,7 @@ import '../../../../core/config/store_config.dart';
 import '../../../../core/database/backup_file_service.dart';
 import '../../../../core/database/hive_models.dart';
 import '../../../../core/database/hive_user_data_repository.dart';
+import '../../../../core/database/sample_data_builder.dart';
 import '../../../../core/theme/goal_colors.dart';
 import '../../../bible/data/bible_audio_availability_service.dart';
 import '../../../bible/data/wol_language_service.dart';
@@ -112,6 +114,12 @@ final inAppReviewPolicyProvider = Provider<InAppReviewPolicy>(
 final analyticsServiceProvider = Provider<AnalyticsService>(
   (ref) => const NoOpAnalyticsService(),
 );
+
+/// Whether non-production developer tools (such as Load Sample Data) are enabled.
+///
+/// Always `false` in release/production builds (`kReleaseMode`), and overridable
+/// in debug/test environments.
+final showDeveloperToolsProvider = Provider<bool>((ref) => !kReleaseMode);
 
 /// Immutable snapshot of all local user state synced with Hive.
 class MustardSeedAppState {
@@ -2334,6 +2342,24 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
   Future<RestoreBackupResult> restoreUserDataFromJson(String json) async {
     final payload = _repo.parseBackupJson(json);
     return restoreBackupPayload(payload);
+  }
+
+  /// Populates local storage with realistic sample goals, reading progress,
+  /// streaks, milestones, bookmarks, and reflections.
+  ///
+  /// Only permitted outside production release builds (`!kReleaseMode`).
+  Future<RestoreBackupResult> loadSampleData({DateTime? now}) async {
+    if (kReleaseMode) {
+      throw StateError('Sample data cannot be loaded in release builds.');
+    }
+    final basePlan = await _planRepo.loadPlan();
+    final payload = SampleDataBuilder.build(
+      basePlan: basePlan,
+      currentSettings: _repo.getSettings(),
+      now: now,
+      growthEngine: _engine,
+    );
+    return restoreBackupPayload(payload, ensureOnboardingCompleted: true);
   }
 
   /// Replaces all local Hive user data from a validated [payload],

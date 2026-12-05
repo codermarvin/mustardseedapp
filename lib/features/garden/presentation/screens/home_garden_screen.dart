@@ -187,9 +187,6 @@ class _HomeGardenScreenState extends ConsumerState<HomeGardenScreen>
                   currentStreak: activeGrowth.currentStreak,
                   longestStreak: activeGrowth.longestStreak,
                   lifetimeChapters: activeGrowth.lifetimeChapters,
-                  goalTitle: activeGoals.length > 1 || !activeGoal.isDefault
-                      ? activeGoal.title
-                      : null,
                   goalPalette: activeGoals.length > 1 || !activeGoal.isDefault
                       ? activePalette
                       : null,

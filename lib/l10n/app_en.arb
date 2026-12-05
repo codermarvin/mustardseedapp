@@ -608,6 +608,13 @@
   "settingsResetDialogContent": "This clears your daily schedule checkmarks so you can read through the 1-year schedule again. Your lifetime sessions, chapters read, longest streak, and milestones remain safely preserved.",
   "settingsResetDialogConfirm": "Reset Plan",
   "settingsResetSuccess": "Reading plan reset. Lifetime achievements preserved.",
+  "settingsLoadSampleDataTitle": "Load Sample Data",
+  "settingsLoadSampleDataSubtitle": "Populate sample goals, reading progress, streaks, bookmarks, and reflections for testing",
+  "settingsLoadSampleDataDialogTitle": "Load Sample Data?",
+  "settingsLoadSampleDataDialogContent": "This will replace all current local data on this device with sample reading goals, progress, streaks, milestones, bookmarks, and reflections. This action cannot be undone.",
+  "settingsLoadSampleDataDialogConfirm": "Load Sample Data",
+  "settingsLoadSampleDataSuccess": "Sample data loaded.",
+  "settingsLoadSampleDataError": "Could not load sample data.",
 
   "stageMustardSeedTitle": "Mustard Seed",
   "stageMustardSeedSubtitle": "Small beginnings hold quiet promise.",
