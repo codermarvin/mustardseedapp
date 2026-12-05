@@ -124,7 +124,19 @@ class UserSettingsAdapter extends TypeAdapter<UserSettings> {
       bibleLanguageLib: fields[19] as String? ?? 'lp-e',
       bibleVersionId: fields[20] as String? ?? 'nwt',
       lastOpenedAssignmentByGoal: _readStringMap(fields[21]),
+      recentBibleLanguageCodes: _readStringList(fields[22]),
     );
+  }
+
+  static List<String> _readStringList(Object? raw) {
+    if (raw is! List) return const [];
+    final result = <String>[];
+    for (final item in raw) {
+      if (item is String && item.trim().isNotEmpty) {
+        result.add(item);
+      }
+    }
+    return List<String>.unmodifiable(result);
   }
 
   static Map<String, String> _readStringMap(Object? raw) {
@@ -163,6 +175,7 @@ class UserSettingsAdapter extends TypeAdapter<UserSettings> {
       19: obj.bibleLanguageLib,
       20: obj.bibleVersionId,
       21: obj.lastOpenedAssignmentByGoal,
+      22: obj.recentBibleLanguageCodes,
     });
   }
 }

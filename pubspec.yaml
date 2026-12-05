@@ -41,3 +41,4 @@ flutter:
     - assets/data/bible_reading_schedule.json
     - assets/data/wol_languages.json
     - assets/icon/app_icon.png
+    - assets/splash/splash.webp

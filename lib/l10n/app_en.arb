@@ -530,6 +530,19 @@
   "settingsBibleLanguageTitle": "Bible Language",
   "settingsBibleLanguageSubtitle": "Language used when opening Scripture on wol.jw.org & jw.org",
   "settingsBibleLanguagePickerTitle": "Select Bible Language",
+  "settingsBibleLanguageCount": "{count, plural, =1{1 language} other{{count} languages}}",
+  "@settingsBibleLanguageCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "settingsBibleLanguageFilteredCount": "{filtered} of {total, plural, =1{1 language} other{{total} languages}}",
+  "@settingsBibleLanguageFilteredCount": {
+    "placeholders": {
+      "filtered": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
   "settingsBibleLanguageSearchHint": "Search languages...",
   "settingsBibleLanguageLoading": "Loading languages from wol.jw.org...",
   "settingsBibleLanguageEmpty": "No languages match your search.",

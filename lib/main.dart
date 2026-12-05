@@ -154,7 +154,7 @@ Future<void> main() async {
         reminderServiceProvider.overrideWithValue(reminderService),
         analyticsServiceProvider.overrideWithValue(analyticsService),
       ],
-      child: const MustardSeedApp(),
+      child: const MustardSeedApp(showSplash: true),
     ),
   );
 }

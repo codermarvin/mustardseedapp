@@ -1472,6 +1472,18 @@ abstract class AppLocalizations {
   /// **'Select Bible Language'**
   String get settingsBibleLanguagePickerTitle;
 
+  /// No description provided for @settingsBibleLanguageCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 language} other{{count} languages}}'**
+  String settingsBibleLanguageCount(int count);
+
+  /// No description provided for @settingsBibleLanguageFilteredCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{filtered} of {total, plural, =1{1 language} other{{total} languages}}'**
+  String settingsBibleLanguageFilteredCount(int filtered, int total);
+
   /// No description provided for @settingsBibleLanguageSearchHint.
   ///
   /// In en, this message translates to:

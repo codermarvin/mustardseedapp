@@ -5,7 +5,7 @@
 
     <item>
         <bitmap
-            android:gravity="center"
-            android:src="@mipmap/ic_launcher_foreground" />
+            android:gravity="fill"
+            android:src="@drawable/splash_background" />
     </item>
 </layer-list>

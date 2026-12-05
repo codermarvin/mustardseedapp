@@ -840,6 +840,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       builder: (_) => BibleLanguagePickerSheet(
         selectedMepsSymbol: settings.bibleLanguage.mepsSymbol,
         bibleVersion: settings.bibleVersion,
+        previousMepsSymbols: settings.recentBibleLanguageCodes,
       ),
     );
     if (!mounted || selected == null) return;

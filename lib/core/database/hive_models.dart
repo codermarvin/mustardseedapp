@@ -121,7 +121,39 @@ class UserSettings {
     this.bibleLanguageLib = 'lp-e',
     this.bibleVersionId = 'nwt',
     this.lastOpenedAssignmentByGoal = const {},
+    this.recentBibleLanguageCodes = const [],
   });
+
+  static const int maxRecentBibleLanguages = 10;
+
+  /// Records [previousCode] at the front of the recent-language list when
+  /// switching to [nextCode], deduplicating and excluding [nextCode].
+  static List<String> recordPreviousLanguage({
+    required List<String> existing,
+    required String previousCode,
+    required String nextCode,
+  }) {
+    final trimmedPrev = previousCode.trim();
+    final trimmedNext = nextCode.trim();
+    if (trimmedPrev.isEmpty || trimmedPrev == trimmedNext) {
+      return List<String>.unmodifiable(
+        existing
+            .where((code) => code.isNotEmpty && code != trimmedNext)
+            .take(maxRecentBibleLanguages),
+      );
+    }
+    final updated = <String>[
+      trimmedPrev,
+      for (final code in existing)
+        if (code.isNotEmpty && code != trimmedPrev && code != trimmedNext) code,
+    ];
+    if (updated.length > maxRecentBibleLanguages) {
+      return List<String>.unmodifiable(
+        updated.sublist(0, maxRecentBibleLanguages),
+      );
+    }
+    return List<String>.unmodifiable(updated);
+  }
 
   final String themeMode;
   final double readingFontSize;
@@ -145,6 +177,7 @@ class UserSettings {
   final String bibleLanguageLib;
   final String bibleVersionId;
   final Map<String, String> lastOpenedAssignmentByGoal;
+  final List<String> recentBibleLanguageCodes;
 
   String? lastOpenedAssignmentForGoal(String goalId) {
     final mapped = lastOpenedAssignmentByGoal[goalId];
@@ -200,6 +233,7 @@ class UserSettings {
     String? bibleLanguageLib,
     String? bibleVersionId,
     Map<String, String>? lastOpenedAssignmentByGoal,
+    List<String>? recentBibleLanguageCodes,
   }) => UserSettings(
     themeMode: themeMode ?? this.themeMode,
     readingFontSize: readingFontSize ?? this.readingFontSize,
@@ -232,6 +266,8 @@ class UserSettings {
     bibleVersionId: bibleVersionId ?? this.bibleVersionId,
     lastOpenedAssignmentByGoal:
         lastOpenedAssignmentByGoal ?? this.lastOpenedAssignmentByGoal,
+    recentBibleLanguageCodes:
+        recentBibleLanguageCodes ?? this.recentBibleLanguageCodes,
   );
 
   Map<String, dynamic> toJson() => {
@@ -257,6 +293,7 @@ class UserSettings {
     'bibleLanguageLib': bibleLanguageLib,
     'bibleVersionId': bibleVersionId,
     'lastOpenedAssignmentByGoal': lastOpenedAssignmentByGoal,
+    'recentBibleLanguageCodes': recentBibleLanguageCodes,
   };
 
   factory UserSettings.fromJson(Map<String, dynamic> json) {
@@ -442,6 +479,12 @@ class UserSettings {
         json,
         'lastOpenedAssignmentByGoal',
         'settings.lastOpenedAssignmentByGoal',
+      ),
+      recentBibleLanguageCodes: _optionalWolTokenList(
+        json,
+        'recentBibleLanguageCodes',
+        'settings.recentBibleLanguageCodes',
+        maxItems: maxRecentBibleLanguages,
       ),
     );
   }
@@ -1352,6 +1395,34 @@ String? _optionalWolToken(
     );
   }
   return value;
+}
+
+List<String> _optionalWolTokenList(
+  Map<String, dynamic> json,
+  String key,
+  String fieldPath, {
+  required int maxItems,
+}) {
+  if (!json.containsKey(key) || json[key] == null) {
+    return const [];
+  }
+  final raw = _requireStringList(json, key, fieldPath);
+  final seen = <String>{};
+  final result = <String>[];
+  for (var i = 0; i < raw.length; i++) {
+    final token = raw[i].trim();
+    if (token.length > _maxWolTokenLength ||
+        !_wolTokenPattern.hasMatch(token)) {
+      throw BackupValidationException(
+        'Invalid backup field "$fieldPath[$i]": expected a valid language token.',
+      );
+    }
+    if (seen.add(token)) {
+      result.add(token);
+      if (result.length >= maxItems) break;
+    }
+  }
+  return List<String>.unmodifiable(result);
 }
 
 String? _optionalBoundedString(

@@ -41,6 +41,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   int _currentStep = 0;
   BibleVersion _selectedVersion = BibleVersion.defaultVersion;
   WolLanguage _selectedLanguage = WolLanguage.english;
+  List<String> _recentLanguageCodes = const [];
   bool _enableReminders = false;
   TimeOfDay _reminderTime = OnboardingReminderPreset.morning.timeOfDay;
   bool _submitting = false;
@@ -54,6 +55,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final initialState = ref.read(mustardSeedProvider);
     _selectedVersion = initialState.settings.bibleVersion;
     _selectedLanguage = initialState.settings.bibleLanguage;
+    _recentLanguageCodes = initialState.settings.recentBibleLanguageCodes;
     final existingName = initialState.profile.displayName.trim();
     if (existingName.isNotEmpty && existingName.toLowerCase() != 'reader') {
       _nameController.text = existingName;
@@ -112,7 +114,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     if (!mounted || selected == null) return;
     setState(() {
       _selectedVersion = selected;
-      if (!selected.supportsMultipleLanguages) {
+      if (!selected.supportsMultipleLanguages && !_selectedLanguage.isEnglish) {
+        _recentLanguageCodes = UserSettings.recordPreviousLanguage(
+          existing: _recentLanguageCodes,
+          previousCode: _selectedLanguage.mepsSymbol,
+          nextCode: WolLanguage.english.mepsSymbol,
+        );
         _selectedLanguage = WolLanguage.english;
       }
     });
@@ -127,10 +134,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       builder: (_) => BibleLanguagePickerSheet(
         selectedMepsSymbol: _selectedLanguage.mepsSymbol,
         bibleVersion: _selectedVersion,
+        previousMepsSymbols: _recentLanguageCodes,
       ),
     );
     if (!mounted || selected == null) return;
-    setState(() => _selectedLanguage = selected);
+    setState(() {
+      if (selected.mepsSymbol != _selectedLanguage.mepsSymbol) {
+        _recentLanguageCodes = UserSettings.recordPreviousLanguage(
+          existing: _recentLanguageCodes,
+          previousCode: _selectedLanguage.mepsSymbol,
+          nextCode: selected.mepsSymbol,
+        );
+      }
+      _selectedLanguage = selected;
+    });
   }
 
   Future<void> _pickTime() async {
@@ -327,6 +344,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             displayName: _nameController.text,
             bibleVersion: _selectedVersion,
             bibleLanguage: _selectedLanguage,
+            recentBibleLanguageCodes: _recentLanguageCodes,
             ctaType: ctaType,
           );
       if (!mounted) return;

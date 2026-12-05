@@ -651,6 +651,7 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
     String? displayName,
     BibleVersion? bibleVersion,
     WolLanguage? bibleLanguage,
+    List<String>? recentBibleLanguageCodes,
     String ctaType = 'plant_seed',
   }) {
     return _enqueueWrite(() async {
@@ -708,6 +709,21 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
         effectiveLanguage = effectiveVersion.supportsMultipleLanguages
             ? requestedLanguage
             : WolLanguage.english;
+        final updatedRecentCodes = recentBibleLanguageCodes != null
+            ? List<String>.unmodifiable(
+                recentBibleLanguageCodes
+                    .where(
+                      (code) =>
+                          code.isNotEmpty &&
+                          code != effectiveLanguage.mepsSymbol,
+                    )
+                    .take(UserSettings.maxRecentBibleLanguages),
+              )
+            : UserSettings.recordPreviousLanguage(
+                existing: freshSettings.recentBibleLanguageCodes,
+                previousCode: freshSettings.bibleLanguageCode,
+                nextCode: effectiveLanguage.mepsSymbol,
+              );
         final updatedSettings = freshSettings.copyWith(
           remindersEnabled: remindersActive,
           reminderHour: reminderHour,
@@ -718,6 +734,7 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
           bibleLanguageLocale: effectiveLanguage.locale,
           bibleLanguageRsconf: effectiveLanguage.rsconf,
           bibleLanguageLib: effectiveLanguage.lib,
+          recentBibleLanguageCodes: updatedRecentCodes,
         );
         await _repo.saveProfile(updatedProfile);
         await _repo.saveSettings(updatedSettings);
@@ -1754,6 +1771,11 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
           currentSettings.bibleVersion.supportsMultipleLanguages
           ? language
           : WolLanguage.english;
+      final recentCodes = UserSettings.recordPreviousLanguage(
+        existing: currentSettings.recentBibleLanguageCodes,
+        previousCode: currentSettings.bibleLanguageCode,
+        nextCode: effectiveLanguage.mepsSymbol,
+      );
       await _repo.saveSettings(
         currentSettings.copyWith(
           bibleLanguageCode: effectiveLanguage.mepsSymbol,
@@ -1761,6 +1783,7 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
           bibleLanguageLocale: effectiveLanguage.locale,
           bibleLanguageRsconf: effectiveLanguage.rsconf,
           bibleLanguageLib: effectiveLanguage.lib,
+          recentBibleLanguageCodes: recentCodes,
         ),
       );
       if (!mounted) return;
@@ -1800,6 +1823,11 @@ class MustardSeedController extends StateNotifier<MustardSeedAppState> {
               bibleLanguageLocale: WolLanguage.english.locale,
               bibleLanguageRsconf: WolLanguage.english.rsconf,
               bibleLanguageLib: WolLanguage.english.lib,
+              recentBibleLanguageCodes: UserSettings.recordPreviousLanguage(
+                existing: currentSettings.recentBibleLanguageCodes,
+                previousCode: currentSettings.bibleLanguageCode,
+                nextCode: WolLanguage.english.mepsSymbol,
+              ),
             )
           : currentSettings.copyWith(bibleVersionId: version.id);
       await _repo.saveSettings(updatedSettings);

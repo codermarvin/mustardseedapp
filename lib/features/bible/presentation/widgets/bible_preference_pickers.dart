@@ -85,10 +85,54 @@ class BibleLanguagePickerSheet extends ConsumerStatefulWidget {
     super.key,
     required this.selectedMepsSymbol,
     required this.bibleVersion,
+    this.previousMepsSymbols = const [],
   });
 
   final String selectedMepsSymbol;
   final BibleVersion bibleVersion;
+  final List<String> previousMepsSymbols;
+
+  /// Orders [languages] with the currently selected language first, followed by
+  /// previously selected languages in most-recent-first order, then all others
+  /// in their existing order.
+  static List<WolLanguage> orderLanguages(
+    List<WolLanguage> languages, {
+    required String selectedMepsSymbol,
+    List<String> previousMepsSymbols = const [],
+  }) {
+    if (languages.length <= 1) return languages;
+    WolLanguage? current;
+    final bySymbol = <String, WolLanguage>{};
+    for (final lang in languages) {
+      bySymbol[lang.mepsSymbol] = lang;
+      if (lang.mepsSymbol == selectedMepsSymbol) {
+        current = lang;
+      }
+    }
+
+    final placed = <String>{};
+    final ordered = <WolLanguage>[];
+
+    if (current != null && placed.add(current.mepsSymbol)) {
+      ordered.add(current);
+    }
+
+    for (final symbol in previousMepsSymbols) {
+      if (placed.contains(symbol)) continue;
+      final prev = bySymbol[symbol];
+      if (prev != null && placed.add(symbol)) {
+        ordered.add(prev);
+      }
+    }
+
+    for (final lang in languages) {
+      if (placed.add(lang.mepsSymbol)) {
+        ordered.add(lang);
+      }
+    }
+
+    return ordered;
+  }
 
   @override
   ConsumerState<BibleLanguagePickerSheet> createState() =>
@@ -116,6 +160,31 @@ class _BibleLanguagePickerSheetState
         ? ref.watch(wolLanguagesProvider)
         : const AsyncValue<List<WolLanguage>>.data([WolLanguage.english]);
 
+    final availableLanguages = languagesAsync.when<List<WolLanguage>?>(
+      data: (languages) => languages,
+      error: (_, _) => const [WolLanguage.english],
+      loading: () => null,
+    );
+    final String? languageCountLabel;
+    if (availableLanguages == null) {
+      languageCountLabel = null;
+    } else {
+      final trimmedQuery = _query.trim();
+      if (trimmedQuery.isEmpty) {
+        languageCountLabel = l10n.settingsBibleLanguageCount(
+          availableLanguages.length,
+        );
+      } else {
+        final filteredCount = availableLanguages
+            .where((lang) => lang.matchesQuery(trimmedQuery))
+            .length;
+        languageCountLabel = l10n.settingsBibleLanguageFilteredCount(
+          filteredCount,
+          availableLanguages.length,
+        );
+      }
+    }
+
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: FractionallySizedBox(
@@ -127,11 +196,26 @@ class _BibleLanguagePickerSheetState
               child: Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      l10n.settingsBibleLanguagePickerTitle,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          l10n.settingsBibleLanguagePickerTitle,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        if (languageCountLabel != null) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            languageCountLabel,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
                   IconButton(
@@ -288,12 +372,20 @@ class _BibleLanguagePickerSheetState
       );
     }
 
+    final ordered = BibleLanguagePickerSheet.orderLanguages(
+      filtered,
+      selectedMepsSymbol: widget.selectedMepsSymbol,
+      previousMepsSymbols: widget.previousMepsSymbols,
+    );
+    final previousSet = widget.previousMepsSymbols.toSet();
+
     return ListView.separated(
-      itemCount: filtered.length,
+      itemCount: ordered.length,
       separatorBuilder: (_, _) => const Divider(height: 1),
       itemBuilder: (context, index) {
-        final lang = filtered[index];
+        final lang = ordered[index];
         final isSelected = lang.mepsSymbol == widget.selectedMepsSymbol;
+        final isPrevious = !isSelected && previousSet.contains(lang.mepsSymbol);
         final hasDistinctVernacular =
             lang.vernacularName.trim().isNotEmpty &&
             lang.vernacularName.trim().toLowerCase() !=
@@ -309,7 +401,17 @@ class _BibleLanguagePickerSheetState
           ),
           subtitle: hasDistinctVernacular ? Text(lang.vernacularName) : null,
           trailing: isSelected
-              ? Icon(Icons.check_rounded, color: theme.colorScheme.primary)
+              ? Icon(
+                  Icons.check_rounded,
+                  size: 24,
+                  color: theme.colorScheme.primary,
+                )
+              : isPrevious
+              ? Icon(
+                  Icons.history_rounded,
+                  size: 24,
+                  color: theme.colorScheme.onSurfaceVariant,
+                )
               : null,
           onTap: () => Navigator.of(context).pop(lang),
         );

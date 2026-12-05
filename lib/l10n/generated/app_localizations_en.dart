@@ -869,6 +869,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsBibleLanguagePickerTitle => 'Select Bible Language';
 
   @override
+  String settingsBibleLanguageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count languages',
+      one: '1 language',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String settingsBibleLanguageFilteredCount(int filtered, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total languages',
+      one: '1 language',
+    );
+    return '$filtered of $_temp0';
+  }
+
+  @override
   String get settingsBibleLanguageSearchHint => 'Search languages...';
 
   @override
